@@ -231,12 +231,14 @@ Several of these gaps were reported upstream by other people before the
 adapters existed, and the rows above name those reports. The kit reproduced
 them from vectors written for the profile, not for these products; it did not
 find them first. Two upstream reports are new. The derivation-record finding
-went to embit as a fix, not a report (#190 above). The other is against
+went to embit as a fix, not a report (#190 above), and Krux's most active
+contributor acknowledged it on 27 November 2026. The other is against
 nullroute's own dependency: scure-btc-signer's low-R option starts its counter
 at 0 where Bitcoin Core starts at 1, so a quarter of its low-R signatures differ
 from Core's ([paulmillr/scure-btc-signer#145](https://github.com/paulmillr/scure-btc-signer/issues/145), filed 24 November 2026, with
-the Core-computed case from `sign-deterministic.json`). nullroute signs plain
-RFC 6979 and is not affected.
+the Core-computed case from `sign-deterministic.json`). Its author confirmed it
+the next day and said a fix is coming. nullroute signs plain RFC 6979 and is
+not affected.
 
 The kit holds its own author to the same rules. SP-REV-5, every output shown by
 its full address or its script, was checked only by nullroute's tests and a

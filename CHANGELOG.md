@@ -15,6 +15,12 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-28** Both upstream reports from the conformance kit are confirmed.
+  Krux's most active contributor acknowledged embit #190, and the review's
+  three suggestions are in it: one fewer key derivation per input, a test for a key
+  passed over before one used, and embit's changelog entry. scure-btc-signer's
+  author confirmed #145. `conformance/README.md` and the grant summary say so,
+  with dates.
 - **2026-11-25** The card did not carry the Pi 3 family's files. The device
   trees, the firmware those boards load off the card and three overlays were
   staged by the build and pinned by INV-PROV-22, but genimage puts on the boot

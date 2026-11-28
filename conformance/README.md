@@ -305,7 +305,10 @@ record finding below, sent to embit as a fix with tests
 ([embit #190](https://github.com/diybitcoinhardware/embit/pull/190), to the
 `hardened` branch Krux pins), and scure-btc-signer's low-R counter
 ([#145](https://github.com/paulmillr/scure-btc-signer/issues/145)), found by
-`sign-deterministic.json`.
+`sign-deterministic.json`. Both are confirmed upstream. odudex, Krux's most
+active contributor, acknowledged #190 on 27 November 2026, and the review's
+three suggestions are now in it. scure-btc-signer's author confirmed #145 on 25
+November and said a fix is coming. As of 28 November neither is merged.
 
 ### SeedSigner
 
@@ -427,7 +430,8 @@ This project wrote the adapter. Krux's maintainers have not checked it, and
 until they do, a finding here is a claim about their code that they have not
 confirmed. This project has not written to Krux. The one finding nobody had
 reported, the derivation record below, went to embit as a fix (#190) on the
-`hardened` branch Krux pins, and that pull request names Krux.
+`hardened` branch Krux pins, and that pull request names Krux. A Krux developer
+acknowledged the fix there; that is not a review of this adapter.
 
 | Finding | Requirement | What it means for the profile |
 | --- | --- | --- |
