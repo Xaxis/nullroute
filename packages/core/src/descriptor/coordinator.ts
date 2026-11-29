@@ -5,8 +5,9 @@
  *
  * Every coordinator has its own idea of what a multisig setup file looks like.
  * Coldcard writes a text block of key-value lines, Sparrow and Specter write
- * JSON around a descriptor, Bitcoin Core writes an `importdescriptors` array,
- * and BIP-129 defines an actual standard that some of them implement. A device
+ * JSON around a descriptor, Caravan writes JSON around its keys and no
+ * descriptor, Bitcoin Core writes an `importdescriptors` array, and BIP-129
+ * defines an actual standard that some of them implement. A device
  * that only accepted a bare descriptor string would work with none of them
  * without the user hand-editing a file, which is exactly the moment
  * transcription errors get introduced into a wallet.
@@ -37,7 +38,7 @@ export class CoordinatorFormatError extends Error {
 }
 
 export type CoordinatorFormat =
-  'descriptor' | 'coldcard' | 'bsms' | 'json' | 'core-importdescriptors'
+  'descriptor' | 'coldcard' | 'caravan' | 'bsms' | 'json' | 'core-importdescriptors'
 
 export interface ImportedDescriptor {
   /** Canonical descriptor with a valid checksum, whatever arrived. */
@@ -395,6 +396,25 @@ function importJson(text: string): CoordinatorImport {
     throw new CoordinatorFormatError(`That file is not valid JSON. ${(err as Error).message}`)
   }
 
+  // The two JSON shapes with keys in them and no descriptor, recognised by
+  // their own fields, because walking either finds nothing and says only that.
+  // Caravan by its key list alone, so a Caravan file missing its quorum is
+  // refused for that, not for having no descriptor.
+  if (isRecord(parsed) && Array.isArray(parsed['extendedPublicKeys'])) {
+    return importCaravan(parsed)
+  }
+  // Electrum's wallet file is not an export. It is the whole wallet: its
+  // history, its labels and, for a wallet that signs, its keys, encrypted or
+  // not. It is refused rather than searched for the public keys in it, and the
+  // multisig setup Electrum exports for Coldcard is read (INV-COORD-5).
+  if (isRecord(parsed) && 'wallet_type' in parsed && 'seed_version' in parsed) {
+    throw new CoordinatorFormatError(
+      'That is an Electrum wallet file, which holds the whole wallet: its history and, for a ' +
+        'wallet that signs, its keys. It is refused rather than searched. This device reads the ' +
+        'multisig setup Electrum exports for Coldcard.'
+    )
+  }
+
   const found: { descriptor: string; internal?: boolean }[] = []
   let name: string | undefined
   const seen = new Set<string>()
@@ -449,6 +469,198 @@ function importJson(text: string): CoordinatorImport {
     })),
     unverifiedClaims: [],
   }
+}
+
+/**
+ * Caravan's wallet configuration, the file its "Download Wallet Details"
+ * writes (caravan-bitcoin/caravan, apps/coordinator/src/selectors/wallet.ts,
+ * getWalletDetailsText).
+ *
+ * Like a Coldcard file it holds keys and a policy and no descriptor, so one is
+ * ASSEMBLED, under the same rule: every field it is built from is required and
+ * none is defaulted (INV-COORD-8). Caravan builds every address from its keys
+ * sorted (packages/caravan-bitcoin/src/braid.ts, "// BIP67"), deposit on /0/i
+ * and change on /1/i below each extended key (WalletGenerator.jsx), so the
+ * wallet is sortedmulti over /0/* and /1/*.
+ *
+ * A key whose origin the file does not know is read WITHOUT one. Caravan
+ * writes a placeholder path for a key entered as text and "", "unknown" or
+ * 00000000 for a fingerprint it never had. Sparrow puts the script type's
+ * default path in its place, which gives the key an origin nobody wrote. The
+ * addresses are the same either way, since they derive from the extended key,
+ * and registration finds this device's own key by its key material, not its
+ * origin. What changes is that the review shows no origin rather than an
+ * invented one.
+ */
+function importCaravan(file: Readonly<Record<string, unknown>>): CoordinatorImport {
+  const addressType = file['addressType']
+  const wrap = typeof addressType === 'string' ? CARAVAN_WRAPPERS.get(addressType) : undefined
+  if (wrap === undefined) {
+    throw new CoordinatorFormatError(
+      `That Caravan wallet has address type ${JSON.stringify(addressType)}. The descriptor is ` +
+        `assembled from it, so only P2WSH, P2SH-P2WSH and P2SH are read.`
+    )
+  }
+
+  const network = file['network']
+  if (typeof network !== 'string' || !CARAVAN_NETWORKS.includes(network)) {
+    throw new CoordinatorFormatError(
+      `That Caravan wallet names network ${JSON.stringify(network)}. Caravan writes mainnet, ` +
+        `testnet, regtest or signet.`
+    )
+  }
+
+  const quorum = file['quorum']
+  const threshold = isRecord(quorum) ? wholeNumber(quorum['requiredSigners']) : undefined
+  const signers = isRecord(quorum) ? wholeNumber(quorum['totalSigners']) : undefined
+  const entries = file['extendedPublicKeys']
+  if (threshold === undefined || signers === undefined || !Array.isArray(entries)) {
+    throw new CoordinatorFormatError(
+      'That Caravan wallet is missing quorum.requiredSigners, quorum.totalSigners or ' +
+        'extendedPublicKeys. The descriptor is assembled from all three, and guessing any of ' +
+        'them would produce a different wallet.'
+    )
+  }
+  if (signers !== entries.length) {
+    throw new CoordinatorFormatError(
+      `The quorum says ${String(signers)} signers and the file lists ` +
+        `${String(entries.length)} keys. Refusing to guess which is right.`
+    )
+  }
+  if (threshold < 1 || threshold > signers) {
+    throw new CoordinatorFormatError(
+      `A ${String(threshold)} of ${String(signers)} quorum is not satisfiable.`
+    )
+  }
+
+  const claims: string[] = [
+    `Quorum says ${String(threshold)} of ${String(signers)}.`,
+    `Address type says ${addressType as string}.`,
+    `Network says ${network}.`,
+  ]
+  const mainnet = network === 'mainnet'
+
+  const keys = entries.map((entry, i) => {
+    const label = `key ${String(i + 1)}`
+    if (!isRecord(entry) || typeof entry['xpub'] !== 'string') {
+      throw new CoordinatorFormatError(`The Caravan wallet's ${label} has no xpub.`)
+    }
+    const xpub = entry['xpub'].trim()
+    // The prefix is the one place the key states its network, and the network
+    // line is the file's own claim, so the two have to agree.
+    if (MAINNET_PREFIXES.includes(xpub.slice(0, 4)) !== mainnet) {
+      throw new CoordinatorFormatError(
+        `The Caravan wallet says ${network} and its ${label} is ${xpub.slice(0, 4)}, a key for ` +
+          `${mainnet ? 'a test network' : 'mainnet'}. Refusing a file that disagrees with itself.`
+      )
+    }
+    const name = typeof entry['name'] === 'string' ? entry['name'] : label
+    const fingerprint = caravanFingerprint(entry['xfp'], name)
+    const path = caravanPath(entry['bip32Path'], name)
+    if (fingerprint === undefined || path === undefined) {
+      claims.push(
+        `The file records no origin for ${JSON.stringify(name)}, so it is read without one.`
+      )
+      return xpub
+    }
+    return `[${fingerprint}${path}]${xpub}`
+  })
+
+  const stated = file['startingAddressIndex']
+  if (stated !== undefined) {
+    const start = wholeNumber(stated)
+    if (start === undefined || start < 0 || start >= 2 ** 31) {
+      throw new CoordinatorFormatError(
+        `Cannot read the starting address index ${JSON.stringify(stated)}.`
+      )
+    }
+    // It changes no address. Caravan begins scanning there and never shows or
+    // spends what is below it, so a user comparing receive addresses with
+    // Caravan should know where Caravan's list starts.
+    if (start > 0) {
+      claims.push(
+        `Starting address index says ${String(start)}: Caravan ignores this wallet's ` +
+          `addresses below it.`
+      )
+    }
+  }
+
+  const descriptors = [false, true].map((change) => {
+    const branch = change ? '1' : '0'
+    const inner = `sortedmulti(${String(threshold)},${keys.map((k) => `${k}/${branch}/*`).join(',')})`
+    return { ...canonicalise(wrap(inner)), change }
+  })
+
+  const walletName = file['name']
+  return {
+    format: 'caravan',
+    ...(typeof walletName === 'string' && walletName.length > 0 ? { name: walletName } : {}),
+    descriptors,
+    unverifiedClaims: claims,
+  }
+}
+
+/**
+ * Caravan's three address types, plus the spelling Sparrow's Caravan export
+ * writes for the nested one (CaravanMultisig.java, `replace('-', '_')`). Each
+ * names exactly one script. Caravan's types list P2TR, which nothing in it can
+ * build, and a file that says so is refused like any other unknown type.
+ */
+const CARAVAN_WRAPPERS: ReadonlyMap<string, (inner: string) => string> = new Map([
+  ['P2WSH', (inner: string) => `wsh(${inner})`],
+  ['P2SH-P2WSH', (inner: string) => `sh(wsh(${inner}))`],
+  ['P2SH_P2WSH', (inner: string) => `sh(wsh(${inner}))`],
+  ['P2SH', (inner: string) => `sh(${inner})`],
+])
+
+const CARAVAN_NETWORKS: readonly string[] = ['mainnet', 'testnet', 'regtest', 'signet']
+
+/** Extended public key prefixes on mainnet; every other one parse.ts accepts is a test network's. */
+const MAINNET_PREFIXES: readonly string[] = ['xpub', 'ypub', 'zpub', 'Ypub', 'Zpub']
+
+/**
+ * A key's master fingerprint, or undefined where Caravan marks it unknown.
+ *
+ * Caravan writes "" for a key entered as text, "unknown" when it re-exports a
+ * file that had none, and 00000000 for one it was given as "Unknown". Any
+ * other value that is not eight hex characters is refused, not dropped.
+ */
+function caravanFingerprint(value: unknown, name: string): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value === 'string') {
+    const text = value.trim()
+    if (text === '' || /^unknown$/i.test(text) || text === '00000000') return undefined
+    if (/^[0-9a-fA-F]{8}$/.test(text)) return text.toLowerCase()
+  }
+  throw new CoordinatorFormatError(
+    `Cannot read the fingerprint ${JSON.stringify(value)} of ${JSON.stringify(name)}.`
+  )
+}
+
+/**
+ * A key's origin path below the master, without the leading `m`, or undefined
+ * where Caravan marks it unknown. For a key entered as text Caravan writes
+ * "Unknown (make sure you have written this down previously!)".
+ */
+function caravanPath(value: unknown, name: string): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value === 'string') {
+    const text = value.trim()
+    if (/unknown/i.test(text)) return undefined
+    if (/^m(\/\d+['hH]?)*$/.test(text)) return text.slice(1).replace(/[hH]/g, "'")
+  }
+  throw new CoordinatorFormatError(
+    `Cannot read the derivation path ${JSON.stringify(value)} of ${JSON.stringify(name)}.`
+  )
+}
+
+/** A JSON number that is a whole number, or undefined for anything else, "2" included. */
+function wholeNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) ? value : undefined
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Cheap shape test, before the real parser is asked. */

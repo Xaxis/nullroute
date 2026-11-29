@@ -8,8 +8,11 @@
  * legible and being honest about which parts were not verified.
  */
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { importCoordinatorFile } from '@nullroute/core'
 import {
   MultisigScreen,
   type OurKeyView,
@@ -288,6 +291,44 @@ describe('ui.screens.multisig coordinator files', () => {
       expect(screen.getByTestId('multisig-imported-first-address').textContent).toBe(first)
     })
     expect(screen.getByTestId('multisig-imported-claims').textContent).not.toContain(first)
+  })
+
+  /**
+   * INV-UI-46. What core returns for a real Coldcard export, shown as core
+   * wrote it: each claim once, as a sentence, and the format by name. The
+   * claims above are written without stops, which is why the doubled stop
+   * this screen added to every real claim went unseen.
+   */
+  it('shows-each-claim-once-as-a-sentence-and-names-the-format', async () => {
+    // Vitest runs from the repository root, and under jsdom import.meta.url
+    // is not a file URL.
+    const file = readFileSync(
+      resolve(process.cwd(), 'spec/interop/sparrow/cc-multisig-export-1.txt'),
+      'utf8'
+    )
+    const read = importCoordinatorFile(file)
+    mount({
+      onImportFile: vi.fn().mockResolvedValue({
+        format: read.format,
+        name: read.name ?? null,
+        unverifiedClaims: read.unverifiedClaims,
+        firstAddress: null,
+        descriptors: read.descriptors.map((entry) => ({
+          descriptor: entry.descriptor,
+          change: entry.change ?? null,
+        })),
+      }),
+    })
+    fireEvent.change(screen.getByTestId('multisig-input'), { target: { value: file } })
+    fireEvent.click(screen.getByTestId('multisig-import'))
+
+    const claims = await screen.findByTestId('multisig-imported-claims')
+    expect(claims.textContent).toContain(
+      "Policy line says 2 of 4. Derivation line says m/48'/0'/0'/2'. Format line says P2WSH. " +
+        'Only the descriptor decides an address.'
+    )
+    expect(claims.textContent).not.toMatch(/\.\s*\./)
+    expect(screen.getByTestId('multisig-imported-format').textContent).toBe('Coldcard setup file')
   })
 
   it('shows-no-first-address-when-the-file-stated-none', async () => {

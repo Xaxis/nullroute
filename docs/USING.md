@@ -219,13 +219,15 @@ by listing what it has not finished. The procedure:
      only when the KEYS differ.
    - **With a coordinator**: any software that speaks descriptors. The device
      also reads Coldcard setup files (including Electrum's, with a Derivation
-     line per cosigner), BSMS round-two files, Specter Desktop JSON (which
-     Sparrow also writes), Bitcoin Core's `listdescriptors` output and
-     `importdescriptors` arrays, and one-descriptor-per-line files such as
-     Jade's and Keystone's exports and Sparrow's Output Descriptor export. All
-     but Sparrow's descriptor export are tested against real files from the
-     other program, kept in [spec/interop](../spec/interop/README.md). Caravan
-     and Electrum wallet files are refused: neither holds a descriptor. Choose
+     line per cosigner), Caravan's wallet configuration ("Download Wallet
+     Details"), BSMS round-two files, Specter Desktop JSON (which Sparrow also
+     writes), Bitcoin Core's `listdescriptors` output and `importdescriptors`
+     arrays, and one-descriptor-per-line files such as Jade's and Keystone's
+     exports and Sparrow's Output Descriptor export. All but Sparrow's
+     descriptor export are tested against real files from the other program,
+     kept in [spec/interop](../spec/interop/README.md). An Electrum wallet file
+     is refused: it is the whole wallet, history and keys included, so export
+     the multisig setup for Coldcard from Electrum instead. Choose
      this when other cosigners are other vendors' hardware, or you want a
      watching wallet anyway.
 4. **Register the descriptor on every device.** People skip this step. It is how

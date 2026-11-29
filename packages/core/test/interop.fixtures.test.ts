@@ -304,6 +304,30 @@ describe('core.descriptor.coordinator real exports', () => {
    * different addresses from the multisig file. Core reads them as this device
    * does, which is what the addresses below compare against.
    */
+  /**
+   * INV-COORD-8. Caravan's wallet configuration, the file Sparrow's
+   * exportWallet1 writes back byte for byte. importWallet1 asserts a P2WSH
+   * 2-of-3 as sortedmulti, the first key 8188029f at m/48'/0'/0'/2', and its
+   * xpub as the file spells it. The file has no descriptor: Core derived from
+   * one the generator assembled with its own reader, as Caravan derives.
+   */
+  it('reads-a-real-caravan-export-as-sparrow-asserts', () => {
+    const wallet = sparrow('caravan-multisig-export-1.json')
+    expect(wallet.format).toBe('caravan')
+    expect(wallet.name).toBe('Test Wallet')
+    expect(wallet.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    const shape = multisigShape(wallet.descriptors[0]!.parsed)
+    expect([shape.kind, shape.threshold, shape.total, shape.sorted]).toEqual(['wsh', 2, 3, true])
+    const keys = origins(wallet.descriptors[0]!.parsed)
+    expect(keys.map((key) => key.fingerprint)).toEqual(['8188029f', 'a15e8133', 'd31cf7f9'])
+    for (const key of keys) expect(key.path).toBe("m/48'/0'/0'/2'")
+    const file = readJson('sparrow/caravan-multisig-export-1.json') as {
+      extendedPublicKeys: { xpub: string }[]
+    }
+    expect(keys.map((key) => key.xpub)).toEqual(file.extendedPublicKeys.map((key) => key.xpub))
+    expectCoreAgrees('caravan-multisig-export-1.json', parsedOf('caravan-multisig-export-1.json'))
+  })
+
   it('reads-real-specter-json-as-written', () => {
     const single = sparrow('specter-wallet.json')
     expect(single.format).toBe('json')
@@ -595,12 +619,10 @@ describe('core.descriptor.coordinator real exports', () => {
    * labelled descriptor puts a word in front of it.
    */
   it('refuses-real-exports-in-formats-it-does-not-read', () => {
-    expect(() => sparrow('caravan-multisig-export-1.json')).toThrow(/holds no output descriptor/)
-    expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(/holds no output descriptor/)
+    expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(/Electrum wallet file/)
     expect(() => sparrow('specter-diy-export.txt')).toThrow(/Unknown descriptor function/)
     expect(() => sparrow('descriptor-labelled.txt')).toThrow(/Unknown descriptor function/)
     for (const name of [
-      'caravan-multisig-export-1.json',
       'electrum-multisig-wallet.json',
       'specter-diy-export.txt',
       'descriptor-labelled.txt',

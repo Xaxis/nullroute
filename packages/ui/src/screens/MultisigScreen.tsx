@@ -59,6 +59,31 @@ export interface OurKeyView {
   readonly keyExpression: string
 }
 
+/**
+ * The formats the daemon names, as a person would. The subtitle used to print
+ * the identifier, so a file from Bitcoin Core was "Read as
+ * core-importdescriptors", and no gallery state imported a file to show it.
+ */
+const FORMAT_NAMES: Readonly<Record<string, string>> = {
+  descriptor: 'Descriptors, one per line',
+  coldcard: 'Coldcard setup file',
+  caravan: 'Caravan wallet configuration',
+  bsms: 'BSMS file (BIP-129)',
+  json: 'JSON with a descriptor',
+  'core-importdescriptors': 'Bitcoin Core importdescriptors',
+}
+
+/**
+ * One claim as one sentence (INV-UI-46). Core writes each claim as a sentence
+ * with its full stop, and this screen joined them with another, so a Coldcard
+ * file read "Policy line says 2 of 3.. Derivation line says". Its test fed
+ * claims without stops and never showed it.
+ */
+function sentence(claim: string): string {
+  const text = claim.trim()
+  return /[.!?]$/.test(text) ? text : `${text}.`
+}
+
 /** What a coordinator file said about itself, and what it actually carried. */
 export interface ImportedFileView {
   readonly format: string
@@ -318,7 +343,9 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
     return (
       <Screen
         title="What that file contains"
-        subtitle={`Read as ${imported.format}. Nothing in it is verified yet.`}
+        // The format is a row below, not part of this line: named in words it
+        // no longer fit beside the identity chip on a 360px panel.
+        subtitle="Nothing in it is verified yet."
         banner={banner}
         nav={nav}
         identity={identity}
@@ -336,16 +363,22 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
           </Button>
         }
       >
-        {imported.name !== null && (
-          <div className="nr-card nr-card--tight">
+        <div className="nr-card nr-card--tight">
+          <div className="nr-row">
+            <span className="nr-label">Read as</span>
+            <span className="nr-value" data-testid="multisig-imported-format">
+              {FORMAT_NAMES[imported.format] ?? imported.format}
+            </span>
+          </div>
+          {imported.name !== null && (
             <div className="nr-row">
               <span className="nr-label">Called</span>
               <span className="nr-value" data-testid="multisig-imported-name">
                 {imported.name}
               </span>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {imported.firstAddress != null && (
           <div className="nr-card nr-card--tight">
@@ -360,9 +393,9 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
           <div className="nr-banner nr-banner--caution" data-testid="multisig-imported-claims">
             <strong>The file also says this, and the device does not check it</strong>
             <span>
-              {imported.unverifiedClaims.join('. ')}. Only the descriptor decides an address. If one
-              of those lines disagrees with what you were told, stop and ask the coordinator before
-              registering anything.
+              {imported.unverifiedClaims.map(sentence).join(' ')} Only the descriptor decides an
+              address. If one of those lines disagrees with what you were told, stop and ask the
+              coordinator before registering anything.
             </span>
           </div>
         )}
@@ -394,10 +427,10 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
           ))}
         </div>
 
-        <p className="nr-note">
+        <Info testId="multisig-imported-note">
           Choosing one checks it the same way a descriptor typed in by hand is checked. Reading a
           file registers nothing.
-        </p>
+        </Info>
 
         {error !== null && (
           <Refusal title="Not registered" testId="multisig-error">

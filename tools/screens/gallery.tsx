@@ -63,6 +63,8 @@ import {
   journeyById,
 } from '../../packages/ui/src/index.js'
 import '../../packages/ui/src/styles.css'
+import { importCoordinatorFile } from '@nullroute/core'
+import caravanExport from '../../spec/interop/sparrow/caravan-multisig-export-1.json?raw'
 
 /**
  * Every callback the gallery hands a screen.
@@ -367,6 +369,44 @@ const QUORUM = {
  * otherwise be a state that renders undefined, and the visual harnesses would
  * measure it and report that it fits.
  */
+/**
+ * What the daemon's multisig.importFile returns for a file, from core itself,
+ * so the screen draws what the device would and not a fixture's idea of it.
+ */
+function importedView(file: string) {
+  const read = importCoordinatorFile(file)
+  return {
+    format: read.format,
+    name: read.name ?? null,
+    unverifiedClaims: read.unverifiedClaims,
+    firstAddress: read.firstAddress ?? null,
+    descriptors: read.descriptors.map((entry) => ({
+      descriptor: entry.descriptor,
+      change: entry.change ?? null,
+    })),
+  }
+}
+
+/**
+ * The real Caravan export from spec/interop, with one key entered as text (so
+ * its origin is unknown) and a starting index, which gives the longest list of
+ * claims any format produces.
+ */
+function caravanWithEveryClaim(): string {
+  const file = JSON.parse(caravanExport) as {
+    extendedPublicKeys: Record<string, unknown>[]
+    startingAddressIndex: number
+  }
+  file.extendedPublicKeys[1] = {
+    ...file.extendedPublicKeys[1],
+    bip32Path: 'Unknown (make sure you have written this down previously!)',
+    xfp: '',
+    method: 'text',
+  }
+  file.startingAddressIndex = 20
+  return JSON.stringify(file, null, 2)
+}
+
 function variant(name: string, props: object): React.ReactElement {
   const base = SCREENS[name]
   if (base === undefined)
@@ -1148,6 +1188,15 @@ const SCREENS: Record<string, () => React.ReactElement> = {
    */
   'multisig-saved': () =>
     variant('multisig', { onRegister: async () => Promise.resolve({ persisted: true }) }),
+  /*
+   * A coordinator file read and nothing registered (INV-UI-46). No state
+   * imported a file, so this screen was never measured, and its banner put a
+   * second full stop after every claim core writes.
+   */
+  'multisig-imported': () =>
+    variant('multisig', {
+      onImportFile: async () => Promise.resolve(importedView(caravanWithEveryClaim())),
+    }),
   'multisig-unsaved': () =>
     variant('multisig', {
       storedWallet: false,
@@ -1706,6 +1755,7 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   'multisig-working': [['multisig-review', 'multisig-agree', 'keys:abc', 'multisig-register']],
   'multisig-saved': [['multisig-review', 'multisig-agree', 'keys:abc', 'multisig-register']],
   'multisig-unsaved': [['multisig-review'], ['multisig-review', 'multisig-register']],
+  'multisig-imported': [['multisig-import']],
   // The passphrase panel's subtitle beside the longest name the header holds.
   'multisig-longest-name': [['multisig-review', 'multisig-agree']],
   'fleet-forgot': [['fleet-forget-start', 'keys:8rf6pq2t', 'fleet-forget-submit']],

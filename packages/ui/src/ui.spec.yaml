@@ -663,11 +663,13 @@ invariants:
 
   - id: INV-UI-46
     statement: >
-      Reading a coordinator file registers nothing, shows what the file asserts
-      about itself as unverified, and sends any descriptor chosen from it
+      Reading a coordinator file registers nothing, names the format it was
+      read as in words, shows what the file asserts about itself as unverified,
+      each claim once as a sentence, and sends any descriptor chosen from it
       through the same review as one typed by hand.
     tests:
       - packages/ui/test/multisig-screen.test.tsx::reads-a-coordinator-file-without-believing-any-of-it
+      - packages/ui/test/multisig-screen.test.tsx::shows-each-claim-once-as-a-sentence-and-names-the-format
 
   - id: INV-UI-47
     statement: >

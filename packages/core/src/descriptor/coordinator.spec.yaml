@@ -36,6 +36,14 @@ algorithm: >
   A Derivation line applies to the cosigner lines after it, so a file that
   gives each cosigner its own path assembles each key with its own origin.
 
+  A Caravan wallet configuration carries none either, and is assembled the
+  way Caravan derives: sortedmulti over each key's /0/* and /1/*, wrapped as
+  its addressType names. Its address type, network and quorum are required,
+  and its network must agree with every key's prefix. A key whose origin the
+  file marks unknown is read without one. An Electrum wallet file is the whole
+  wallet, not an export, and is refused; Electrum's Coldcard-format multisig
+  export is read.
+
   The formats are tested against real exports kept verbatim in spec/interop/:
   files from Coldcard, Specter, Jade, Keystone, Caravan, Electrum and the
   BIP-129 test vectors as Sparrow keeps them for its own importers, and Bitcoin
@@ -123,6 +131,23 @@ invariants:
       - packages/core/test/interop.fixtures.test.ts::assembles-each-cosigner-under-its-own-derivation-line
       - packages/core/test/descriptor.coordinator.test.ts::refuses-a-cosigner-with-no-derivation-line-above-it
 
+  - id: INV-COORD-8
+    statement: >
+      A Caravan wallet configuration is read as sortedmulti over each key's
+      /0/* and /1/*, wrapped as its addressType names: P2WSH, P2SH-P2WSH (or
+      P2SH_P2WSH, as Sparrow writes it) or P2SH. A missing or unknown address
+      type or network, a quorum missing, unsatisfiable or disagreeing with the
+      number of keys, a network the keys' prefixes contradict, or a fingerprint,
+      path or starting index it cannot read is refused rather than defaulted. A
+      key whose origin the file marks unknown is read without an origin, never
+      given a default path, and the file's quorum, address type, network,
+      unknown origins and a starting index above zero are surfaced as claims.
+    tests:
+      - packages/core/test/descriptor.coordinator.test.ts::reads-a-caravan-wallet-configuration
+      - packages/core/test/descriptor.coordinator.test.ts::refuses-a-caravan-file-it-cannot-assemble-exactly
+      - packages/core/test/descriptor.coordinator.test.ts::reads-a-caravan-key-of-unknown-origin-without-one
+      - packages/core/test/interop.fixtures.test.ts::reads-a-real-caravan-export-as-sparrow-asserts
+
   - id: INV-COORD-6
     statement: >
       Real exports kept verbatim in spec/interop/, each matching the SHA-256
@@ -138,6 +163,7 @@ invariants:
       - packages/core/test/interop.fixtures.test.ts::reads-real-descriptor-exports-as-sparrow-asserts
       - packages/core/test/interop.fixtures.test.ts::reads-real-bsms-files-to-the-addresses-bip-129-states
       - packages/core/test/interop.fixtures.test.ts::reads-bitcoin-core-31-listdescriptors
+      - packages/core/test/interop.fixtures.test.ts::reads-a-real-caravan-export-as-sparrow-asserts
       - packages/core/test/interop.fixtures.test.ts::reads-a-bitcoin-core-importdescriptors-array-core-accepted
       - packages/core/test/interop.fixtures.test.ts::reads-multipath-descriptors-as-core-expands-them
       - packages/core/test/interop.fixtures.test.ts::refuses-real-exports-in-formats-it-does-not-read
@@ -145,7 +171,7 @@ invariants:
 vectors:
   - name: Real coordinator exports from Sparrow's test resources and Bitcoin Core 31.1
     file: spec/interop/SHA256SUMS
-    sha256: 5f9221c520f36acb25d4c1b02d02ebd9b6ba86f5a5676bc8ce73dd47e17fcae3
+    sha256: 465182cf0c8267b62a7efa56475e5e0745a2820690e3708c09e080fbb05caa16
     source: spec/interop/README.md
 
 threats:
@@ -184,6 +210,15 @@ security_notes: >
   strictly, so the worst outcome of an over-eager match is a descriptor the user
   did not expect being offered for registration, where the membership check
   applies.
+
+  The Caravan path assembles too, from JSON fields rather than prose lines,
+  and is held to the same rule: nothing it is built from is defaulted. Where
+  it departs from Sparrow is a key of unknown origin. Caravan writes a
+  placeholder path and an empty or zero fingerprint for a key entered as
+  text, and Sparrow substitutes the script type's default path, which states
+  an origin nobody wrote. Here the key carries no origin. Its addresses are
+  the same, because they derive from the extended key, and registration finds
+  this device's own key by its key material.
 
   Taproot cannot be expressed in the Coldcard format and P2TR is therefore
   refused there rather than mapped to something. There is no way to write a

@@ -327,3 +327,175 @@ describe('core.descriptor.coordinator', () => {
     }
   })
 })
+
+/**
+ * Caravan's wallet configuration: keys and a policy, no descriptor, so it is
+ * assembled like a Coldcard file (INV-COORD-8). The real export Sparrow keeps
+ * is read in interop.fixtures.test.ts; these build the cases it does not have.
+ */
+describe('core.descriptor.coordinator caravan', () => {
+  // Two cosigners of cc-multisig-export-2.txt in spec/interop/sparrow.
+  const T1 =
+    'tpubDF2rnouQaaYrUEy2JM1YD3RFzew4onawGM4X2Re67gguTf5CbHonBRiFGe3Xjz7DK88dxBFGf2i7K1hef3PM4cFKyUjcbJXddaY9F5tJBoP'
+  const T2 =
+    'tpubDFcrvj5n7gyatVbr8dHCUfHT4CGvL8hREBjtxc4ge7HZgqNuPhFimPRtVg6fRRwfXiQthV9EBjNbwbpgV2VoQeL1ZNXoAWXxP2L9vMtRjax'
+  const body = (descriptor: string): string => descriptor.split('#')[0] ?? descriptor
+
+  const ATTIC = {
+    name: 'Attic',
+    bip32Path: "m/48'/0'/0'/2'",
+    xpub: X1,
+    xfp: '4369050F',
+    method: 'coldcard',
+  }
+  const OFFICE = {
+    name: 'Office',
+    bip32Path: "m/48'/0'/0'/2'",
+    xpub: X2,
+    xfp: '5c9e228d',
+    method: 'trezor',
+  }
+  const BANK = {
+    name: 'Bank',
+    bip32Path: "m/48'/0'/0'/2'",
+    xpub: X3,
+    xfp: '2e7d9d1e',
+    method: 'ledger',
+  }
+  const KEYS = [ATTIC, OFFICE, BANK]
+
+  /** The shape getWalletDetailsText writes, with any field replaced or removed. */
+  function caravan(over: Record<string, unknown> = {}, keys: readonly object[] = KEYS): string {
+    const fields: Record<string, unknown> = {
+      name: 'Family Vault',
+      uuid: '',
+      addressType: 'P2WSH',
+      network: 'mainnet',
+      client: { type: 'public', provider: 'mempool' },
+      quorum: { requiredSigners: 2, totalSigners: keys.length },
+      extendedPublicKeys: keys,
+      startingAddressIndex: 0,
+      ledgerPolicyHmacs: [],
+      ...over,
+    }
+    // A field given as undefined is left out, as a writer that never had it would.
+    const file = Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== undefined)
+    )
+    return JSON.stringify(file, null, 2)
+  }
+
+  const descriptorOf = (file: string, i = 0): string => {
+    const entry = importCoordinatorFile(file).descriptors[i]
+    if (entry === undefined) throw new Error('no descriptor')
+    return entry.descriptor
+  }
+
+  it('reads-a-caravan-wallet-configuration', () => {
+    const result = importCoordinatorFile(caravan())
+    expect(result.format).toBe('caravan')
+    expect(result.name).toBe('Family Vault')
+    expect(result.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    expect(body(result.descriptors[0]!.descriptor)).toBe(
+      `wsh(sortedmulti(2,[4369050f/48'/0'/0'/2']${X1}/0/*,[5c9e228d/48'/0'/0'/2']${X2}/0/*,` +
+        `[2e7d9d1e/48'/0'/0'/2']${X3}/0/*))`
+    )
+    expect(body(result.descriptors[1]!.descriptor)).toContain(`${X3}/1/*))`)
+    expect(result.unverifiedClaims).toEqual([
+      'Quorum says 2 of 3.',
+      'Address type says P2WSH.',
+      'Network says mainnet.',
+    ])
+
+    // The three types Caravan builds, and Sparrow's spelling of the nested one.
+    expect(descriptorOf(caravan({ addressType: 'P2SH-P2WSH' }))).toMatch(
+      /^sh\(wsh\(sortedmulti\(2,/
+    )
+    expect(descriptorOf(caravan({ addressType: 'P2SH_P2WSH' }))).toBe(
+      descriptorOf(caravan({ addressType: 'P2SH-P2WSH' }))
+    )
+    expect(descriptorOf(caravan({ addressType: 'P2SH' }))).toMatch(/^sh\(sortedmulti\(2,/)
+
+    // A test network takes test network keys, and says which one it is.
+    const testnet = importCoordinatorFile(
+      caravan({ network: 'testnet' }, [
+        { ...ATTIC, bip32Path: "m/48'/1'/0'/2'", xpub: T1 },
+        { ...OFFICE, bip32Path: "m/48'/1'/0'/2'", xpub: T2 },
+      ])
+    )
+    expect(body(testnet.descriptors[0]!.descriptor)).toBe(
+      `wsh(sortedmulti(2,[4369050f/48'/1'/0'/2']${T1}/0/*,[5c9e228d/48'/1'/0'/2']${T2}/0/*))`
+    )
+    expect(testnet.unverifiedClaims).toContain('Network says testnet.')
+  })
+
+  it('refuses-a-caravan-file-it-cannot-assemble-exactly', () => {
+    const refused: [string, RegExp][] = [
+      [caravan({ addressType: 'P2TR' }), /address type "P2TR"/],
+      [caravan({ addressType: 'p2wsh' }), /address type "p2wsh"/],
+      [caravan({ addressType: undefined }), /address type undefined/],
+      [caravan({ network: 'testnet4' }), /network "testnet4"/],
+      [caravan({ network: undefined }), /network undefined/],
+      [caravan({ quorum: undefined }), /missing quorum.requiredSigners/],
+      [caravan({ quorum: { requiredSigners: 2 } }), /missing quorum.requiredSigners/],
+      [caravan({ quorum: { requiredSigners: '2', totalSigners: 3 } }), /missing quorum/],
+      [caravan({ quorum: { requiredSigners: 2, totalSigners: 4 } }), /Refusing to guess/],
+      [caravan({ quorum: { requiredSigners: 0, totalSigners: 3 } }), /not satisfiable/],
+      [caravan({ quorum: { requiredSigners: 4, totalSigners: 3 } }), /not satisfiable/],
+      [caravan({ network: 'testnet' }), /says testnet and its key 1 is xpub/],
+      [
+        caravan({ quorum: { requiredSigners: 1, totalSigners: 1 } }, [{ ...ATTIC, xpub: T1 }]),
+        /says mainnet and its key 1 is tpub/,
+      ],
+      [caravan({}, [{ ...ATTIC, xfp: 'zz' }, OFFICE, BANK]), /fingerprint "zz" of "Attic"/],
+      [caravan({}, [{ ...ATTIC, bip32Path: "m/48'/0x" }, OFFICE, BANK]), /derivation path/],
+      [caravan({}, [{ ...ATTIC, xpub: undefined }, OFFICE, BANK]), /key 1 has no xpub/],
+      [caravan({ startingAddressIndex: -1 }), /starting address index -1/],
+      [caravan({ startingAddressIndex: '0' }), /starting address index "0"/],
+    ]
+    for (const [file, message] of refused) {
+      expect(() => importCoordinatorFile(file), String(message)).toThrow(message)
+      expect(() => importCoordinatorFile(file), String(message)).toThrow(CoordinatorFormatError)
+    }
+  })
+
+  /**
+   * INV-COORD-8. Caravan writes a placeholder for an origin it does not know,
+   * and Sparrow replaces it with a default path. Here the key is read with no
+   * origin at all, and the addresses are the ones the same keys derive with
+   * their origins written out, because an origin changes no address.
+   */
+  it('reads-a-caravan-key-of-unknown-origin-without-one', () => {
+    const known = importCoordinatorFile(caravan())
+    for (const unknown of [
+      { bip32Path: 'Unknown (make sure you have written this down previously!)', xfp: '' },
+      { xfp: 'unknown' },
+      { xfp: '00000000' },
+      { bip32Path: undefined, xfp: undefined },
+    ]) {
+      const file = caravan({}, [ATTIC, { ...OFFICE, ...unknown }, BANK])
+      const result = importCoordinatorFile(file)
+      const label = JSON.stringify(unknown)
+      expect(result.descriptors[0]!.descriptor, label).toContain(`,${X2}/0/*,`)
+      expect(result.unverifiedClaims, label).toContain(
+        'The file records no origin for "Office", so it is read without one.'
+      )
+      for (const change of [false, true]) {
+        const addresses = (imported: typeof result) =>
+          deriveQuorumAddresses(imported.descriptors[change ? 1 : 0]!.parsed, {
+            network: MAINNET,
+            count: 3,
+            change,
+          }).map((entry) => entry.address)
+        expect(addresses(result), label).toEqual(addresses(known))
+      }
+    }
+
+    // Where Caravan starts is said, and changes nothing.
+    const started = importCoordinatorFile(caravan({ startingAddressIndex: 20 }))
+    expect(started.descriptors[0]!.descriptor).toBe(known.descriptors[0]!.descriptor)
+    expect(started.unverifiedClaims).toContain(
+      "Starting address index says 20: Caravan ignores this wallet's addresses below it."
+    )
+  })
+})

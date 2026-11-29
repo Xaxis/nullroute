@@ -466,5 +466,31 @@
       "bcrt1qcf294z9kx920n6v3lu3lu7uvcn3t5fnf4s6z9sg0e5stnc3u0nzsc3akxk",
       "bcrt1q5lakw7f4j4gquvtvj8n7e30x9qh8sgugq4sktleuxefkqcqmjguqypqzxh"
     ]
+  },
+  {
+    "fixture": "sparrow/caravan-multisig-export-1.json",
+    "read_as": "wsh(sortedmulti(2,[8188029f/48'/0'/0'/2']xpub6EMVvcTUbaABdaPLaVWE72CjcN72URa5pKK1knrKLz1hKaDwUkgddc3832a8MHEpLyuow7MfjMRomt2iMtwPH4pWrFLft4JsquHjeZfKsYp/0/*,[a15e8133/48'/0'/0'/2']xpub6EbTHAgvzZtVppjLPXia2prt6T2w7DD2VQ8gysgV6ECzmKkA6zt4WR3hX4bgciTDrnaneZoJbA19tYKBMrWuA89SbgYAdbMNWmtzrgLhqco/0/*,[d31cf7f9/48'/0'/0'/2']xpub6Ea6qWGr6BWpCSyLo8ggypvXg1MwadiAGZxAHvrBUwvT2ki6pNVG61bg3YEdxkj7FRJ1cLFK7Vvqd9rcDvwCLX7VfEMfJJfdbA1NGsFazvz/0/*))",
+    "descriptor": "wsh(sortedmulti(2,[8188029f/48'/0'/0'/2']tpubDEj8SrHAJr7duNaC2gVKJwY6wVCgTp59MwuK7LuTgtmb4rteYyXin3hxH4eusnC48tSiYgsYGTFrU4XKkkndAWGour5yZay7Rrt9QagfkxS/0/*,[a15e8133/48'/0'/0'/2']tpubDEy5oQWchqqx6cvBqihfEkCFRa8b6bi632izLRjdS8xtWcQsBDj9eriXm6gU9DQTeh7hG9KB8FqCaionkiN93ZbjfHHUK81c6jVQchnVjze/0/*,[d31cf7f9/48'/0'/0'/2']tpubDEwjMk6XoTUGUFACFKfnBkFu18Tba2DDpCYTeUuKprgLn3NotbLMETGWHaKRVFgM3KpvDumBebktKLMDcnnSDxZniq6xyqKsB7bn2raQjjJ/0/*))#9kmydw70",
+    "range": [
+      0,
+      1
+    ],
+    "result": [
+      "bcrt1qycv3tcefpavtj0nqrwgunel3e4rjquxz9wdgtm8xtmr9m80r2yls5mf9dd",
+      "bcrt1q5yjmqhk6mlct24g4jx7vu0pzxgu2fleuj4d7zr5e7ytk30djp69qf32tmg"
+    ]
+  },
+  {
+    "fixture": "sparrow/caravan-multisig-export-1.json",
+    "read_as": "wsh(sortedmulti(2,[8188029f/48'/0'/0'/2']xpub6EMVvcTUbaABdaPLaVWE72CjcN72URa5pKK1knrKLz1hKaDwUkgddc3832a8MHEpLyuow7MfjMRomt2iMtwPH4pWrFLft4JsquHjeZfKsYp/1/*,[a15e8133/48'/0'/0'/2']xpub6EbTHAgvzZtVppjLPXia2prt6T2w7DD2VQ8gysgV6ECzmKkA6zt4WR3hX4bgciTDrnaneZoJbA19tYKBMrWuA89SbgYAdbMNWmtzrgLhqco/1/*,[d31cf7f9/48'/0'/0'/2']xpub6Ea6qWGr6BWpCSyLo8ggypvXg1MwadiAGZxAHvrBUwvT2ki6pNVG61bg3YEdxkj7FRJ1cLFK7Vvqd9rcDvwCLX7VfEMfJJfdbA1NGsFazvz/1/*))",
+    "descriptor": "wsh(sortedmulti(2,[8188029f/48'/0'/0'/2']tpubDEj8SrHAJr7duNaC2gVKJwY6wVCgTp59MwuK7LuTgtmb4rteYyXin3hxH4eusnC48tSiYgsYGTFrU4XKkkndAWGour5yZay7Rrt9QagfkxS/1/*,[a15e8133/48'/0'/0'/2']tpubDEy5oQWchqqx6cvBqihfEkCFRa8b6bi632izLRjdS8xtWcQsBDj9eriXm6gU9DQTeh7hG9KB8FqCaionkiN93ZbjfHHUK81c6jVQchnVjze/1/*,[d31cf7f9/48'/0'/0'/2']tpubDEwjMk6XoTUGUFACFKfnBkFu18Tba2DDpCYTeUuKprgLn3NotbLMETGWHaKRVFgM3KpvDumBebktKLMDcnnSDxZniq6xyqKsB7bn2raQjjJ/1/*))#qrs7ngw8",
+    "range": [
+      0,
+      1
+    ],
+    "result": [
+      "bcrt1qzhadgvtkzq372j22c4rjvh4msqrq4g8h5d4fatjv3ztryz9la77smkpm4w",
+      "bcrt1q6xv3ghsfp733yd8s5du5q24rxsuplfspadc3fqs5d77388a4upqshynqr3"
+    ]
   }
 ]

@@ -29,6 +29,21 @@ status and home pages.
   twenty pairs of frames before it reports a scroller unmarked. With the
   page's notices held back half a second, the old check fails and the new
   one passes, and with the shade never set the new one still fails.
+- **2026-11-28** Caravan's wallet configuration is read (INV-COORD-8). It
+  holds keys and a policy and no descriptor, and was refused for that. The
+  descriptor is now assembled the way Caravan derives: sortedmulti over each
+  key's /0/* and /1/*, wrapped as its address type names, with the type,
+  network and quorum required and the network checked against every key's
+  prefix. A key Caravan marks as of unknown origin is read without one, where
+  Sparrow gives it a default path nobody wrote. Bitcoin Core 31.1 derives the
+  same addresses from the real export in spec/interop, read by the
+  generator's own reader. An Electrum wallet file is still refused, now
+  saying why: it is the whole wallet, not an export. The import screen also
+  put a second full stop after every claim core writes ("2 of 4.. Derivation
+  line"), because its test fed claims without stops, and named the format by
+  its identifier, and its closing guidance was a note where every other
+  screen uses an info box. No gallery state imported a file, so none of the
+  three was ever measured or seen; one does now.
 - **2026-11-28** Both upstream reports from the conformance kit are confirmed.
   Krux's most active contributor acknowledged embit #190, and the review's
   three suggestions are in it: one fewer key derivation per input, a test for a key

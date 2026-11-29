@@ -74,6 +74,27 @@ Sparrow both reads this format and writes it (Export, Specter Desktop).
 | `sparrow/jade-keystore.txt` | `7622498994f4d1fc466f018cae9efc70d03c9cd554db3ef5f457d508c93d5158` | Blockstream Jade's descriptor export, JadeTest.testImport | Reads 73c5da0a at m/84'/0'/0', the BIP-84 test key | Reads the same key. Addresses match Core and the ones BIP-84 publishes |
 | `sparrow/keystone-singlesig-keystore-1.txt` | `8ebd99cb389ef6b5f23ccfb190f0b2bd8ba76ecd34204a63a482c8fe075dda1c` | Keystone's descriptor export, a zpub and an uppercase fingerprint, KeystoneSinglesigTest.testImport | Reads 5271c071 at m/84'/0'/0' | Reads the same origin and key. Keeps the zpub and the uppercase fingerprint in the descriptor text and recomputes only the checksum. Addresses match Core |
 
+### Caravan wallet configuration
+
+Caravan writes keys and a policy and no descriptor, so the descriptor is
+assembled the way Caravan derives its addresses: keys sorted (BIP-67), deposit
+on /0/i and change on /1/i below each extended key (caravan-bitcoin/caravan
+`dff6283972c8b6f8f6b9ac5cf44008555848e7a4`, `packages/caravan-bitcoin/src/braid.ts`
+and `apps/coordinator/src/components/Wallet/WalletGenerator.jsx`). Core's
+addresses for it come from the generator's own reader of the file, not from
+nullroute's.
+
+| File | SHA-256 | Written by | Sparrow | nullroute |
+| --- | --- | --- | --- | --- |
+| `sparrow/caravan-multisig-export-1.json` | `8d40d0b5190f7850af320f9b8b2475f7785c0ccfb78404a5fe25e1f74235d0b0` | Caravan's wallet configuration; Sparrow's exportWallet1 writes it back byte for byte, CaravanMultisigTest.importWallet1 | Reads a P2WSH 2-of-3 as `sortedmulti`, first key 8188029f at m/48'/0'/0'/2' | Reads the same (INV-COORD-8): `wsh(sortedmulti(2,...))` over /0/* and /1/*, three keys at m/48'/0'/0'/2' with the file's own xpubs. Addresses match Core |
+
+Caravan marks a key whose origin it does not know with a placeholder path
+("Unknown (make sure you have written this down previously!)") and an empty
+or zero fingerprint. Sparrow replaces the path with the script type's default,
+which gives the key an origin nobody wrote. nullroute reads such a key with no
+origin, which derives the same addresses. That case is tested with built files
+in `descriptor.coordinator.test.ts`, since no fixture here has one.
+
 ### BIP-129 BSMS files
 
 `bsms/multisig-2.bsms` and `bsms/multisig-3.bsms` are the two round-two test
@@ -108,8 +129,7 @@ device reads derives the same addresses as Core.
 
 | File | SHA-256 | Written by | Sparrow | nullroute |
 | --- | --- | --- | --- | --- |
-| `sparrow/caravan-multisig-export-1.json` | `8d40d0b5190f7850af320f9b8b2475f7785c0ccfb78404a5fe25e1f74235d0b0` | Caravan's wallet configuration, CaravanMultisigTest.importWallet1 | Reads a P2WSH 2-of-3 | Refuses: no descriptor in it |
-| `sparrow/electrum-multisig-wallet.json` | `3694a0edfffebddf39cc395c312acbeb03c68ec787a71aa190917fb51ab3a7c4` | Electrum's wallet file for a Coldcard 2-of-4, ElectrumTest | Reads a P2SH-P2WSH 2-of-4 | Refuses: no descriptor in it |
+| `sparrow/electrum-multisig-wallet.json` | `3694a0edfffebddf39cc395c312acbeb03c68ec787a71aa190917fb51ab3a7c4` | Electrum's wallet file for a Coldcard 2-of-4, ElectrumTest | Reads a P2SH-P2WSH 2-of-4 | Refuses, on purpose: an Electrum wallet file is the whole wallet, with its history and, for a wallet that signs, its keys. Electrum's Coldcard-format export is read (`cc-multisig-export-multideriv.txt` above) |
 | `sparrow/specter-diy-export.txt` | `a3abf71de97676d446b110706edd3bb242a12ca8d829134ed71a4065d2a06006` | Sparrow's own Specter DIY exporter (SpecterDIYTest.testExport compares its output with this file byte for byte) | Writes it | Refuses: `addwallet name&descriptor` is a device command, not a descriptor |
 | `sparrow/LICENSE` | `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594` | Sparrow's licence, from the repository root | Not applicable | Not read; kept for the licence |
 
@@ -135,7 +155,7 @@ version bytes, and the tests derive on regtest to compare.
 | `bitcoin-core-31.1/importdescriptors-2of3.json` | `8518d8a10046033ba149764689a509c001478e3f5edee762415c307c772d9e95` | The `descriptors` array of the file above, the shape `importdescriptors` takes; the generator imported it into a fresh watch-only wallet and Core accepted it | Reads it as `core-importdescriptors`, the same descriptors, receive then change |
 | `bitcoin-core-31.1/getdescriptorinfo.json` | `f3a49eb5875ce7418df4bc329bca4e3ac28b453ebf66f940563803505c1ac063` | `getdescriptorinfo` for each descriptor above and for the BIP-389 `/<0;1>/*` form of each receive descriptor | Computes Core's checksum for each multipath form |
 | `bitcoin-core-31.1/deriveaddresses.json` | `a8b09a4d8bc436d0f8eac98840dc09d40ce8ceafa51f7c42372f3fd7ff73e80e` | `deriveaddresses` for the same descriptors, indices 0 to 2 | Derives the same addresses, receive and change for the multipath forms |
-| `bitcoin-core-31.1/deriveaddresses-sparrow.json` | `91ba200ae6bf4f64ca39a5cd87d749bf2d5fa81bffe6ae8862e59f7bbfc159da` | `deriveaddresses` for every descriptor in the Sparrow fixtures nullroute reads, read by the generator's own small readers, keys re-versioned to `tpub` | Derives the same addresses from its own reading of each file |
+| `bitcoin-core-31.1/deriveaddresses-sparrow.json` | `18eba598fd433e7c54c43c4cd01b41ecc04078f28ac70761b49d8cb7b7d1fd52` | `deriveaddresses` for every descriptor in the Sparrow fixtures nullroute reads, read by the generator's own small readers, keys re-versioned to `tpub` | Derives the same addresses from its own reading of each file |
 
 Before writing anything, the generator checks that Core's regtest addresses for
 the converted test key carry the witness programs BIP-84 and BIP-86 publish, so
@@ -146,9 +166,11 @@ the conversion is known to be the BIP key.
 What these fixtures show nullroute does not do, or does differently. None of
 these is hidden by a test: each is asserted as it is.
 
-1. **Caravan and Electrum wallet files are refused.** They carry extended keys
-   and a policy but no descriptor, and this module reads descriptors and the
-   Coldcard format only. Sparrow reads both.
+1. **Electrum wallet files are refused, and Caravan's were until 28 November
+   2026.** Both carry extended keys and a policy but no descriptor. Caravan's
+   is now assembled (INV-COORD-8). Electrum's is the wallet itself, history
+   and keys included, not an export, so it stays refused and its Coldcard-format
+   export is what this device reads. Sparrow reads both files.
 2. **Specter DIY's `addwallet` text and a `Receive:`-labelled descriptor are
    refused.** Both wrap a descriptor this device would read on its own.
 3. **The first address in a BSMS file is compared, and was not until 27

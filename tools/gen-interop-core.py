@@ -147,6 +147,22 @@ def read_json(text):
     return [json.loads(text)['descriptor']]
 
 
+def read_caravan(text):
+    """Caravan's wallet configuration, as Caravan derives it.
+
+    Keys sorted for every address (caravan-bitcoin/caravan
+    packages/caravan-bitcoin/src/braid.ts, "// BIP67"), deposit on /0/i and
+    change on /1/i below each extended key (apps/coordinator/src/components/
+    Wallet/WalletGenerator.jsx), wrapped as addressType names.
+    """
+    c = json.loads(text)
+    wrap = {'P2WSH': 'wsh({})', 'P2SH-P2WSH': 'sh(wsh({}))', 'P2SH': 'sh({})'}[c['addressType']]
+    m, n = c['quorum']['requiredSigners'], c['quorum']['totalSigners']
+    keys = [f"[{k['xfp'].lower()}{k['bip32Path'][1:]}]{k['xpub']}" for k in c['extendedPublicKeys']]
+    assert n == len(keys), 'quorum disagrees with key count'
+    return [wrap.format(f"sortedmulti({m},{','.join(k + '/' + str(branch) + '/*' for k in keys)})") for branch in (0, 1)]
+
+
 def read_lines(text):
     return [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith('#')]
 
@@ -175,6 +191,8 @@ SPARROW = [
     ('keystone-singlesig-keystore-1.txt', read_lines),
 ] + [(f'bsms/multisig-{n}.bsms', read_bsms) for n in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14)] + [
     ('bsms/multisig-address-mismatch.bsms', read_bsms),
+    # Last, so every entry above keeps its place in deriveaddresses-sparrow.json.
+    ('caravan-multisig-export-1.json', read_caravan),
 ]
 
 EXTENDED = re.compile(r'\b(xpub|ypub|zpub|Ypub|Zpub|tpub|upub|vpub|Upub|Vpub)[1-9A-HJ-NP-Za-km-z]{100,112}')
