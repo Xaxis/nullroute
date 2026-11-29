@@ -231,8 +231,9 @@ Several of these gaps were reported upstream by other people before the
 adapters existed, and the rows above name those reports. The kit reproduced
 them from vectors written for the profile, not for these products; it did not
 find them first. Two upstream reports are new. The derivation-record finding
-went to embit as a fix, not a report (#190 above), and Krux's most active
-contributor acknowledged it on 27 November 2026. The other is against
+went to embit as a fix, not a report (#190 above). Krux's most active
+contributor acknowledged it on 27 November 2026, and a second reviewer did on
+29 November after running it through Krux's signing flow. The other is against
 nullroute's own dependency: scure-btc-signer's low-R option starts its counter
 at 0 where Bitcoin Core starts at 1, so a quarter of its low-R signatures differ
 from Core's ([paulmillr/scure-btc-signer#145](https://github.com/paulmillr/scure-btc-signer/issues/145), filed 24 November 2026, with

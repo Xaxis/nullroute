@@ -308,8 +308,12 @@ record finding below, sent to embit as a fix with tests
 ([#145](https://github.com/paulmillr/scure-btc-signer/issues/145)), found by
 `sign-deterministic.json`. Both are confirmed upstream. odudex, Krux's most
 active contributor, acknowledged #190 on 27 November 2026, and the review's
-three suggestions are now in it. scure-btc-signer's author confirmed #145 on 25
-November and said a fix is coming. As of 28 November neither is merged.
+three suggestions are now in it. A second reviewer acknowledged it on 29
+November after testing it: the suite, eight mutations of the check, and Krux's
+signing flow with the fix in its embit, where of 27 cases only this kit's
+`foreign-input-with-our-derivation-claim` changes, to no signature.
+scure-btc-signer's author confirmed #145 on 25 November and said a fix is
+coming. As of 29 November neither is merged.
 
 ### SeedSigner
 
