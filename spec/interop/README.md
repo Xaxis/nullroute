@@ -70,7 +70,7 @@ Sparrow both reads this format and writes it (Export, Specter Desktop).
 | `sparrow/descriptor-receive-change1.txt` | `7efe8546519dd16b367c6c4edbeb0e60beae7735d0a21b9bcec7acf9c8846950` | Receive and change descriptors on separate lines, the pair Sparrow's own exporter writes (testExport). testImportSeparateDescriptors | Reads it | Reads both descriptors. Before this fixture it refused the file as "altered since it was written" (INV-COORD-1). Addresses match Core |
 | `sparrow/descriptor-receive-change2.txt` | `e362c472216a5632d516a5fa4c7e3c044f982b8d020ac8ff50dd2dd1261abbde` | As above, no blank line between. testImportSeparateDescriptorsNoBlankLine | Reads it | Reads both, as above |
 | `sparrow/descriptor-multipath.txt` | `444aadd26fd6fee4d4ff26476506611b72e18eaa7fadb3d442adadda908db9d6` | BIP-389 `/<0;1>/*`, what Sparrow's exporter writes first (testExport). testImportMultipath | Reads it | Reads it as one multipath descriptor. Receive and change addresses match Core |
-| `sparrow/descriptor-labelled.txt` | `df40d8fe0c34b4287a9fbe36e624acfc89918887d5e48c076bc59cd5784f9a5a` | A descriptor behind a `Receive:` label. testImportLabelled | Reads it, stripping the label | Refuses: `Receive: wpkh` is not a descriptor function. A gap, below |
+| `sparrow/descriptor-labelled.txt` | `df40d8fe0c34b4287a9fbe36e624acfc89918887d5e48c076bc59cd5784f9a5a` | A descriptor behind a `Receive:` label. testImportLabelled | Reads it, stripping the label | Reads it as the receive branch: the same descriptor as `descriptor-receive-change1.txt`'s first line, whose addresses match Core. Until 28 November 2026 it refused the label (INV-COORD-9) |
 | `sparrow/jade-keystore.txt` | `7622498994f4d1fc466f018cae9efc70d03c9cd554db3ef5f457d508c93d5158` | Blockstream Jade's descriptor export, JadeTest.testImport | Reads 73c5da0a at m/84'/0'/0', the BIP-84 test key | Reads the same key. Addresses match Core and the ones BIP-84 publishes |
 | `sparrow/keystone-singlesig-keystore-1.txt` | `8ebd99cb389ef6b5f23ccfb190f0b2bd8ba76ecd34204a63a482c8fe075dda1c` | Keystone's descriptor export, a zpub and an uppercase fingerprint, KeystoneSinglesigTest.testImport | Reads 5271c071 at m/84'/0'/0' | Reads the same origin and key. Keeps the zpub and the uppercase fingerprint in the descriptor text and recomputes only the checksum. Addresses match Core |
 
@@ -94,6 +94,20 @@ or zero fingerprint. Sparrow replaces the path with the script type's default,
 which gives the key an origin nobody wrote. nullroute reads such a key with no
 origin, which derives the same addresses. That case is tested with built files
 in `descriptor.coordinator.test.ts`, since no fixture here has one.
+
+### Specter DIY wallet command
+
+Specter DIY reads a wallet as `addwallet <name>&<descriptor>`, splitting at
+the last `&`, and gives every key receive and change branches when no key in
+the descriptor has a child path (cryptoadvance/specter-diy
+`803b795d6a7f831eefe42e8844d1140b6a665313`, `src/apps/wallets/wallet.py`
+lines 300 to 318). Sparrow's exporter writes no child path, so that rule
+decides which wallet the file describes. Core's addresses for it come from
+the generator's own reader of the command, not from nullroute's.
+
+| File | SHA-256 | Written by | Sparrow | nullroute |
+| --- | --- | --- | --- | --- |
+| `sparrow/specter-diy-export.txt` | `a3abf71de97676d446b110706edd3bb242a12ca8d829134ed71a4065d2a06006` | Sparrow's own Specter DIY exporter (SpecterDIYTest.testExport compares its output with this file byte for byte) | Writes it | Reads a P2WSH 2-of-3 named "Sparrow Multisig", keys 7fd1bbf4, 8ff26349 and ff3305c2 at m/48'/0'/0'/2', with /0/* and /1/* given to every key as Specter DIY gives them. Addresses match Core. Refused until 28 November 2026 |
 
 ### BIP-129 BSMS files
 
@@ -130,7 +144,6 @@ device reads derives the same addresses as Core.
 | File | SHA-256 | Written by | Sparrow | nullroute |
 | --- | --- | --- | --- | --- |
 | `sparrow/electrum-multisig-wallet.json` | `3694a0edfffebddf39cc395c312acbeb03c68ec787a71aa190917fb51ab3a7c4` | Electrum's wallet file for a Coldcard 2-of-4, ElectrumTest | Reads a P2SH-P2WSH 2-of-4 | Refuses, on purpose: an Electrum wallet file is the whole wallet, with its history and, for a wallet that signs, its keys. Electrum's Coldcard-format export is read (`cc-multisig-export-multideriv.txt` above) |
-| `sparrow/specter-diy-export.txt` | `a3abf71de97676d446b110706edd3bb242a12ca8d829134ed71a4065d2a06006` | Sparrow's own Specter DIY exporter (SpecterDIYTest.testExport compares its output with this file byte for byte) | Writes it | Refuses: `addwallet name&descriptor` is a device command, not a descriptor |
 | `sparrow/LICENSE` | `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594` | Sparrow's licence, from the repository root | Not applicable | Not read; kept for the licence |
 
 ## Bitcoin Core 31.1 exports
@@ -155,7 +168,7 @@ version bytes, and the tests derive on regtest to compare.
 | `bitcoin-core-31.1/importdescriptors-2of3.json` | `8518d8a10046033ba149764689a509c001478e3f5edee762415c307c772d9e95` | The `descriptors` array of the file above, the shape `importdescriptors` takes; the generator imported it into a fresh watch-only wallet and Core accepted it | Reads it as `core-importdescriptors`, the same descriptors, receive then change |
 | `bitcoin-core-31.1/getdescriptorinfo.json` | `f3a49eb5875ce7418df4bc329bca4e3ac28b453ebf66f940563803505c1ac063` | `getdescriptorinfo` for each descriptor above and for the BIP-389 `/<0;1>/*` form of each receive descriptor | Computes Core's checksum for each multipath form |
 | `bitcoin-core-31.1/deriveaddresses.json` | `a8b09a4d8bc436d0f8eac98840dc09d40ce8ceafa51f7c42372f3fd7ff73e80e` | `deriveaddresses` for the same descriptors, indices 0 to 2 | Derives the same addresses, receive and change for the multipath forms |
-| `bitcoin-core-31.1/deriveaddresses-sparrow.json` | `18eba598fd433e7c54c43c4cd01b41ecc04078f28ac70761b49d8cb7b7d1fd52` | `deriveaddresses` for every descriptor in the Sparrow fixtures nullroute reads, read by the generator's own small readers, keys re-versioned to `tpub` | Derives the same addresses from its own reading of each file |
+| `bitcoin-core-31.1/deriveaddresses-sparrow.json` | `1c7a157f9f4d2b5747eb444d60dcb5f8de4a385d7d88f67f3f8b5a8e0f9cfd10` | `deriveaddresses` for every descriptor in the Sparrow fixtures nullroute reads, read by the generator's own small readers, keys re-versioned to `tpub` | Derives the same addresses from its own reading of each file |
 
 Before writing anything, the generator checks that Core's regtest addresses for
 the converted test key carry the witness programs BIP-84 and BIP-86 publish, so
@@ -171,8 +184,14 @@ these is hidden by a test: each is asserted as it is.
    is now assembled (INV-COORD-8). Electrum's is the wallet itself, history
    and keys included, not an export, so it stays refused and its Coldcard-format
    export is what this device reads. Sparrow reads both files.
-2. **Specter DIY's `addwallet` text and a `Receive:`-labelled descriptor are
-   refused.** Both wrap a descriptor this device would read on its own.
+2. **Specter DIY's `addwallet` text and a `Receive:`-labelled descriptor
+   were refused until 28 November 2026.** Both wrap a descriptor this device
+   reads on its own, and both are read now (INV-COORD-9). Where no key in
+   Specter DIY's descriptor has a child path, receive and change branches are
+   added, because that is Specter DIY's rule for its own command; it is not
+   applied to a descriptor anywhere else (gap 6). Sparrow removes anything up
+   to a line's last colon. nullroute removes only `Receive:`, `Change:`,
+   `External:` and `Internal:`, so a line behind any other word is refused.
 3. **The first address in a BSMS file is compared, and was not until 27
    October 2026.** It used to be surfaced as an unverified claim with the
    comparison left to the user, and nullroute read `multisig-9.bsms` and

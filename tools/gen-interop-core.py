@@ -163,6 +163,22 @@ def read_caravan(text):
     return [wrap.format(f"sortedmulti({m},{','.join(k + '/' + str(branch) + '/*' for k in keys)})") for branch in (0, 1)]
 
 
+def read_specter_diy(text):
+    """Specter DIY's `addwallet name&descriptor`, as Specter DIY reads it.
+
+    The descriptor follows the last '&' and its checksum is dropped
+    (cryptoadvance/specter-diy 803b795d, src/apps/wallets/wallet.py 300-311).
+    When no key has a derivation suffix, every key is given /{0,1}/*
+    (wallet.py 313-318, embit AllowedDerivation.default()).
+    """
+    desc = text.strip().split('&')[-1].split('#')[0]
+    keys = list(EXTENDED.finditer(desc))
+    assert keys, 'no extended key in the addwallet descriptor'
+    if all(desc[k.end()] in ',)' for k in keys):
+        return [EXTENDED.sub(lambda k: f'{k.group(0)}/{branch}/*', desc) for branch in (0, 1)]
+    return [desc]
+
+
 def read_lines(text):
     return [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith('#')]
 
@@ -193,6 +209,7 @@ SPARROW = [
     ('bsms/multisig-address-mismatch.bsms', read_bsms),
     # Last, so every entry above keeps its place in deriveaddresses-sparrow.json.
     ('caravan-multisig-export-1.json', read_caravan),
+    ('specter-diy-export.txt', read_specter_diy),
 ]
 
 EXTENDED = re.compile(r'\b(xpub|ypub|zpub|Ypub|Zpub|tpub|upub|vpub|Upub|Vpub)[1-9A-HJ-NP-Za-km-z]{100,112}')

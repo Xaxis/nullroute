@@ -5,8 +5,9 @@
  *
  * Every coordinator has its own idea of what a multisig setup file looks like.
  * Coldcard writes a text block of key-value lines, Sparrow and Specter write
- * JSON around a descriptor, Caravan writes JSON around its keys and no
- * descriptor, Bitcoin Core writes an `importdescriptors` array, and BIP-129
+ * JSON around a descriptor, Specter DIY takes a command with a name and a
+ * descriptor in it, Caravan writes JSON around its keys and no descriptor,
+ * Bitcoin Core writes an `importdescriptors` array, and BIP-129
  * defines an actual standard that some of them implement. A device
  * that only accepted a bare descriptor string would work with none of them
  * without the user hand-editing a file, which is exactly the moment
@@ -25,7 +26,7 @@
  * through something the descriptor parser would reject.
  */
 
-import { parseDescriptor, type Descriptor } from './parse.js'
+import { descriptorKeys, parseDescriptor, type Descriptor } from './parse.js'
 import { withChecksum } from './checksum.js'
 import { deriveQuorumAddresses } from './quorum-addresses.js'
 import { networkById } from '../network/networks.js'
@@ -38,7 +39,7 @@ export class CoordinatorFormatError extends Error {
 }
 
 export type CoordinatorFormat =
-  'descriptor' | 'coldcard' | 'caravan' | 'bsms' | 'json' | 'core-importdescriptors'
+  'descriptor' | 'coldcard' | 'caravan' | 'bsms' | 'json' | 'core-importdescriptors' | 'specter-diy'
 
 export interface ImportedDescriptor {
   /** Canonical descriptor with a valid checksum, whatever arrived. */
@@ -92,6 +93,9 @@ export function importCoordinatorFile(input: string): CoordinatorImport {
 
   if (text.startsWith('{') || text.startsWith('[')) return importJson(text)
   if (/^BSMS\s/i.test(text)) return importBsms(text)
+  // Specter DIY compares its command bytes exactly and ends them at the first
+  // space, so `addwallet` in lower case and then whitespace is the whole test.
+  if (/^addwallet\s/.test(text)) return importSpecterDiy(text)
   // Coldcard is recognised by its own lines, a header it builds from or a
   // cosigner line, and not by a `#` comment. Sparrow heads its descriptor export
   // with `# Receive and change descriptor:`, and that file was read as a
@@ -115,6 +119,16 @@ export function importCoordinatorFile(input: string): CoordinatorImport {
  * was written". That message accuses someone of tampering, so it is the one
  * that must never be wrong. Blank lines and `#` comment lines are skipped; a
  * descriptor's own checksum never starts a line.
+ *
+ * A line may name its branch first (INV-COORD-9). Bitkey's watching-wallet
+ * export writes "External:" and "Internal:" before its two descriptors
+ * (proto-at-block/bitkey 9ffe62e8, ExportWatchingDescriptorServiceImpl.kt),
+ * and Sparrow keeps a "Receive:" file among its own fixtures. The word is
+ * removed and says which branch the line covers, as Core's `internal` flag
+ * does. Only these words are removed. Sparrow removes everything up to a
+ * line's last colon, but a colon is also part of a descriptor wherever
+ * miniscript writes a wrapper such as `v:pk(`, and a word this device does
+ * not know names no branch it can report.
  */
 function importBareDescriptor(text: string): CoordinatorImport {
   const lines = text
@@ -126,10 +140,73 @@ function importBareDescriptor(text: string): CoordinatorImport {
   }
   return {
     format: 'descriptor',
-    descriptors: lines.map((line) => canonicalise(line)),
+    descriptors: lines.map((line) => {
+      const label = BRANCH_LABEL.exec(line)
+      if (label === null) return canonicalise(line)
+      const word = (label[1] ?? '').toLowerCase()
+      return {
+        ...canonicalise(line.slice(label[0].length)),
+        change: word === 'change' || word === 'internal',
+      }
+    }),
     unverifiedClaims: [],
   }
 }
+
+const BRANCH_LABEL = /^(receive|change|external|internal)\s*:\s*/i
+
+/**
+ * Specter DIY's wallet command, `addwallet <name>&<descriptor>`. Sparrow's
+ * Specter DIY export writes it (SpecterDIY.java), and Specter DIY reads it
+ * from a QR code or its USB console.
+ *
+ * Split and completed the way Specter DIY does both (INV-COORD-9;
+ * cryptoadvance/specter-diy 803b795d, src/apps/wallets/wallet.py lines
+ * 300-318). The descriptor is what follows the LAST `&`, so a name may contain
+ * one. When no key in it has a derivation suffix, every key is given Specter
+ * DIY's default of /{0,1}/*: receive on /0/* and change on /1/*. Sparrow writes
+ * no suffix and reads a missing one the same way, so the 2-of-3 it exports,
+ * read as written, would be one fixed address, a wallet neither program
+ * means. When any key has a suffix the descriptor is read as written, as
+ * Specter DIY reads it. Specter DIY discards the checksum; here a wrong one
+ * refuses the file (INV-COORD-3).
+ */
+function importSpecterDiy(text: string): CoordinatorImport {
+  const parts = text.slice('addwallet'.length).split('&')
+  const written = canonicalise(parts.pop() ?? '')
+  const name = parts.join('&').trim()
+  const named = name.length > 0 ? { name } : {}
+
+  const keys = descriptorKeys(written.parsed.script)
+  const bare =
+    keys.length > 0 &&
+    keys.every((key) => key.kind === 'extended' && key.path === '' && !key.ranged)
+  if (!bare) {
+    return { format: 'specter-diy', ...named, descriptors: [written], unverifiedClaims: [] }
+  }
+
+  // Every key is an argument of some function, so each bare one ends at a
+  // comma or a closing parenthesis.
+  const descriptors = [false, true].map((change) => ({
+    ...canonicalise(
+      written.parsed.body.replace(BARE_EXTENDED_KEY, (key) => `${key}/${change ? '1' : '0'}/*`)
+    ),
+    change,
+  }))
+
+  return {
+    format: 'specter-diy',
+    ...named,
+    descriptors,
+    unverifiedClaims: [
+      'No key names a branch, so receive is read on /0/* and change on /1/*, as Specter DIY ' +
+        'and Sparrow read it.',
+    ],
+  }
+}
+
+/** An extended public key with nothing after it but the end of its argument. */
+const BARE_EXTENDED_KEY = /[xyzYZtuvUV]pub[1-9A-HJ-NP-Za-km-z]{100,112}(?=[,)])/g
 
 /**
  * Coldcard's multisig setup file, and the several wallets that copy it.

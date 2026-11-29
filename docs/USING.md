@@ -221,10 +221,13 @@ by listing what it has not finished. The procedure:
      also reads Coldcard setup files (including Electrum's, with a Derivation
      line per cosigner), Caravan's wallet configuration ("Download Wallet
      Details"), BSMS round-two files, Specter Desktop JSON (which Sparrow also
-     writes), Bitcoin Core's `listdescriptors` output and `importdescriptors`
-     arrays, and one-descriptor-per-line files such as Jade's and Keystone's
-     exports and Sparrow's Output Descriptor export. All but Sparrow's
-     descriptor export are tested against real files from the other program,
+     writes), Specter DIY's `addwallet` text (Sparrow's Specter DIY export),
+     Bitcoin Core's `listdescriptors` output and `importdescriptors` arrays,
+     and one-descriptor-per-line files such as Jade's and Keystone's exports
+     and Sparrow's Output Descriptor export, with or without a `Receive:` and
+     `Change:` or `External:` and `Internal:` label in front of each line. All
+     but Sparrow's descriptor export and Bitkey's labels are tested against
+     real files from the other program,
      kept in [spec/interop](../spec/interop/README.md). An Electrum wallet file
      is refused: it is the whole wallet, history and keys included, so export
      the multisig setup for Coldcard from Electrum instead. Choose

@@ -68,6 +68,7 @@ const FORMAT_NAMES: Readonly<Record<string, string>> = {
   descriptor: 'Descriptors, one per line',
   coldcard: 'Coldcard setup file',
   caravan: 'Caravan wallet configuration',
+  'specter-diy': 'Specter DIY addwallet command',
   bsms: 'BSMS file (BIP-129)',
   json: 'JSON with a descriptor',
   'core-importdescriptors': 'Bitcoin Core importdescriptors',

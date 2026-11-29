@@ -15,6 +15,14 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** Specter DIY's `addwallet` command is read, and so is a
+  descriptor line with a branch label in front (INV-COORD-9). Both were
+  refused before. Sparrow's Specter DIY export writes its keys with no child
+  path, and Specter DIY gives such keys receive and change branches, so the
+  command is read with /0/* and /1/* added to every key; read as written it
+  would be one fixed address. A line may start with `Receive:`, `Change:`,
+  `External:` or `Internal:` (Bitkey writes the last two), and any other word
+  still refuses it. The addresses for Sparrow's Specter DIY file match Core's.
 - **2026-11-28** `make check` failed a green tree when the machine was busy.
   check-screen-fit, check-contrast and check-ui-roles each opened the
   gallery, slept a fixed 1.2 or 1.4 seconds and read its list of screens

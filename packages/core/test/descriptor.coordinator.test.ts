@@ -18,6 +18,7 @@ import {
   exportBundle,
   importCoordinatorFile,
 } from '../src/descriptor/coordinator.js'
+import { withChecksum } from '../src/descriptor/checksum.js'
 import { parseDescriptor } from '../src/descriptor/parse.js'
 import { deriveQuorumAddresses } from '../src/descriptor/quorum-addresses.js'
 import { MAINNET } from '../src/network/networks.js'
@@ -497,5 +498,127 @@ describe('core.descriptor.coordinator caravan', () => {
     expect(started.unverifiedClaims).toContain(
       "Starting address index says 20: Caravan ignores this wallet's addresses below it."
     )
+  })
+})
+
+/**
+ * Specter DIY's wallet command and descriptor lines that name their branch
+ * (INV-COORD-9). The real files Sparrow keeps are read in
+ * interop.fixtures.test.ts; these build the cases they do not have.
+ */
+describe('core.descriptor.coordinator specter diy and branch labels', () => {
+  const ORIGIN = '/48h/0h/0h/2h]'
+  const COSIGNERS = [
+    `[4369050f${ORIGIN}${X1}`,
+    `[5c9e228d${ORIGIN}${X2}`,
+    `[2e7d9d1e${ORIGIN}${X3}`,
+  ]
+  const body = (descriptor: string): string => descriptor.split('#')[0] ?? descriptor
+  const quorum = (suffix: (i: number) => string): string =>
+    `wsh(sortedmulti(2,${COSIGNERS.map((key, i) => key + suffix(i)).join(',')}))`
+
+  it('reads-a-specter-diy-wallet-command', () => {
+    const result = importCoordinatorFile(`addwallet Family & Friends&${quorum(() => '')}\n`)
+    expect(result.format).toBe('specter-diy')
+    expect(result.name).toBe('Family & Friends')
+    expect(result.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    expect(body(result.descriptors[0]!.descriptor)).toBe(quorum(() => '/0/*'))
+    expect(body(result.descriptors[1]!.descriptor)).toBe(quorum(() => '/1/*'))
+    expect(result.unverifiedClaims).toEqual([
+      'No key names a branch, so receive is read on /0/* and change on /1/*, as Specter DIY ' +
+        'and Sparrow read it.',
+    ])
+
+    // The same wallet written out with its branches derives the same addresses.
+    const explicit = importCoordinatorFile(`${quorum(() => '/0/*')}\n${quorum(() => '/1/*')}`)
+    for (const [i, change] of [false, true].entries()) {
+      const addresses = (entry: { parsed: Parameters<typeof deriveQuorumAddresses>[0] }) =>
+        deriveQuorumAddresses(entry.parsed, { network: MAINNET, count: 3, change }).map(
+          (derived) => derived.address
+        )
+      expect(addresses(result.descriptors[i]!)).toEqual(addresses(explicit.descriptors[i]!))
+    }
+
+    // Every script kind that holds keys, each key given the branch wherever it
+    // sits: a taproot internal key and its leaves, multi_a, nested wrappers.
+    for (const shape of [
+      (k: readonly string[]) => `tr(${k[0]!},{pk(${k[1]!}),pk(${k[2]!})})`,
+      (k: readonly string[]) => `tr(${k[0]!},multi_a(2,${k[1]!},${k[2]!}))`,
+      (k: readonly string[]) => `sh(wsh(multi(2,${k.join(',')})))`,
+      (k: readonly string[]) => `sh(multi(2,${k.join(',')}))`,
+      (k: readonly string[]) => `pkh(${k[0]!})`,
+    ]) {
+      const read = importCoordinatorFile(`addwallet Vault&${shape(COSIGNERS)}`)
+      for (const [i, branch] of ['/0/*', '/1/*'].entries()) {
+        expect(body(read.descriptors[i]!.descriptor)).toBe(
+          shape(COSIGNERS.map((key) => key + branch))
+        )
+      }
+    }
+
+    // One key, and no name at all.
+    const single = importCoordinatorFile(`addwallet wpkh([4369050f/84h/0h/0h]${X1})`)
+    expect(single.name).toBeUndefined()
+    expect(single.descriptors.map((entry) => body(entry.descriptor))).toEqual([
+      `wpkh([4369050f/84h/0h/0h]${X1}/0/*)`,
+      `wpkh([4369050f/84h/0h/0h]${X1}/1/*)`,
+    ])
+
+    // A key with any suffix means the descriptor says what it derives, and it
+    // is read as written: one descriptor, no branch claimed, nothing added.
+    for (const suffix of [() => '/0/*', () => '/<0;1>/*']) {
+      const written = importCoordinatorFile(`addwallet Vault&${quorum(suffix)}`)
+      expect(written.descriptors.map((entry) => body(entry.descriptor))).toEqual([quorum(suffix)])
+      expect(written.descriptors[0]!.change).toBeUndefined()
+      expect(written.unverifiedClaims).toEqual([])
+    }
+
+    // A checksum Specter DIY would discard is held to its word here.
+    const checked = importCoordinatorFile(`addwallet Vault&${withChecksum(quorum(() => ''))}`)
+    expect(body(checked.descriptors[0]!.descriptor)).toBe(quorum(() => '/0/*'))
+    const flipped = withChecksum(quorum(() => '')).replace(/.$/, (c) => (c === 'q' ? 'p' : 'q'))
+    expect(() => importCoordinatorFile(`addwallet Vault&${flipped}`)).toThrow(
+      /altered since it was written/
+    )
+
+    // The descriptor is what follows the last `&`, so text after it is no name.
+    for (const file of [
+      'addwallet Vault&',
+      `addwallet Vault&${quorum(() => '')}&backup`,
+      `addwallet Vault&${quorum(() => '')} trailing`,
+    ]) {
+      expect(() => importCoordinatorFile(file), file).toThrow(CoordinatorFormatError)
+    }
+  })
+
+  it('reads-a-descriptor-behind-a-branch-label', () => {
+    const receive = withChecksum(`wpkh([4369050f/84h/0h/0h]${X1}/0/*)`)
+    const change = withChecksum(`wpkh([4369050f/84h/0h/0h]${X1}/1/*)`)
+    const plain = importCoordinatorFile(`${receive}\n${change}`)
+    expect(plain.descriptors.map((entry) => entry.change)).toEqual([undefined, undefined])
+
+    for (const [first, second] of [
+      ['Receive:', 'Change:'],
+      ['External: ', 'Internal: '],
+      ['receive :', 'CHANGE:'],
+    ] as const) {
+      const labelled = importCoordinatorFile(`${first}${receive}\n\n${second}${change}\n`)
+      expect(labelled.format, first).toBe('descriptor')
+      expect(
+        labelled.descriptors.map((entry) => entry.change),
+        first
+      ).toEqual([false, true])
+      expect(
+        labelled.descriptors.map((entry) => entry.descriptor),
+        first
+      ).toEqual(plain.descriptors.map((entry) => entry.descriptor))
+    }
+
+    // A word this device does not know is not removed, and the line is refused.
+    for (const word of ['Savings:', 'Receive descriptor:', 'Account 1:']) {
+      expect(() => importCoordinatorFile(`${word} ${receive}`), word).toThrow(
+        CoordinatorFormatError
+      )
+    }
   })
 })

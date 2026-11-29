@@ -328,6 +328,34 @@ describe('core.descriptor.coordinator real exports', () => {
     expectCoreAgrees('caravan-multisig-export-1.json', parsedOf('caravan-multisig-export-1.json'))
   })
 
+  /**
+   * INV-COORD-9. SpecterDIYTest.testExport writes this file from a
+   * `wsh(sortedmulti(2,...))` with no child paths, named "Sparrow Multisig",
+   * and DescriptorTest.testImportLabelled reads the labelled one as P2WPKH,
+   * a262308d at m/84'/0'/0'.
+   */
+  it('reads-a-real-specter-diy-export-and-a-labelled-descriptor', () => {
+    const diy = sparrow('specter-diy-export.txt')
+    expect(diy.format).toBe('specter-diy')
+    expect(diy.name).toBe('Sparrow Multisig')
+    expect(diy.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    const shape = multisigShape(diy.descriptors[0]!.parsed)
+    expect([shape.kind, shape.threshold, shape.total, shape.sorted]).toEqual(['wsh', 2, 3, true])
+    const keys = origins(diy.descriptors[0]!.parsed)
+    expect(keys.map((key) => key.fingerprint)).toEqual(['7fd1bbf4', '8ff26349', 'ff3305c2'])
+    for (const key of keys) expect(key.path).toBe("m/48'/0'/0'/2'")
+    expectCoreAgrees('specter-diy-export.txt', parsedOf('specter-diy-export.txt'))
+
+    const labelled = sparrow('descriptor-labelled.txt')
+    expect(labelled.format).toBe('descriptor')
+    expect(labelled.descriptors.map((entry) => entry.change)).toEqual([false])
+    const [receive] = sparrow('descriptor-receive-change1.txt').descriptors
+    expect(labelled.descriptors[0]!.descriptor).toBe(receive!.descriptor)
+    expect(origins(labelled.descriptors[0]!.parsed)).toEqual([
+      expect.objectContaining({ fingerprint: 'a262308d', path: "m/84'/0'/0'" }),
+    ])
+  })
+
   it('reads-real-specter-json-as-written', () => {
     const single = sparrow('specter-wallet.json')
     expect(single.format).toBe('json')
@@ -613,21 +641,12 @@ describe('core.descriptor.coordinator real exports', () => {
   })
 
   /**
-   * INV-COORD-6. Formats this device does not read are refused whole, never
-   * partly read: Caravan's and Electrum's wallet files carry keys but no
-   * descriptor, Specter DIY's is a device command wrapped around one, and the
-   * labelled descriptor puts a word in front of it.
+   * INV-COORD-6. A format this device does not read is refused whole, never
+   * partly read. Electrum's wallet file is the whole wallet, history and keys
+   * included, and Electrum's Coldcard-format export is what is read instead.
    */
   it('refuses-real-exports-in-formats-it-does-not-read', () => {
     expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(/Electrum wallet file/)
-    expect(() => sparrow('specter-diy-export.txt')).toThrow(/Unknown descriptor function/)
-    expect(() => sparrow('descriptor-labelled.txt')).toThrow(/Unknown descriptor function/)
-    for (const name of [
-      'electrum-multisig-wallet.json',
-      'specter-diy-export.txt',
-      'descriptor-labelled.txt',
-    ]) {
-      expect(() => sparrow(name), name).toThrow(CoordinatorFormatError)
-    }
+    expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(CoordinatorFormatError)
   })
 })

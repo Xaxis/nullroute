@@ -44,8 +44,14 @@ algorithm: >
   wallet, not an export, and is refused; Electrum's Coldcard-format multisig
   export is read.
 
+  Specter DIY's `addwallet <name>&<descriptor>` is split at its last `&`, as
+  Specter DIY splits it. Where no key in the descriptor has a derivation
+  suffix, Specter DIY gives every key /{0,1}/*, and so does this reader:
+  receive on /0/* and change on /1/*. A line of a descriptor file may name its
+  branch first, as Receive:, Change:, External: or Internal:.
+
   The formats are tested against real exports kept verbatim in spec/interop/:
-  files from Coldcard, Specter, Jade, Keystone, Caravan, Electrum and the
+  files from Coldcard, Specter, Specter DIY, Jade, Keystone, Caravan, Electrum and the
   BIP-129 test vectors as Sparrow keeps them for its own importers, and Bitcoin
   Core 31.1's own exports. spec/interop/README.md records where each came from.
 
@@ -146,6 +152,21 @@ invariants:
       - packages/core/test/descriptor.coordinator.test.ts::reads-a-caravan-wallet-configuration
       - packages/core/test/descriptor.coordinator.test.ts::refuses-a-caravan-file-it-cannot-assemble-exactly
       - packages/core/test/descriptor.coordinator.test.ts::reads-a-caravan-key-of-unknown-origin-without-one
+  - id: INV-COORD-9
+    statement: >
+      Specter DIY's `addwallet <name>&<descriptor>` is split at its last `&`
+      and the name kept whole. When no key in the descriptor has a derivation
+      suffix, every key is given /0/* for receive and /1/* for change, as
+      Specter DIY reads it, in every script kind that holds keys, and the
+      reading is surfaced as a claim. A
+      descriptor in which any key has a suffix is read as written. A line of a
+      descriptor file may begin with Receive:, Change:, External: or
+      Internal:, which is removed and sets the line's branch; any other word
+      in front of a descriptor is refused.
+    tests:
+      - packages/core/test/descriptor.coordinator.test.ts::reads-a-specter-diy-wallet-command
+      - packages/core/test/descriptor.coordinator.test.ts::reads-a-descriptor-behind-a-branch-label
+      - packages/core/test/interop.fixtures.test.ts::reads-a-real-specter-diy-export-and-a-labelled-descriptor
       - packages/core/test/interop.fixtures.test.ts::reads-a-real-caravan-export-as-sparrow-asserts
 
   - id: INV-COORD-6
@@ -160,6 +181,7 @@ invariants:
       - packages/core/test/interop.fixtures.test.ts::every-fixture-matches-its-pinned-hash
       - packages/core/test/interop.fixtures.test.ts::reads-real-coldcard-exports-as-sparrow-asserts
       - packages/core/test/interop.fixtures.test.ts::reads-real-specter-json-as-written
+      - packages/core/test/interop.fixtures.test.ts::reads-a-real-specter-diy-export-and-a-labelled-descriptor
       - packages/core/test/interop.fixtures.test.ts::reads-real-descriptor-exports-as-sparrow-asserts
       - packages/core/test/interop.fixtures.test.ts::reads-real-bsms-files-to-the-addresses-bip-129-states
       - packages/core/test/interop.fixtures.test.ts::reads-bitcoin-core-31-listdescriptors
@@ -171,7 +193,7 @@ invariants:
 vectors:
   - name: Real coordinator exports from Sparrow's test resources and Bitcoin Core 31.1
     file: spec/interop/SHA256SUMS
-    sha256: 465182cf0c8267b62a7efa56475e5e0745a2820690e3708c09e080fbb05caa16
+    sha256: 9f20fcdb764ef2ff7592f796b34fc252a46993e05f74ac2d1fb3793070fc91de
     source: spec/interop/README.md
 
 threats:
@@ -230,6 +252,12 @@ security_notes: >
   child path as an account with receive and change branches. This module does
   neither, so the 2020 Specter export in spec/interop/ derives different
   addresses here than in Sparrow, and Bitcoin Core agrees with this module.
+  Specter DIY's `addwallet` command is the one exception, and it is that
+  format's own rule rather than a guess: Specter DIY gives a descriptor whose
+  keys have no child path receive and change branches, so read any other way
+  the same text would be a different wallet on the two devices. The branches
+  are added only when no key has a suffix, and the review shows the completed
+  descriptor.
   Nothing here can detect that kind of disagreement with a coordinator. Comparing
   a first address on both screens before funding is what does.
 
