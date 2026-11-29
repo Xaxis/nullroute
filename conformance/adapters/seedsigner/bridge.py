@@ -243,6 +243,11 @@ def review_psbt(psbt_b64, context):
     # 1083-1108, the last such output's data only: psbt_parser.py lines
     # 1188-1190), with no amount, so it is not reported as an output.
     review['outputs'] = sorted(outputs, key=lambda o: o['index'])
+    # The relative locks the review shows, and it shows none: nothing under
+    # src/seedsigner reads an input's nSequence. Unlike `locktime`, this is a
+    # list of what is on screen, so an empty one is the true report, and it
+    # passes where consensus applies no lock (SP-REV-15).
+    review['relativeLocks'] = []
 
     # PSBTFinalizeView (lines 1112-1151): "Approve transaction" signs, trims
     # and counts. If that added no signature, the next screen is "Signing

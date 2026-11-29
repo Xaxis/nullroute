@@ -10,6 +10,7 @@ export {
   SIGHASH_DEFAULT,
 } from './review.js'
 export type {
+  RelativeLock,
   Review,
   ReviewOptions,
   ReviewedInput,

@@ -90,9 +90,9 @@ Output of `make verify` on this branch:
 | --- | --- |
 | Coverage | 275 of 275 runtime exports of `packages/core` named by a spec |
 | Invariants | 364 invariants bound to 1099 tests, each of which ran and passed; 1428 tests in the suite |
-| Vectors | 41 of 41 vector files match their pinned hash |
+| Vectors | 42 of 42 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 452 files, root `b269a20072d81fdbad39d770799546569f10189685de544a1f4a64ea692abb9d`, and no tracked file under those paths left out |
+| Integrity | 453 files, root `4efeaf88e1c6d687cbc6276a198b4989e73dee5e1ee02b0f8267d143255991dd`, and no tracked file under those paths left out |
 
 Totals: 39 specs, 364 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
@@ -149,7 +149,7 @@ model states that trade.
 
 [`spec/signer-profile.md`](../spec/signer-profile.md) is a draft specification
 (version 0.1) for air-gapped signers. It is a proposal. Nobody has adopted it,
-including nullroute, which fails parts of it. It has 63 requirements in seven
+including nullroute, which fails parts of it. It has 64 requirements in seven
 areas: entropy, pre-signing review, signing, attestation, hardware, transport
 and dependencies. No requirement names a board, panel or vendor. Each one names
 its check: a vector file, a nullroute invariant, a manual procedure, or
@@ -158,7 +158,7 @@ UNTESTABLE with the reason.
 [`conformance/`](../conformance/README.md) turns the testable part into
 something a second implementation can run:
 
-- **Vectors.** Sixteen JSON files, 158 cases, in
+- **Vectors.** Seventeen JSON files, 167 cases, in
   [`spec/vectors/signer-profile/`](../spec/vectors/signer-profile/SHA256SUMS),
   pinned by a `SHA256SUMS` file that coreutils can check.
 - **Expected values from outside nullroute.** Bitcoin Core 31.1 on regtest,
@@ -186,7 +186,7 @@ subprocess call.
 from SeedSigner's hash-pinned requirements, against all 158 cases. The bridge
 ([`conformance/adapters/seedsigner/bridge.py`](../conformance/adapters/seedsigner/bridge.py))
 calls the functions SeedSigner's screens call, in their order, and its review
-reports only what SeedSigner's screens draw. Result: 75 pass, 54 are listed
+reports only what SeedSigner's screens draw. Result: 78 pass, 60 are listed
 findings, and 29 test things SeedSigner does not have (a manifest, BBQr
 writing, a bit count on the dice screen). The adapter was written by this
 project, not by SeedSigner's maintainers, and has not been checked by them.
@@ -210,7 +210,7 @@ Each case and the SeedSigner line that decides it is in
 `make conformance-krux` does the same for Krux: its MicroPython source at
 commit `9180bbc5` (its `develop` branch on 22 November 2026), with embit at the
 commit Krux's own submodule pins, run under CPython with the device's C
-modules replaced as Krux's own test suite replaces them. Result: 82 pass, 44
+modules replaced as Krux's own test suite replaces them. Result: 85 pass, 50
 are listed findings, and 32 are not run (a manifest, a bit count on the dice
 screen, and UR, whose decoder is a C extension). The adapter was written by
 this project, not by Krux's maintainers, and has not been checked by them.
@@ -260,7 +260,7 @@ Raspberry Pi, and it does not mean reviewed by anyone but the author.
 | Derivation, addresses and signatures agree with a second implementation | `make test-differential` | `bitcoinjs-lib` |
 | Signatures are deterministic | `make test-repro` signs one PSBT 100 times | Byte comparison against libsecp256k1 |
 | Signatures match an outside implementation, ECDSA and Schnorr | `sign-deterministic.json` in `make conformance`: six transactions, every byte | Bitcoin Core 31.1's test framework and wallet; every signed transaction accepted by Core's mempool |
-| The signer profile's testable requirements | `make conformance`: all 158 cases pass, no SHOULD is missed | Bitcoin Core 31.1 regtest, BIP texts, coreutils, Coinkite's BBQr code |
+| The signer profile's testable requirements | `make conformance`: all 167 cases pass, no SHOULD is missed | Bitcoin Core 31.1 regtest, BIP texts, coreutils, Coinkite's BBQr code |
 | A wallet can be recovered and spent without nullroute | `make test-recovery-drill` (INV-INTEROP-1) | Bitcoin Core on regtest |
 | The manifest root is recomputable | The three commands above | coreutils (`shasum` on macOS) |
 | Dice to seed | INV-DICE-1 to INV-DICE-8, and `dice-to-entropy.json` | `printf \| sha256sum`; BIP-39 checked against the Trezor vectors |

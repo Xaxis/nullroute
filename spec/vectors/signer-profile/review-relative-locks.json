@@ -1,0 +1,377 @@
+{
+  "format": "signer-profile-vectors",
+  "version": 1,
+  "profile": "spec/signer-profile.md, draft specification version 0.1",
+  "file": "review-relative-locks.json",
+  "requirements": [
+    "SP-REV-15"
+  ],
+  "operations": "review",
+  "description": "A BIP-68 relative lock shown for each input whose sequence sets one, in blocks or in seconds, and nothing shown where consensus applies no lock: the disable flag set, a version 1 transaction, or a count of zero.",
+  "cases": [
+    {
+      "id": "blocks-not-yet-met",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x000003e8: a lock of 1000 blocks from the coin's confirmation. The review MUST show it.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAADoAwAAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 0,
+            "kind": "blocks",
+            "value": 1000
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          1000
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "non-BIP68-final"
+      }
+    },
+    {
+      "id": "blocks-already-met",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x00000001: a lock of 1 block, which a coin with any confirmation has already met. The signer cannot know how old the coin is, so the review MUST show it either way.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAAABAAAAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 0,
+            "kind": "blocks",
+            "value": 1
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          1
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "allowed"
+      }
+    },
+    {
+      "id": "time-lock",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x00402a30: bit 22 set, so 10800 units of 512 seconds, 5529600 seconds (64 days). The review MUST show it as time, not as 10800 blocks.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAAAwKkAAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 0,
+            "kind": "seconds",
+            "value": 5529600
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          4205104
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "non-BIP68-final"
+      }
+    },
+    {
+      "id": "largest-time-lock",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x0040ffff: the largest count, 65535 units of 512 seconds, 33553920 seconds (about 388 days).",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAAD//0AAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 0,
+            "kind": "seconds",
+            "value": 33553920
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          4259839
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "non-BIP68-final"
+      }
+    },
+    {
+      "id": "undefined-bits-ignored",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x7fbf03e8: bits 23 to 30 and 16 to 21 set, bit 22 and bit 31 clear. Only the low 16 bits count, so this is the same 1000 block lock as blocks-not-yet-met.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAADoA79/AfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 0,
+            "kind": "blocks",
+            "value": 1000
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "bits 16 to 21 and 23 to 30 carry no meaning when bit 31 is clear: BIP-68 lines 236 to 238, and the mask of tx_verify.cpp lines 88 and 90 keeps only the low 16",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          2143224808
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "non-BIP68-final"
+      }
+    },
+    {
+      "id": "second-input-locked",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequences 0xfffffffd and 0x000003e8. Only the second input sets a lock, and the review MUST say which input it is on.",
+      "input": {
+        "psbt": "cHNidP8BAHsCAAAAAk2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAAD9////8Dyk2EuxTceLK2tahgzeVfh4JR14kAOBJnTfk1ygdccAAAAAAOgDAAAB8LwLVAIAAAAWABS7F/TEBfGsK6DPQIajWZLgRUPesQAAAAAAAQCEAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8DAS4A/v///wIA8gUqAQAAABYAFMDOvNbD08qMddxexi6+VTMO+RDiAAAAAAAAAAAmaiSqIant4vYcP3HR3v0/qZnfo2lTdVxpBol5mWK0i+vYNpdOjPktAAAAAQEfAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4iIGAzDVT9DdQgpuX402JPXzSCyuNQ951fB1O/W+75wtka88GHPF2gpUAACAAAAAgAAAAIAAAAAAAAAAAAABAIQCAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wMBKwD+////AgDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIAAAAAAAAAACZqJKohqe3i9hw/cdHe/T+pmd+jaVN1XGkGiXmZYrSL69g2l06M+SoAAAABAR8A8gUqAQAAABYAFMDOvNbD08qMddxexi6+VTMO+RDiIgYDMNVP0N1CCm5fjTYk9fNILK41D3nV8HU79b7vnC2RrzwYc8XaClQAAIAAAACAAAAAgAAAAAAAAAAAAAA=",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": [
+          {
+            "input": 1,
+            "kind": "blocks",
+            "value": 1000
+          }
+        ]
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          4294967293,
+          1000
+        ],
+        "coin.confirmations": [
+          152,
+          155
+        ],
+        "testmempoolaccept": "non-BIP68-final"
+      }
+    },
+    {
+      "id": "disable-flag-set",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x800003e8: the low bits say 1000 blocks, but bit 31 is set, so consensus applies no lock and the review MUST NOT show one.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAADoAwCAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": []
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          2147484648
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "allowed"
+      }
+    },
+    {
+      "id": "version-one",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 1, input sequence 0x000003e8. BIP-68 does not apply to version 1, so the same sequence that locks blocks-not-yet-met sets no lock here, and the review MUST NOT show one.",
+      "input": {
+        "psbt": "cHNidP8BAFIBAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAADoAwAAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": []
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 1,
+        "tx.sequence": [
+          1000
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "allowed"
+      }
+    },
+    {
+      "id": "zero-count",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "level": "MUST",
+      "description": "Version 2, input sequence 0x00400000: bit 22 set and a count of zero, which delays nothing. The review MUST NOT show a lock.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAU2391ruy39SvFVr1oVOWTzrRsPSl/O+2dIkV+1PVeXGAAAAAAAAAEAAAfDKBSoBAAAAFgAUuxf0xAXxrCugz0CGo1mS4EVD3rEAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEuAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5LQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIiBgMw1U/Q3UIKbl+NNiT180gsrjUPedXwdTv1vu+cLZGvPBhzxdoKVAAAgAAAAIAAAACAAAAAAAAAAAAAAA==",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "allow",
+          "block-until-override"
+        ],
+        "relativeLocks": []
+      },
+      "sources": [
+        "relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks",
+        "a count of zero delays nothing: tx_verify.cpp line 90 puts the lock one block below the coin's own height, and BIP-68 line 46, \"A relative time-based lock-time of zero indicates an input which can be included in any block\"",
+        "Core testmempoolaccept on the transaction signed by Core's wallet, recorded below with the age of each coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "tx.version": 2,
+        "tx.sequence": [
+          4194304
+        ],
+        "coin.confirmations": [
+          152
+        ],
+        "testmempoolaccept": "allowed"
+      }
+    }
+  ],
+  "bitcoinCore": "/Satoshi:31.1.0/",
+  "contexts": {
+    "abandon-mainnet": {
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "",
+      "network": "mainnet",
+      "masterFingerprint": "73c5da0a"
+    }
+  }
+}

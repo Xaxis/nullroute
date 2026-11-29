@@ -165,6 +165,7 @@ that shares no code with it.
 | `review-change.json` | 9 | SP-REV-6, 7, 14 | Core PSBTs. Change and path from `getaddressinfo`. The wallet key is the published BIP-84 and BIP-86 test key; the generator stops unless Core derives the addresses those BIPs print. Derivation claims use the public keys those BIPs print. |
 | `review-sighash.json` | 13 | SP-REV-8, 23 | Core PSBTs with `PSBT_IN_SIGHASH_TYPE` set. Meaning from BIP-143 and BIP-341; Core's names recorded. |
 | `review-timelocks.json` | 9 | SP-REV-9 | Core PSBTs. Height or time from `LOCKTIME_THRESHOLD` in Bitcoin Core's source. Not enforced from `IsFinalTx` in Core's source, and from Core accepting that transaction into its mempool far below its locktime. Replaceability from BIP-125, and from Core's own mempool (`getmempoolentry`) for every case it could broadcast. |
+| `review-relative-locks.json` | 9 | SP-REV-15 | Core PSBTs of version 1 and 2 with the sequences set. Which sequences lock, and in which unit, from BIP-68 and `CalculateSequenceLocks` in Core's source. Each case's transaction is signed by Core's wallet and put to Core's `testmempoolaccept`, which refuses exactly the ones whose lock is longer than the coin is old as `non-BIP68-final`; the generator stops if Core and the expected value disagree. |
 | `review-unknown-fields.json` | 2 | SP-REV-11 | A Core PSBT with pairs added. Core's `decodepsbt` lists them as unknown or proprietary. Preservation from BIP-174. |
 | `sign-deterministic.json` | 6 | SP-SIG-1 | PSBTs built by Bitcoin Core 31.1. Private keys by BIP-32 from the BIP-84/86 test root, checked against the keys Core wrote into each PSBT. Sighashes from Core's own Python test framework (`test/functional/test_framework/script.py` at `v31.1`); plain RFC 6979 and BIP-340 signatures from its `key.py`, with `aux_rand` of 32 zero bytes. Low-R signatures from Core's wallet (`walletprocesspsbt`), which also wrote the plain bytes wherever the first R was low and every Schnorr signature exactly. Every signed transaction accepted by Core's `testmempoolaccept`. |
 | `sign-override.json` | 3 | SP-REV-22 | Core PSBTs blocked by SIGHASH_NONE, by an unconfirmed segwit v0 amount, and by owning no input. Each is signed without an override, with one, and without one again; the expected verdicts are the requirement text. |
@@ -233,7 +234,7 @@ came from nullroute.
 
 | How it is checked | Requirements |
 | --- | --- |
-| Vector file in this directory | SP-ENT-1, 2, 3, 4, 5, 10; SP-REV-1, 2, 3, 4, 6, 7, 8, 9, 11, 23, 24, 25; SP-SIG-1; SP-ATT-2; SP-TX-2, 3, 4, 5, 6 |
+| Vector file in this directory | SP-ENT-1, 2, 3, 4, 5, 10; SP-REV-1, 2, 3, 4, 6, 7, 8, 9, 11, 15, 23, 24, 25; SP-SIG-1; SP-ATT-2; SP-TX-2, 3, 4, 5, 6 |
 | Vector, SHOULD parts only | SP-REV-13 (high fee warns), SP-REV-7 (claim reported), SP-REV-11 (unknown pairs reported), SP-REV-14 (own receive address shown as a payment) |
 | Vector covers part of it | SP-ENT-7 (a flagged pattern still derives; warnings are not checked), SP-HW-9 (dice mode is deterministic; the operating system random source for sealing is manual review), SP-REV-5 (what each output is shown as; that every character fits on the panel is the manual step), SP-REV-22 (the block and the single-use override; the reason stated beside the control is not checked), SP-TX-7 (reading; writing `crypto-psbt` is not checked) |
 | An implementation's own tests only (the profile names nullroute invariants) | SP-ENT-8, SP-ENT-9, SP-REV-10, SP-REV-12, SP-REV-20, SP-REV-26, SP-ATT-6, SP-ATT-7, SP-ATT-8, SP-ATT-9, SP-ATT-10, SP-ATT-11, SP-HW-7, SP-TX-1, SP-DEP-1 (the BIPs' own published vectors, run by the implementation's tests) |
@@ -249,7 +250,7 @@ profile, leaves out a requirement some case checks
 
 ## nullroute's results
 
-`make conformance` today: all 158 cases pass, with no SHOULD missed, and
+`make conformance` today: all 167 cases pass, with no SHOULD missed, and
 [`known-failures/nullroute.json`](known-failures/nullroute.json) is empty.
 Five requirements have failed and been fixed, which is what the list is for:
 
@@ -329,7 +330,7 @@ screens draw. A value no screen shows is left out, and the case that checks it
 fails. It needs the network once, so it is not part of `make check`.
 
 The last run, which the website shows, is
-[`results/seedsigner.json`](results/seedsigner.json): 75 cases pass, 54 are
+[`results/seedsigner.json`](results/seedsigner.json): 78 cases pass, 60 are
 listed findings, and 29 are not run, because SeedSigner has no manifest, does
 not write BBQr and shows no bit count on its dice screen. Every finding is in
 [`known-failures/seedsigner.json`](known-failures/seedsigner.json) with the
@@ -374,7 +375,7 @@ contacted SeedSigner about any finding.
 | Only an output of the inputs' script type can be change, and an output with no derivation record is shown as a payment | SP-REV-6 | Stricter than the vectors, which expect change. It costs the user a closer look, not money, and the vectors could accept it. |
 | Change is checked by re-deriving it, then shown as its first and last seven characters and "change address #n" | SP-REV-5, SP-REV-6 | A difference the profile names: it asks for every address in full and the full path beside change. |
 | No screen shows the sighash type, and an input asking for anything but ALL is left unsigned without saying so | SP-REV-8, SP-REV-23 | Safe in effect, since embit signs with no other type, but when one input asks for SINGLE and another for ALL, SeedSigner signs the second and nothing says the first was skipped. |
-| No screen shows nLockTime or replaceability | SP-REV-9 | A gap: a transaction that cannot confirm for a month looks like any other. |
+| No screen shows nLockTime, a relative lock or replaceability | SP-REV-9, SP-REV-15 | A gap: a transaction that cannot confirm for a month looks like any other. |
 | A UR part from another transfer is dropped and scanning goes on | SP-TX-7 | It changed the vector. SP-TX-7's text asks for the part to be refused, which SeedSigner does; the vector demanded the whole transfer be refused. Either is accepted now, and SeedSigner passes. |
 | A repeated BBQr frame with different contents is ignored after the first copy | SP-TX-5 | The rule stands: BBQr has no checksum, so keeping whichever copy came first completes a payload nobody can confirm. |
 | UR is read only as `crypto-psbt`, and BBQr only as a PSBT | SP-TX-7, SP-TX-3 | Known and stated: SP-TX-7 writes `crypto-psbt` because SeedSigner reads only that, and a real Coldcard scan of file type U is not read. |
@@ -407,7 +408,7 @@ Signatures come from embit's pure-Python secp256k1; the device signs with
 MaixPy's C module, which this does not run.
 
 The last run, which the website shows, is
-[`results/krux.json`](results/krux.json): 82 cases pass, 44 are listed
+[`results/krux.json`](results/krux.json): 85 cases pass, 50 are listed
 findings, and 32 are not run, because Krux has no manifest, its dice page
 shows a Shannon estimate rather than the profile's bit count, and its UR
 decoder is a C extension this does not build. Every finding is in
@@ -442,7 +443,7 @@ acknowledged the fix there; that is not a review of this adapter.
 | "Sign to QR code" returns only the signatures; "Sign to SD card" keeps every field | SP-REV-11 | An open question, as for SeedSigner: whether a signature-only reply meets the requirement. |
 | One segwit v0 input whose amount comes only from its witness UTXO is signed with no warning | SP-REV-3 | An open question, and Krux argues its side in the docstring (`psbt.py` lines 210-220): with one input, a false amount breaks that input's own signature. |
 | With more than one input, any amount without its previous transaction draws a warning and "Proceed?" before the review | SP-REV-3, SP-REV-22 | A difference the profile names: it asks for signing disabled at the control until a single-use override. Krux's prompt is the same one the high-fee warning uses, which must not block, so it is read as a warning. |
-| No screen shows nLockTime, replaceability or the sighash type | SP-REV-8, SP-REV-9 | Gaps. A non-ALL sighash is refused at signing with its number (`check_sighash`, `psbt.py` lines 486-501), so that one is safe in effect. |
+| No screen shows nLockTime, a relative lock, replaceability or the sighash type | SP-REV-8, SP-REV-9, SP-REV-15 | Gaps. A non-ALL sighash is refused at signing with its number (`check_sighash`, `psbt.py` lines 486-501), so that one is safe in effect. |
 | Change is shown with its branch and index, "Change: 1/0", not its path | SP-REV-6 | A difference the profile names: it asks for the path beside the output. The address is re-derived before it is called change and drawn in full. |
 | An output is checked for change only at the path its derivation record names, and only in the wallet's one script type | SP-REV-6 | Stricter than the vectors in effect, since such an output is shown as a spend with its full address, but the record decides which outputs are checked, which SP-REV-6 says no PSBT field may do. |
 | Two BBQr transfers with disjoint indices complete as one payload | SP-TX-5 | A gap, refused here only because embit cannot parse the splice. Krux's own comment says BBQr parts carry no checksum (`qr.py` lines 199-202). |

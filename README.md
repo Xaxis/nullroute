@@ -105,10 +105,10 @@ The full procedure, written for someone who does not trust this project, is in
 Signers agree by convention on things no BIP writes down: how dice become a
 seed, what must be on screen before a signature, and what a device shows about
 the software it runs. [spec/signer-profile.md](spec/signer-profile.md) writes
-those rules down as a draft for any air-gapped signer, 63 requirements that each
+those rules down as a draft for any air-gapped signer, 64 requirements that each
 name their check, and nullroute is its reference implementation, not its owner.
 
-[conformance/](conformance/README.md) is the testable part: 158 JSON cases
+[conformance/](conformance/README.md) is the testable part: 167 JSON cases
 whose expected values come from Bitcoin Core, the BIP texts, coreutils and
 Coinkite's BBQr code, never from nullroute, and a runner that needs only Node.
 nullroute passes all of them. `make conformance-seedsigner` and

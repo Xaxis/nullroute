@@ -729,6 +729,90 @@ case(R, 'pays-a-bare-public-key', ['SP-REV-5'],
      [SRC_SCRIPT, f'input: Bitcoin Core {CORE} createpsbt and walletprocesspsbt, output 0 scriptPubKey rewritten '
       f'to the P2PK script of a foreign wallet key from getaddressinfo', SRC_FEE, SRC_KIND, SRC_ADDR, SRC_EITHER])
 
+# ---------------------------------------------------------------- relative locks (SP-REV-15)
+# Added after every file above was published, and last for the reason the
+# appended cases are: these take the next two coins, and nothing comes after.
+# Core is only asked whether its mempool would take each transaction, so nothing
+# is sent and every case can spend the same coins.
+L = 'review-relative-locks.json'
+SRC_68 = ('relativeLocks: BIP-68 line 26 (sequence numbers carry this meaning only in a transaction with '
+          'version 2 or above), line 30 (bit 31 set: no consensus meaning), line 36 (bit 22 set: units of 512 '
+          'seconds; clear: blocks) and line 40 (the low 16 bits are the count); Bitcoin Core v31.1 '
+          'src/consensus/tx_verify.cpp lines 51, 65, 73, 88 and 90, CalculateSequenceLocks')
+SRC_ZERO = ('a count of zero delays nothing: tx_verify.cpp line 90 puts the lock one block below the coin\'s own '
+            'height, and BIP-68 line 46, "A relative time-based lock-time of zero indicates an input which can '
+            'be included in any block"')
+SRC_BITS = ('bits 16 to 21 and 23 to 30 carry no meaning when bit 31 is clear: BIP-68 lines 236 to 238, and the '
+            'mask of tx_verify.cpp lines 88 and 90 keeps only the low 16')
+SRC_POOL = ('Core testmempoolaccept on the transaction signed by Core\'s wallet, recorded below with the age of each '
+            'coin in confirmations: non-BIP68-final exactly where a lock is longer than the coin is old')
+c_l = [coin('ours.w'), coin('ours.w')]
+
+
+def relative_case(name, desc, sequences, version, locks, sources):
+    coins = c_l[:len(sequences)]
+    total = sum(Decimal(c['amount']) for c in coins)
+    ins = [{'txid': c['txid'], 'vout': c['vout'], 'sequence': s} for c, s in zip(coins, sequences)]
+    p = rpc('createpsbt', ins, [{pay(120): str(total - Decimal('0.0001'))}], 0, False, version)
+    p = rpc('walletprocesspsbt', p, False, 'DEFAULT', True, False, wallet='ours')['psbt']
+    d = rpc('decodepsbt', p)
+    core = core_view(p)
+    core['tx.version'] = d['tx']['version']
+    core['tx.sequence'] = [i['sequence'] for i in d['tx']['vin']]
+    age = [rpc('gettxout', c['txid'], c['vout'])['confirmations'] for c in coins]
+    core['coin.confirmations'] = age
+    signed = rpc('walletprocesspsbt', p, True, 'DEFAULT', True, True, wallet='ours')['psbt']
+    fin = rpc('finalizepsbt', signed)
+    assert fin['complete'], fin
+    accept = rpc('testmempoolaccept', [fin['hex']])[0]
+    core['testmempoolaccept'] = 'allowed' if accept['allowed'] else accept['reject-reason']
+    # Core and the expected value have to agree: refused for the lock exactly
+    # where a lock in blocks is longer than its coin is old, or a lock in
+    # seconds is set at all (every one here is far longer than regtest's age).
+    unmet = any(k['kind'] == 'seconds' or k['value'] > age[k['input']] for k in locks)
+    assert (core['testmempoolaccept'] == 'non-BIP68-final') == unmet, (name, core, locks)
+    case(L, name, ['SP-REV-15'], desc, p,
+         {'verdictIn': ['allow', 'block-until-override'], 'relativeLocks': locks},
+         [SRC_68, *sources, SRC_POOL], core=core)
+
+
+relative_case('blocks-not-yet-met',
+              'Version 2, input sequence 0x000003e8: a lock of 1000 blocks from the coin\'s confirmation. The '
+              'review MUST show it.',
+              [0x000003e8], 2, [{'input': 0, 'kind': 'blocks', 'value': 1000}], [])
+relative_case('blocks-already-met',
+              'Version 2, input sequence 0x00000001: a lock of 1 block, which a coin with any confirmation has '
+              'already met. The signer cannot know how old the coin is, so the review MUST show it either way.',
+              [0x00000001], 2, [{'input': 0, 'kind': 'blocks', 'value': 1}], [])
+relative_case('time-lock',
+              'Version 2, input sequence 0x00402a30: bit 22 set, so 10800 units of 512 seconds, 5529600 '
+              'seconds (64 days). The review MUST show it as time, not as 10800 blocks.',
+              [0x00402a30], 2, [{'input': 0, 'kind': 'seconds', 'value': 5529600}], [])
+relative_case('largest-time-lock',
+              'Version 2, input sequence 0x0040ffff: the largest count, 65535 units of 512 seconds, 33553920 '
+              'seconds (about 388 days).',
+              [0x0040ffff], 2, [{'input': 0, 'kind': 'seconds', 'value': 33553920}], [])
+relative_case('undefined-bits-ignored',
+              'Version 2, input sequence 0x7fbf03e8: bits 23 to 30 and 16 to 21 set, bit 22 and bit 31 clear. '
+              'Only the low 16 bits count, so this is the same 1000 block lock as blocks-not-yet-met.',
+              [0x7fbf03e8], 2, [{'input': 0, 'kind': 'blocks', 'value': 1000}], [SRC_BITS])
+relative_case('second-input-locked',
+              'Version 2, input sequences 0xfffffffd and 0x000003e8. Only the second input sets a lock, and the '
+              'review MUST say which input it is on.',
+              [0xfffffffd, 0x000003e8], 2, [{'input': 1, 'kind': 'blocks', 'value': 1000}], [])
+relative_case('disable-flag-set',
+              'Version 2, input sequence 0x800003e8: the low bits say 1000 blocks, but bit 31 is set, so '
+              'consensus applies no lock and the review MUST NOT show one.',
+              [0x800003e8], 2, [], [])
+relative_case('version-one',
+              'Version 1, input sequence 0x000003e8. BIP-68 does not apply to version 1, so the same sequence '
+              'that locks blocks-not-yet-met sets no lock here, and the review MUST NOT show one.',
+              [0x000003e8], 1, [], [])
+relative_case('zero-count',
+              'Version 2, input sequence 0x00400000: bit 22 set and a count of zero, which delays nothing. The '
+              'review MUST NOT show a lock.',
+              [0x00400000], 2, [], [SRC_ZERO])
+
 for name, cases in files.items():
     doc = json.load(open(f'{OUT}/{name}'))
     doc['bitcoinCore'] = CORE

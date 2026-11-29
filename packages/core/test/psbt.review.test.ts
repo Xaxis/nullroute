@@ -394,6 +394,21 @@ describe('core.psbt.review', () => {
     // Compared unsigned, as Core does. The library holds the field signed, so
     // 0xffffffff on the wire is -1 here, and that is above 2 to consensus.
     expect(relative(144, -1)?.message).toContain('144 blocks')
+
+    // The same locks as data, which is what the conformance adapter reports
+    // (SP-REV-15): the unit is named, and seconds are seconds, not 512s.
+    const locks = (sequence: number, version = 2) =>
+      reviewTransaction(
+        build({ outputs: [{ address: STRANGER, amount: 90_000n }], sequence, version }),
+        { network: MAINNET, isChange: changePathOf }
+      ).relativeLocks
+    expect(locks(144)).toEqual([{ input: 0, kind: 'blocks', value: 144 }])
+    expect(locks(0x00400000 | 169)).toEqual([{ input: 0, kind: 'seconds', value: 86528 }])
+    expect(locks(0x7fbf0000 | 1000)).toEqual([{ input: 0, kind: 'blocks', value: 1000 }])
+    for (const sequence of [0xfffffffd, 0xffffffff, 0x80000090, 0, 0x00400000]) {
+      expect(locks(sequence)).toEqual([])
+    }
+    expect(locks(144, 1)).toEqual([])
   })
 
   it('reports-a-locktime-that-final-inputs-leave-unenforced', () => {

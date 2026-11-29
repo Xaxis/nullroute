@@ -15,6 +15,17 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** SP-REV-15 requires a signer to show each BIP-68 relative lock
+  that consensus enforces, by input, and none where consensus applies none:
+  bit 31 set, a version 1 transaction, or a count of zero. Before it, SP-REV-9
+  covered `nLockTime` and replaceability only, so a signer could meet every
+  requirement and show a transaction that cannot confirm for a year as merely
+  replaceable, as nullroute did until INV-PSBT-21.
+  `review-relative-locks.json` holds nine cases, and Bitcoin Core's mempool
+  refuses exactly the five whose lock the coin has not yet met. Core's review
+  now returns its locks as data, so nullroute's adapter reports them without
+  parsing the warning's sentence. SeedSigner and Krux show no relative lock,
+  and fail the six cases that set one.
 - **2026-11-29** The new-wallet journey waits for the seed words before it
   reads them, and for the word check before it answers it. Each read the
   screen once, after it had held still for 80ms, and at a load average near 90

@@ -408,6 +408,17 @@ async function runReview(adapter, c, contexts, o) {
       `replaceable ${show(r?.replaceable)}, expected ${show(e.replaceable)}`
     )
   }
+  if (e.relativeLocks !== undefined) {
+    // Every enforced lock and nothing else, in input order (SP-REV-15). A lock
+    // shown on an input consensus leaves unlocked fails as surely as a missing one.
+    const lock = ({ input, kind, value }) => ({ input, kind, value })
+    const shown = Array.isArray(r?.relativeLocks) ? r.relativeLocks.map(lock) : undefined
+    o.expect(
+      'relativeLocks',
+      shown !== undefined && show(shown) === show(e.relativeLocks.map(lock)),
+      `relative locks ${show(shown)}, expected ${show(e.relativeLocks)}`
+    )
+  }
   for (const code of e.warnings?.should ?? []) {
     o.advise(`warning.${code}`, (r?.warnings ?? []).includes(code), `no ${code} warning (SHOULD)`)
   }

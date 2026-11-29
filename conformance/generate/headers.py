@@ -62,6 +62,12 @@ HEADERS = {
         ['SP-REV-9'],
         'review',
         'nLockTime shown as a block height or a time, and BIP-125 replaceability shown as the BIP defines it.'),
+    'review-relative-locks.json': (
+        ['SP-REV-15'],
+        'review',
+        'A BIP-68 relative lock shown for each input whose sequence sets one, in blocks or in seconds, and '
+        'nothing shown where consensus applies no lock: the disable flag set, a version 1 transaction, or a '
+        'count of zero.'),
     'review-unknown-fields.json': (
         ['SP-REV-11'],
         'review, sign',

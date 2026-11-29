@@ -307,7 +307,11 @@ def review(signer, warnings):
         raise SystemExit(f'bridge.py: {len(screens)} screens left over')
     # A self-transfer is an output to the wallet's receive branch (psbt.py
     # lines 285-288). It is not labelled change, and is reported as a payment.
-    return {'feeSats': fee, 'outputs': sorted(outputs, key=lambda o: o['index']), 'warnings': warnings}
+    # The relative locks the review shows, and it shows none, since no screen
+    # reads an input's nSequence. Unlike `locktime`, this is a list of what is
+    # on screen, so an empty one is the true report (SP-REV-15).
+    return {'feeSats': fee, 'outputs': sorted(outputs, key=lambda o: o['index']), 'warnings': warnings,
+            'relativeLocks': []}
 
 
 def review_psbt(psbt_b64, context):

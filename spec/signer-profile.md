@@ -422,6 +422,19 @@ a blocking condition. Check: vector `review-fee-and-amounts.json`; nullroute
 shown as a payment rather than as change. Check: vector `review-change.json`
 (a payment to the signer's own receive address); nullroute INV-PSBT-13.
 
+**SP-REV-15.** A relative lock (BIP-68) that consensus enforces MUST be
+displayed for each input that sets one, in blocks or in time, as a delay
+counted from the confirmation of the coin that input spends. Consensus enforces
+one only in a transaction of version 2 or above, on an input whose `nSequence`
+has bit 31 clear: bit 22 then selects units of 512 seconds over blocks, and the
+low 16 bits are the count (`bip-0068.mediawiki` lines 26 to 40; Bitcoin Core,
+`CalculateSequenceLocks`). A sequence with bit 31 set, which includes BIP-125's
+0xfffffffd and both final values, any sequence in a version 1 transaction, and
+a count of zero set no delay, and the signer MUST NOT display them as one. The
+signer cannot see how old a coin is, so it MUST display a lock whether or not
+the coin is already old enough to meet it. Check: vector
+`review-relative-locks.json`; nullroute INV-PSBT-21.
+
 ### 3.3 When signing MUST stay disabled
 
 **SP-REV-20.** Reviewing MUST NOT sign. Signing MUST be a separate action that
@@ -512,6 +525,7 @@ Reproducing a signature".
 | SP-REV-12 | Met | INV-QUORUM-4, INV-QUORUM-8, INV-UI-37, INV-UI-63 |
 | SP-REV-13 | Met | `review.ts` raises non-blocking warnings above a fee rate and a fee percentage, which is what the requirement asks. `docs/THREAT-MODEL.md` now says so; it used to promise a second confirmation the code never had |
 | SP-REV-14 | Met | INV-PSBT-13 |
+| SP-REV-15 | Met | INV-PSBT-21; all nine cases of `review-relative-locks.json` pass |
 | SP-REV-20 | Met | INV-UI-11 |
 | SP-REV-21 | Met in tests; unverified on the panel | INV-UI-103 |
 | SP-REV-22 | Met | INV-UI-13, INV-UI-62, INV-SIG-3; `sign-override.json` checks that the override applies to one signature and is not stored |
@@ -944,3 +958,4 @@ scope", restated without the nullroute specifics.
 | 0.1 | 23 November 2026 | Vector file `review-malformed.json` added for SP-REV-1, which had no portable check: BIP-174's 20 invalid PSBTs copied from the BIP, empty input, a descriptor, two truncations, and BIP-174's two rules on the unsigned transaction (empty scriptSigs, no witness serialization) on a coin the signer owns, so a parser that skips them reaches a review instead of refusing for want of an owned input |
 | 0.1 | 23 November 2026 | Vector file `review-outputs.json` added for SP-REV-5, which had no portable check: full addresses of every length and form, BIP-350 future witness versions, and the whole script of an output with no address. Writing it showed nullroute failing its own row: the screen said "no address (raw script)" without the script, and a future witness version was shown as having no address. Both fixed; the row had said Met |
 | 0.1 | 23 November 2026 | Check lines name every vector file that checks the requirement. SP-ENT-7, SP-REV-3, SP-REV-14, SP-REV-23 and SP-REV-25 were checked by vectors their text did not mention; `make conformance` now fails when a Check line or the kit's coverage table leaves one out |
+| 0.1 | 29 November 2026 | SP-REV-15 added: a BIP-68 relative lock that consensus enforces MUST be shown for each input that sets one, and none shown where consensus applies none. SP-REV-9 covered `nLockTime` and replaceability only, so a signer could meet every requirement and show a transaction that cannot confirm for a year as merely replaceable, as nullroute did until INV-PSBT-21. Vector file `review-relative-locks.json` added, each case checked against Bitcoin Core's mempool, which refuses exactly the ones whose lock the coin has not yet met |

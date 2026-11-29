@@ -188,6 +188,8 @@ export function reviewPsbt(psbtBase64, context) {
               value: result.locktime,
             },
       replaceable: result.replaceable,
+      // The values the "cannot confirm until input N ..." warning is built from.
+      relativeLocks: result.relativeLocks.map(({ input, kind, value }) => ({ input, kind, value })),
       unknownFieldsReported:
         unknown === undefined ? 0 : Number(/carries (\d+) field/.exec(unknown.message)?.[1] ?? 0),
       warnings: result.warnings.map((w) => (w.kind === 'high-fee-rate' ? 'high-fee' : w.kind)),

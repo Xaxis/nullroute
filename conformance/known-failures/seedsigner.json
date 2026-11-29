@@ -617,6 +617,48 @@
       "check": "output 1",
       "requirement": "SP-REV-5",
       "reason": "PSBTParser keeps an OP_RETURN output only as its payload (models/psbt_parser.py lines 1188-1190, and only the last such output's), and PSBTOpReturnView shows that payload as text or hex, with no amount and no output number (views/psbt_views.py lines 1083-1108). No screen lists the output or its script. Whether a payload read correctly from every push encoding, as it is since SeedSigner #1042, meets \"its script\" is a question for the profile; the missing amount is not. Here the output carries 0.05 BTC, which nothing can spend. It is added to no total (lines 1188-1211), so PSBTMathView's input, spend, fee and change (views/psbt_views.py lines 347-352) no longer sum, and the amount destroyed is shown nowhere."
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "blocks-not-yet-met",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "No screen shows a relative lock: nothing under src/seedsigner reads an input's nSequence (the review is views/psbt_views.py lines 97-1196), as for review-timelocks.json no-locktime-signals-rbf"
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "blocks-already-met",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "As blocks-not-yet-met: no relative lock is shown"
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "time-lock",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "As blocks-not-yet-met: no relative lock is shown"
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "largest-time-lock",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "As blocks-not-yet-met: no relative lock is shown"
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "undefined-bits-ignored",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "As blocks-not-yet-met: no relative lock is shown"
+    },
+    {
+      "file": "review-relative-locks.json",
+      "case": "second-input-locked",
+      "check": "relativeLocks",
+      "requirement": "SP-REV-15",
+      "reason": "As blocks-not-yet-met: no relative lock is shown"
     }
   ]
 }

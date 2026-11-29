@@ -192,6 +192,20 @@ export interface ReviewWarning {
   readonly blocking: boolean
 }
 
+/**
+ * A BIP-68 relative lock consensus enforces on one input (INV-PSBT-21).
+ *
+ * The same values the warning's words are built from, returned as data so a
+ * conformance adapter reports what the screen says without parsing a sentence
+ * (SP-REV-15).
+ */
+export interface RelativeLock {
+  readonly input: number
+  /** Blocks, or seconds of median time past, counted in 512 second steps. */
+  readonly kind: 'blocks' | 'seconds'
+  readonly value: number
+}
+
 export interface Review {
   readonly inputs: readonly ReviewedInput[]
   readonly outputs: readonly ReviewedOutput[]
@@ -201,6 +215,8 @@ export interface Review {
   readonly locktime: number
   /** True when any input signals replaceability, as BIP-125 defines it. */
   readonly replaceable: boolean
+  /** Every relative lock consensus enforces, in input order. Empty when none. */
+  readonly relativeLocks: readonly RelativeLock[]
   readonly network: Network
   /** True when nothing blocking was found. */
   readonly signable: boolean
@@ -240,21 +256,28 @@ function satsPerVbyte(feeSats: bigint, vsize: number): number {
 }
 
 /**
- * A BIP-68 relative lock in words, or undefined when the sequence sets none.
+ * The BIP-68 relative lock a sequence sets, or undefined when it sets none.
  *
  * Bit 31 set disables the lock, which is every sequence BIP-125 signalling
  * uses (0xfffffffd) and both final values. Otherwise bit 22 picks the unit:
  * clear counts blocks, set counts 512 second intervals of median time past. The
  * low 16 bits are the count, and a count of zero delays nothing.
  */
-function relativeLock(sequence: number): string | undefined {
+function relativeLock(sequence: number): Omit<RelativeLock, 'input'> | undefined {
   if ((sequence & 0x80000000) !== 0) return undefined
   const count = sequence & 0xffff
   if (count === 0) return undefined
-  if ((sequence & 0x00400000) === 0) {
-    return `${String(count)} block${count === 1 ? '' : 's'} after the coin it spends confirmed`
+  return (sequence & 0x00400000) === 0
+    ? { kind: 'blocks', value: count }
+    : { kind: 'seconds', value: count * 512 }
+}
+
+/** A relative lock in the words the review warning uses. */
+function relativeLockWords({ kind, value }: Omit<RelativeLock, 'input'>): string {
+  if (kind === 'blocks') {
+    return `${String(value)} block${value === 1 ? '' : 's'} after the coin it spends confirmed`
   }
-  const seconds = count * 512
+  const seconds = value
   const hours = seconds / 3600
   const about = hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`
   return `${String(seconds)} seconds (about ${about}) after the coin it spends confirmed`
@@ -278,7 +301,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
   let taprootInputs = 0
   let replaceable = false
   let everyInputFinal = true
-  const relativeLocks: string[] = []
+  const relativeLocks: RelativeLock[] = []
   // BIP-68 applies only to version 2 and above, compared unsigned as Bitcoin
   // Core does (SequenceLocks casts nVersion to uint32_t).
   const enforcesRelativeLocks = tx.version >>> 0 >= 2
@@ -313,7 +336,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     if (sequence !== 0xffffffff) everyInputFinal = false
     if (enforcesRelativeLocks) {
       const lock = relativeLock(sequence)
-      if (lock !== undefined) relativeLocks.push(`input ${String(i)} ${lock}`)
+      if (lock !== undefined) relativeLocks.push({ input: i, ...lock })
     }
 
     const txid = input.txid === undefined ? '' : Buffer.from(input.txid).toString('hex')
@@ -503,7 +526,9 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     warnings.push({
       kind: 'relative-locktime',
       message:
-        `This transaction cannot confirm until ${relativeLocks.join(', and ')}. ` +
+        `This transaction cannot confirm until ${relativeLocks
+          .map((lock) => `input ${String(lock.input)} ${relativeLockWords(lock)}`)
+          .join(', and ')}. ` +
         'Each delay counts from when the coin that input spends was confirmed, not from now.',
       blocking: false,
     })
@@ -594,6 +619,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     warnings,
     locktime,
     replaceable,
+    relativeLocks,
     network,
     signable: !warnings.some((w) => w.blocking),
     signatures: signatureProgress(tx),

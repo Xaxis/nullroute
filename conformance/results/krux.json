@@ -2,7 +2,7 @@
   "format": "signer-profile-conformance-report",
   "version": 1,
   "adapter": "Krux 9180bbc5 (develop, after v26.09.0) with embit d38d43a0 (after v0.8.2), pure-Python secp256k1",
-  "vectorsSha256sums": "f6cf8f42cf61b16a48c03746455acfed595bc5df989972c4e01464534390d926",
+  "vectorsSha256sums": "8a6349aa7b05e4a7fe909f8c34d138fe59e457f8fa2fe86e739ac83b1928bf4c",
   "only": null,
   "files": [
     {
@@ -141,6 +141,18 @@
       "notRun": 0
     },
     {
+      "file": "review-relative-locks.json",
+      "requirements": [
+        "SP-REV-15"
+      ],
+      "operation": "review",
+      "cases": 9,
+      "pass": 3,
+      "known": 6,
+      "fail": 0,
+      "notRun": 0
+    },
+    {
       "file": "review-sighash.json",
       "requirements": [
         "SP-REV-8",
@@ -215,13 +227,13 @@
     }
   ],
   "totals": {
-    "pass": 82,
-    "known": 44,
+    "pass": 85,
+    "known": 50,
     "fail": 0,
     "notRun": 32,
     "advisories": 3
   },
-  "knownFailures": 74,
+  "knownFailures": 80,
   "stale": 0,
   "passed": false
 }
