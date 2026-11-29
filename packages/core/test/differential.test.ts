@@ -222,7 +222,10 @@ describe('core.psbt.sign differential', () => {
     sequence: i % 3 === 0 ? 0xfffffffd : i % 3 === 1 ? 0xfffffffe : 0xffffffff,
   }))
 
-  it('agrees-byte-for-byte-on-every-p2wpkh-signature', () => {
+  // A hundred and twenty signings in each of two libraries: under three seconds
+  // on an idle machine, and 19 and 22 seconds at a load average over 100, so
+  // it says so here, as vitest.config.ts asks of a test that needs longer.
+  it('agrees-byte-for-byte-on-every-p2wpkh-signature', { timeout: 60_000 }, () => {
     using seed = mnemonicToSeed(MNEMONIC, '')
     const seedBytes = Uint8Array.from(seed.bytes)
     let compared = 0

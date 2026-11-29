@@ -15,6 +15,22 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** The new-wallet journey waits for the seed words before it
+  reads them, and for the word check before it answers it. Each read the
+  screen once, after it had held still for 80ms, and at a load average near 90
+  the daemon was still deriving the seed by then, so `make check` stopped on a
+  device that worked. With the daemon's answers staged three seconds late, the
+  old journey stops at each of the two steps and the new one completes.
+- **2026-11-29** `make ui-race` delivers every daemon answer it holds back
+  before a test file's page is torn down. It delays each mocked answer by 50ms
+  to expose tests that race their fixtures. A test that ended straight after a
+  click, asserting what the mock was called with, left that answer in flight,
+  and when it was a file's last test on a busy machine the answer landed after
+  teardown and failed the run with "window is not defined" in a correct test.
+  With teardown staged to run before a held answer lands, the old harness
+  fails `assemble-quorum-screen.test.tsx` every time, the only one of the 42
+  UI test files that ends with an answer in flight, and the new one passes all
+  42.
 - **2026-11-29** Specter DIY's `addwallet` command is read, and so is a
   descriptor line with a branch label in front (INV-COORD-9). Both were
   refused before. Sparrow's Specter DIY export writes its keys with no child
@@ -23,20 +39,20 @@ status and home pages.
   would be one fixed address. A line may start with `Receive:`, `Change:`,
   `External:` or `Internal:` (Bitkey writes the last two), and any other word
   still refuses it. The addresses for Sparrow's Specter DIY file match Core's.
-- **2026-11-28** `make check` failed a green tree when the machine was busy.
-  check-screen-fit, check-contrast and check-ui-roles each opened the
-  gallery, slept a fixed 1.2 or 1.4 seconds and read its list of screens
-  once; under load the bundle had not run yet, the list was empty, and
-  check-ui-roles refused itself as blind minutes after check-screen-fit had
-  listed all 150 states. All three now poll for the list, with a deadline.
-  With the bundle delayed three seconds, the old check goes blind and the
-  new one measures every state. check-screen-fit then failed
-  wallet-xpub-failed for a missing "more below" shade that was working: the
-  shade is set when the browser delivers a resize notice, in its next frame,
-  and the check had measured before that frame. It now asks again over
+- **2026-11-28** `check-screen-fit`, `check-contrast` and `check-ui-roles`
+  wait for what they measure instead of for a fixed time. On a busy machine
+  they had failed a green tree: each opened the gallery, slept 1.2 or 1.4
+  seconds and read its list of screens once; under load the bundle had not run
+  yet, the list was empty, and check-ui-roles refused itself as blind minutes
+  after check-screen-fit had listed all 150 states. All three now poll for the
+  list, with a deadline. With the bundle delayed three seconds, the old check
+  goes blind and the new one measures every state. check-screen-fit then
+  failed wallet-xpub-failed for a missing "more below" shade that was working:
+  the shade is set when the browser delivers a resize notice, in its next
+  frame, and the check had measured before that frame. It now asks again over
   twenty pairs of frames before it reports a scroller unmarked. With the
-  page's notices held back half a second, the old check fails and the new
-  one passes, and with the shade never set the new one still fails.
+  page's notices held back half a second, the old check fails and the new one
+  passes, and with the shade never set the new one still fails.
 - **2026-11-28** Caravan's wallet configuration is read (INV-COORD-8). It
   holds keys and a policy and no descriptor, and was refused for that. The
   descriptor is now assembled the way Caravan derives: sortedmulti over each
@@ -58,13 +74,13 @@ status and home pages.
   passed over before one used, and embit's changelog entry. scure-btc-signer's
   author confirmed #145. `conformance/README.md` and the grant summary say so,
   with dates.
-- **2026-11-25** The card did not carry the Pi 3 family's files. The device
-  trees, the firmware those boards load off the card and three overlays were
-  staged by the build and pinned by INV-PROV-22, but genimage puts on the boot
-  partition only the files its config names, and it was not told. CI's
-  `verify-image` refused the card. `check-profiles` now compares that config
-  with the profile on every commit, so a file pinned and not placed, or placed
-  and not pinned, fails before any image is built.
+- **2026-11-25** The card carries the files a Pi 3 or a Zero 2 W boots from.
+  The device trees, the firmware those boards load off the card and three
+  overlays were staged by the build and pinned by INV-PROV-22, but genimage
+  puts on the boot partition only the files its config names, and it had not
+  been told, so CI's `verify-image` refused the card. `check-profiles` now
+  compares that config with the profile on every commit, so a file pinned and
+  not placed, or placed and not pinned, fails before any image is built.
 - **2026-11-24** The interface is laid out for four panels instead of one:
   the 7 inch Touch Display at 800x480, Touch Display 2 in portrait at
   480x853 (7 inch) and 360x640 (5 inch), and the Pimoroni HyperPixel 4.0 at
@@ -87,16 +103,17 @@ status and home pages.
   character single-key one, which no quorum produces. Five counts that can
   be one said "1 characters", "1 bytes", "1 labels" or "1 lines"; they now
   use the singular.
-- **2026-11-24** The screen where a passphrase is set had never been
-  measured, and on the 800x480 panel its bottom row of keys, Space and Enter
-  among them, sat under the action bar on any network but mainnet. The network
-  strip is now flat at every size, 26.5 pixels tall instead of 46.5, and the
-  passphrase's guessing cost and "These do not match." share one line under
-  both fields instead of wrapping or being cut beside a label. A mismatch
-  keeps that line while either field is being edited, because it is the
-  reason Encrypt is disabled (INV-UI-15). The note that says "Do not power
-  the device off" moves itself into view when it appears, where it had opened
-  above the top of a scrolled screen (INV-UI-111).
+- **2026-11-24** The screen where a passphrase is set fits the 800x480 panel
+  on every network. It had never been measured, and its bottom row of keys,
+  Space and Enter among them, sat under the action bar on any network but
+  mainnet. The network strip is now flat at every size, 26.5 pixels tall
+  instead of 46.5, and the passphrase's guessing cost and "These do not
+  match." share one line under both fields instead of wrapping or being cut
+  beside a label. A mismatch keeps that line while either field is being
+  edited, because it is the reason Encrypt is disabled (INV-UI-15). The note
+  that says "Do not power the device off" moves itself into view when it
+  appears, where it had opened above the top of a scrolled screen
+  (INV-UI-111).
 - **2026-11-24** `check-screen-fit` fails text cut off above or below by a
   box that hides its overflow, which is how the passphrase's note first
   measured as fitting: it had been squeezed to zero pixels tall. The fit check

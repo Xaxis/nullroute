@@ -647,6 +647,25 @@ async function main() {
       return previous
     }
 
+    /**
+     * Reads the screen until `ok` accepts what it read, or the deadline passes.
+     *
+     * `tap` waits for its target, but `remember` and `word` read the screen
+     * once, after settled() had seen it hold still for 80ms. At a load average
+     * near 90 the daemon was still deriving the seed when the dice screen held
+     * still, so `remember` read the dice screen and stopped the journey with
+     * "no seed words on screen to read" on a device that showed them a moment
+     * later.
+     */
+    const readUntil = async (expression, ok, timeoutMs = 30_000) => {
+      const deadline = Date.now() + timeoutMs
+      for (;;) {
+        const read = String(await evaluate(expression))
+        if (ok(read) || Date.now() >= deadline) return read
+        await sleep(100)
+      }
+    }
+
     let words = []
 
     /**
@@ -783,30 +802,32 @@ async function main() {
 
         if (step === 'remember') {
           words = JSON.parse(
-            String(
-              await evaluate(`(() => {
+            await readUntil(
+              `(() => {
                 const box = document.querySelector('[data-testid="seed-words"]')
                 if (box === null) return '[]'
                 return JSON.stringify([...box.children].map((el) => {
                   const t = el.querySelector('.nr-word__text')
                   return t === null ? '' : t.textContent.trim()
                 }))
-              })()`)
+              })()`,
+              (read) => read !== '[]'
             )
           )
           if (words.length === 0) {
-            broke = 'remember: no seed words on screen to read'
+            broke = `remember: no seed words on screen to read, on ${String(await screenOf())}`
             break
           }
           continue
         }
 
         if (step === 'word') {
-          const title = String(
-            await evaluate(`(() => {
+          const title = await readUntil(
+            `(() => {
               const t = document.querySelector('.nr-screen__title')
               return t === null ? '' : t.textContent
-            })()`)
+            })()`,
+            (read) => /Word (\d+)/.test(read)
           )
           const which = /Word (\d+)/.exec(title)
           if (which === null) {

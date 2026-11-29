@@ -1,6 +1,6 @@
 {
   "bundle": "b7db4377f836931a28fbd058a59df150728c5ea1c193f4d9fc0e3cf26b41c7a9",
-  "root": "36523d828480eeafe8d326ce0811a70c57f20ce5ac22f899828b12c581ac540f",
+  "root": "b269a20072d81fdbad39d770799546569f10189685de544a1f4a64ea692abb9d",
   "platform": "linux-x64",
   "browser": "Chrome/156.0.8078.4",
   "screens": "lock,dice,seed,review,receive,verify"

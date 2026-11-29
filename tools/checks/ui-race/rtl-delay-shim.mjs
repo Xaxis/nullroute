@@ -15,6 +15,7 @@
  * is cheap to fix.
  */
 import { cloneElement, isValidElement } from 'react'
+import { afterAll } from 'vitest'
 import * as RTL from '../../../node_modules/@testing-library/react/dist/index.js'
 
 export * from '../../../node_modules/@testing-library/react/dist/index.js'
@@ -23,6 +24,30 @@ const DELAY = Number(process.env['RACE_DELAY'] ?? 50)
 const wrapped = new WeakMap()
 
 const late = () => new Promise((resolve) => setTimeout(resolve, DELAY))
+
+/**
+ * Answers this shim is holding back, each due within DELAY.
+ *
+ * Without the shim an answer lands in the microtask after it is given, so no
+ * answer outlives its test file. With it, a test that ends straight after a
+ * click (asserting what a mock was called with, which is the behaviour under
+ * test) leaves the answer in flight, and if that test is the file's last, the
+ * answer lands after the file's DOM is torn down. React then reads `window`
+ * and the run fails with "window is not defined" in a test that is correct,
+ * one run in several, depending on how quickly teardown follows. That is the
+ * shim's own artifact, so the shim delivers what it holds before the file
+ * ends. An answer the mock never gives is not held and not waited for: a
+ * screen left busy on purpose stays busy.
+ */
+const held = new Set()
+
+afterAll(async () => {
+  while (held.size > 0) {
+    await Promise.all([...held])
+    // Let the code awaiting each answer run before the DOM goes.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+})
 
 /** @param {unknown} value */
 function isThenable(value) {
@@ -43,7 +68,10 @@ function delayed(fn) {
     if (!isThenable(out)) return out
     return (async () => {
       const [settled] = await Promise.allSettled([out])
-      await late()
+      const landing = late()
+      held.add(landing)
+      await landing
+      held.delete(landing)
       if (settled.status === 'fulfilled') return settled.value
       throw settled.reason
     })()
