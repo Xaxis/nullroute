@@ -42,6 +42,7 @@ import {
   waitForDebugEndpoint,
   walkReach,
   freePort,
+  galleryScreens,
 } from '../lib/browser.mjs'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -169,16 +170,17 @@ async function main() {
     st
   )
   await cdp(page, 'Page.navigate', { url: `http://127.0.0.1:${PORT}/` }, st)
-  await sleep(1400)
-  const screens = JSON.parse(
-    (
-      await cdp(
-        page,
-        'Runtime.evaluate',
-        { expression: 'JSON.stringify(window.NULLROUTE_SCREENS ?? [])', returnByValue: true },
-        st
-      )
-    ).result.value
+  const screens = await galleryScreens(async () =>
+    JSON.parse(
+      (
+        await cdp(
+          page,
+          'Runtime.evaluate',
+          { expression: 'JSON.stringify(window.NULLROUTE_SCREENS ?? [])', returnByValue: true },
+          st
+        )
+      ).result.value
+    )
   )
   if (screens.length === 0) throw new Error('the gallery listed no screens, so this check is blind')
 

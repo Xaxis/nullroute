@@ -15,6 +15,20 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-28** `make check` failed a green tree when the machine was busy.
+  check-screen-fit, check-contrast and check-ui-roles each opened the
+  gallery, slept a fixed 1.2 or 1.4 seconds and read its list of screens
+  once; under load the bundle had not run yet, the list was empty, and
+  check-ui-roles refused itself as blind minutes after check-screen-fit had
+  listed all 150 states. All three now poll for the list, with a deadline.
+  With the bundle delayed three seconds, the old check goes blind and the
+  new one measures every state. check-screen-fit then failed
+  wallet-xpub-failed for a missing "more below" shade that was working: the
+  shade is set when the browser delivers a resize notice, in its next frame,
+  and the check had measured before that frame. It now asks again over
+  twenty pairs of frames before it reports a scroller unmarked. With the
+  page's notices held back half a second, the old check fails and the new
+  one passes, and with the shade never set the new one still fails.
 - **2026-11-28** Both upstream reports from the conformance kit are confirmed.
   Krux's most active contributor acknowledged embit #190, and the review's
   three suggestions are in it: one fewer key derivation per input, a test for a key

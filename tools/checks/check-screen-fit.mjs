@@ -60,6 +60,7 @@ import {
   waitForDebugEndpoint,
   walkReach,
   freePort,
+  galleryScreens,
 } from '../lib/browser.mjs'
 import { viewportsFromArgs } from '../lib/panels.mjs'
 
@@ -1018,6 +1019,15 @@ const MUST_SEE = `(() => {
  * says might, so a container that is only theoretically scrollable is not a
  * finding.
  */
+/**
+ * Resolves after the page has drawn two frames, or after a second if it draws
+ * none, so a page that has stopped painting cannot hang the check.
+ */
+const TWO_FRAMES = `new Promise((resolve) => {
+  setTimeout(() => resolve(false), 1000)
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))
+})`
+
 const INNER_SCROLLERS = `(() => {
   const body = document.querySelector('.nr-screen__body')
   if (body === null) return JSON.stringify([])
@@ -1246,16 +1256,19 @@ async function main() {
   // The gallery publishes its own list, so this file cannot drift out of date
   // by holding a stale copy of the screen names.
   await cdp(page, 'Page.navigate', { url: `http://127.0.0.1:${String(PORT)}/` }, state)
-  await sleep(1200)
-  const listed = await cdp(
-    page,
-    'Runtime.evaluate',
-    { expression: 'JSON.stringify(window.NULLROUTE_SCREENS ?? [])', returnByValue: true },
-    state
+  const listed = await galleryScreens(async () =>
+    JSON.parse(
+      (
+        await cdp(
+          page,
+          'Runtime.evaluate',
+          { expression: 'JSON.stringify(window.NULLROUTE_SCREENS ?? [])', returnByValue: true },
+          state
+        )
+      ).result.value
+    )
   )
-  const screens = JSON.parse(listed.result.value).filter(
-    ({ name }) => ONLY === undefined || ONLY.has(name)
-  )
+  const screens = listed.filter(({ name }) => ONLY === undefined || ONLY.has(name))
   if (screens.length === 0) {
     throw new Error('the gallery listed no screens, so this check is blind')
   }
@@ -1442,17 +1455,38 @@ async function main() {
        * question is what somebody sees when the screen arrives, and "more below"
        * is only true before they have gone looking.
        */
-      for (const inner of JSON.parse(
-        (
-          await cdp(
-            page,
-            'Runtime.evaluate',
-            { expression: INNER_SCROLLERS, returnByValue: true },
-            state
-          )
-        ).result.value
-      )) {
-        if (inner.marked === true) continue
+      /*
+       * AND ASKED AGAIN OVER FRAMES. The mark is set from a ResizeObserver
+       * callback, which the browser delivers in its next rendering frame and not
+       * when the DOM changes. A reach ends with a tap whose result lands a
+       * moment later, and at a load average near 110 this ran before that
+       * frame: wallet-xpub-failed at 360x601 failed on 28 November 2026 with
+       * its mark working. A scroller is reported only if it is still unmarked
+       * after twenty pairs of frames, so a scroller that is never marked still
+       * fails, and one marked a frame late, which nobody could see on the
+       * panel either, does not.
+       */
+      let unmarked = []
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        unmarked = JSON.parse(
+          (
+            await cdp(
+              page,
+              'Runtime.evaluate',
+              { expression: INNER_SCROLLERS, returnByValue: true },
+              state
+            )
+          ).result.value
+        ).filter((inner) => inner.marked !== true)
+        if (unmarked.length === 0) break
+        await cdp(
+          page,
+          'Runtime.evaluate',
+          { expression: TWO_FRAMES, awaitPromise: true, returnByValue: true },
+          state
+        )
+      }
+      for (const inner of unmarked) {
         const key = `${String(inner.cls)}`
         if (!unmarkedScrollers.has(key)) {
           unmarkedScrollers.set(key, { label, hidden: inner.hidden, why: inner.why })

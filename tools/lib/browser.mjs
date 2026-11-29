@@ -180,6 +180,27 @@ export async function waitForDebugEndpoint(chrome, port, attempts = 200) {
 /** Every profile this process handed out, so reap can clear them. */
 const profiles = new Set()
 
+/**
+ * The gallery's list of screens, read once its bundle has run.
+ *
+ * POLLED, NOT SLEPT ON. check-screen-fit, check-contrast and check-ui-roles
+ * each navigated to the gallery, slept a fixed 1.2 or 1.4 seconds and read the
+ * list once. On a loaded machine the bundle had not run by then, so the list
+ * was empty: on 28 November 2026 make check failed a green tree at
+ * check-ui-roles, "the gallery listed no screens", minutes after
+ * check-screen-fit had listed all 150. `read` evaluates the list in the page.
+ * The first non-empty answer is returned, or the empty one at the deadline,
+ * which each check still refuses as blind.
+ */
+export async function galleryScreens(read, { timeoutMs = 30_000, gap = 200 } = {}) {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const screens = await read()
+    if (screens.length > 0 || Date.now() >= deadline) return screens
+    await new Promise((resolve) => setTimeout(resolve, gap))
+  }
+}
+
 export function chromeProfile(name) {
   const dir = join(tmpdir(), `nullroute-${name}-${String(process.pid)}`)
   profiles.add(dir)
