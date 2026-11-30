@@ -51,6 +51,47 @@ describe('multisig.importFile and the BIP-129 first address', () => {
     expect(unstated.firstAddress).toBeNull()
   })
 
+  /**
+   * INV-COORD-10 and INV-MULTI-15. Nunchuk's BSMS export, reconstructed from
+   * libnunchuk da183914 as the core test describes, with Core 31.1's checksum
+   * and first address. Its first key is this session's multisig key. It was
+   * refused as altered; it is now read as the wallet Nunchuk means, and both
+   * branches pass review on a device holding one of its keys.
+   */
+  it('reads-nunchuks-bsms-export-and-reviews-both-branches', async () => {
+    const keys = [
+      "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+      "[b8688df1/48'/0'/0'/2']xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX",
+      "[28645006/48'/0'/0'/2']xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6",
+    ]
+    const record =
+      `BSMS 1.0\nwsh(sortedmulti(2,${keys.map((key) => `${key}/*`).join(',')}))#v6qwuyyp\n` +
+      'No path restrictions\nbc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
+
+    const imported = (await call('multisig.importFile', { contents: record })) as {
+      firstAddress: string | null
+      descriptors: readonly { descriptor: string; change: boolean | null }[]
+    }
+    expect(imported.firstAddress).toBe(
+      'bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
+    )
+    expect(imported.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    for (const entry of imported.descriptors) {
+      const review = (await call('multisig.review', { descriptor: entry.descriptor })) as {
+        total: number
+        ourPosition: number
+      }
+      expect(review.total).toBe(3)
+    }
+
+    // The same keys pasted as a plain descriptor, with nothing to prove what
+    // /* means, are refused with the way to the file that does.
+    const plain = record.split('\n')[1] ?? ''
+    await expect(call('multisig.review', { descriptor: plain })).rejects.toThrow(
+      /Export a BSMS file from Nunchuk instead/
+    )
+  })
+
   /** INV-COORD-7. A file whose address is not its descriptor's never arrives. */
   it('refuses-a-file-whose-first-address-is-not-its-own', async () => {
     await expect(

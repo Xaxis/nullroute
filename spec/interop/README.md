@@ -218,8 +218,16 @@ these is hidden by a test: each is asserted as it is.
    checksum is recomputed over that text, so it differs from the checksum of
    the same descriptor written with an xpub and a lowercase fingerprint.
 8. **No file here comes from Nunchuk or from Sparrow's current descriptor
-   export.** Nunchuk exports BSMS, which is covered as a format but not by a
-   file Nunchuk wrote. Sparrow's current descriptor export puts `#` headings
+   export.** Nunchuk's BSMS export is tested with a record reconstructed from
+   libnunchuk's `GetDescriptorRecord` at nunchuk-io/libnunchuk
+   `da183914fcf2638b3424658b3942cb476dc37151`, with Bitcoin Core 31.1's
+   checksum and addresses, in `descriptor.coordinator.test.ts`. Its keys end
+   in a bare `/*` after the account key and its first address is index 0 of
+   `/0/*`, so read as written the address did not match and every Nunchuk
+   file was refused as altered until 29 November 2026 (INV-COORD-10).
+   Nunchuk's plain descriptor export has the same keys and no address to
+   prove what `/*` means, so registration refuses it and points to the BSMS
+   file (INV-MULTI-15). Sparrow's current descriptor export puts `#` headings
    above its descriptors; that layout was misread as a Coldcard file, and is
    tested in `descriptor.coordinator.test.ts` with a file reconstructed from
    Sparrow's exporter source at the pinned commit, not captured.

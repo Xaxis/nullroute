@@ -409,10 +409,7 @@ function importBsms(text: string): CoordinatorImport {
     )
   }
 
-  const descriptors = branches.map((path, index) => {
-    const expanded = template.replace(/\/\*\*/g, path)
-    return { ...canonicalise(expanded), change: index === 1 }
-  })
+  const descriptors = expandTemplate(template, branches)
 
   const claims = [`Paths line says ${paths}.`]
   const receive = descriptors[0]
@@ -422,39 +419,102 @@ function importBsms(text: string): CoordinatorImport {
     // the other signers either way, so the file is read rather than refused.
     return { format: 'bsms', descriptors, unverifiedClaims: claims }
   }
-  checkFirstAddress(receive.parsed, firstAddress, branches[0] ?? 'the descriptor')
-  return { format: 'bsms', descriptors, unverifiedClaims: claims, firstAddress }
-}
+  const derived = firstAddresses(receive.parsed)
+  if (matches(derived, firstAddress)) {
+    return { format: 'bsms', descriptors, unverifiedClaims: claims, firstAddress }
+  }
 
-/**
- * Whether a stated first address is this descriptor's first address.
- *
- * BIP-129: "If there are path restrictions, use the first address from the
- * first path restriction", so it is index 0 of the first descriptor the file
- * expands to, or the one address a fixed descriptor has.
- *
- * The file does not say which network it is for, so the address is derived
- * once per address family (mainnet, testnet, regtest) and any one matching is
- * a match: the question is whether the descriptor is the one the coordinator
- * computed from, and a script is the same script on every network. Compared
- * as written and lowercased, because bech32 may be written in capitals and
- * base58 may not be changed at all.
- */
-function checkFirstAddress(descriptor: Descriptor, stated: string, restriction: string): void {
-  const derived = (['mainnet', 'testnet3', 'regtest'] as const).map(
-    (id) => deriveQuorumAddresses(descriptor, { network: networkById(id), count: 1 })[0]?.address
-  )
-  if (derived.some((address) => address === stated || address === stated.toLowerCase())) return
+  // NUNCHUK'S BARE WILDCARD. INV-COORD-10. libnunchuk's BSMS export
+  // (GetDescriptorRecord, at nunchuk-io/libnunchuk da183914) writes each key as
+  // its account key followed by `/*`, then "No path restrictions", then the
+  // address at index 0 of `/0/*`: the wallet it means receives on /0/* and
+  // takes change on /1/* (DefaultDescriptorPath picks that form only when
+  // every signer uses 0 and 1). Read as written, `/*` derives from the account
+  // key itself, the stated address did not match, and every Nunchuk export was
+  // refused as altered. Nunchuk's reading is taken only when the literal one
+  // has failed and the coordinator's own first address is index 0 of /0/*, so
+  // the file still decides, and an address that matches neither refuses it.
+  const account = accountBranches(template, receive.parsed)
+  if (account?.[0] !== undefined && matches(firstAddresses(account[0].parsed), firstAddress)) {
+    return {
+      format: 'bsms',
+      descriptors: account,
+      unverifiedClaims: [
+        ...claims,
+        'Each key ends /* straight after its account key, as Nunchuk writes it. Read as /0/* ' +
+          'for receiving, the branch the stated first address comes from, and /1/* for change, ' +
+          'which the file does not state.',
+      ],
+      firstAddress,
+    }
+  }
+
   // The refusal shows the address in the family the file wrote, so the two
   // can be compared by eye: a mainnet address beside a testnet one differs in
   // every character and says nothing about which key changed.
-  const family = /^bcrt1/i.test(stated) ? 2 : /^(tb1|[mn2])/i.test(stated) ? 1 : 0
+  const family = /^bcrt1/i.test(firstAddress) ? 2 : /^(tb1|[mn2])/i.test(firstAddress) ? 1 : 0
+  const from = template.includes('/**')
+    ? (branches[0] ?? 'the template')
+    : 'the descriptor as written'
   throw new CoordinatorFormatError(
-    `That BSMS file says the wallet's first address is ${stated}, and its descriptor derives ` +
-      `${derived[family] ?? 'nothing'} from ${restriction}. BIP-129 states that address so a signer ` +
+    `That BSMS file says the wallet's first address is ${firstAddress}, and its descriptor derives ` +
+      `${derived[family] ?? 'nothing'} from ${from}. BIP-129 states that address so a signer ` +
       `can tell the setup was altered after the coordinator computed it. Ask the coordinator ` +
       `for the file again before registering anything.`
   )
+}
+
+/** A BIP-129 template with `/**` replaced by each path restriction, the second labelled change. */
+function expandTemplate(template: string, branches: readonly string[]): ImportedDescriptor[] {
+  return branches.map((path, index) => {
+    const expanded = template.replace(/\/\*\*/g, path)
+    return { ...canonicalise(expanded), change: index === 1 }
+  })
+}
+
+/**
+ * The receive and change descriptors Nunchuk means by a descriptor whose every
+ * key is an extended key followed by `/*` and nothing else, or undefined when
+ * the descriptor is not that shape.
+ *
+ * Every `/*` in such a descriptor is a key's wildcard, which the parse has
+ * already established, so writing each as `/**` gives the BIP-129 template
+ * Nunchuk's own TEMPLATE path writes, and it expands the way any other does.
+ */
+function accountBranches(template: string, parsed: Descriptor): ImportedDescriptor[] | undefined {
+  if (template.includes('/**')) return undefined
+  const keys = descriptorKeys(parsed.script)
+  const bare = keys.every(
+    (key) => key.kind === 'extended' && key.path === '' && key.ranged && key.multipath === undefined
+  )
+  const body = template.includes('#') ? template.slice(0, template.indexOf('#')) : template
+  if (keys.length === 0 || !bare || body.split('/*').length - 1 !== keys.length) return undefined
+  return expandTemplate(body.replaceAll('/*', '/**'), ['/0/*', '/1/*'])
+}
+
+/**
+ * A descriptor's first address in each address family: mainnet, testnet and
+ * regtest, in that order.
+ *
+ * BIP-129: "If there are path restrictions, use the first address from the
+ * first path restriction", so it is index 0 of the first descriptor the file
+ * expands to, or the one address a fixed descriptor has. The file does not say
+ * which network it is for, and a script is the same script on every network,
+ * so the question is only whether this is the descriptor the coordinator
+ * computed from.
+ */
+function firstAddresses(descriptor: Descriptor): (string | undefined)[] {
+  return (['mainnet', 'testnet3', 'regtest'] as const).map(
+    (id) => deriveQuorumAddresses(descriptor, { network: networkById(id), count: 1 })[0]?.address
+  )
+}
+
+/**
+ * Whether a stated address is one of them. Compared as written and lowercased,
+ * because bech32 may be written in capitals and base58 may not be changed at all.
+ */
+function matches(derived: readonly (string | undefined)[], stated: string): boolean {
+  return derived.some((address) => address === stated || address === stated.toLowerCase())
 }
 
 /**

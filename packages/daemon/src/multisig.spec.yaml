@@ -112,6 +112,20 @@ invariants:
       - packages/daemon/test/multisig-account.ipc.test.ts::refuses-an-account-nothing-downstream-would-recognise
       - packages/daemon/test/multisig-account.ipc.test.ts::accepts-account-zero-whether-named-or-not
 
+  - id: INV-MULTI-15
+    statement: >
+      A quorum in which this device's key has no step after its account key,
+      written as the account key followed by `/*` or by nothing, is refused at
+      review and at registration, with the reason. Both used to be accepted
+      and then add nothing to the owned index, with no registration counted
+      unreadable, so change to the quorum read as a payment out and an input
+      it had received was never signed. The refusal of `/*` says that Nunchuk
+      writes wallets that way, meaning /0/* and /1/*, and points to Nunchuk's
+      BSMS export, which INV-COORD-10 reads with that meaning.
+    tests:
+      - packages/daemon/test/multisig.test.ts::refuses-a-quorum-where-this-devices-key-names-no-branch
+      - packages/daemon/test/bsms-import.ipc.test.ts::reads-nunchuks-bsms-export-and-reviews-both-branches
+
 threats:
   - INV-PSBT-2
   - INV-MULTI-6

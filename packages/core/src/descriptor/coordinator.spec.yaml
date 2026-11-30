@@ -114,10 +114,11 @@ invariants:
     statement: >
       A BSMS file that states a first address is read only when that address
       is index 0 of its first path restriction, or the one address of a fixed
-      descriptor, as derived by this device on mainnet, testnet or regtest. Any
-      other stated address refuses the file and names the address the
-      descriptor derives. A file with no first address line is read, and its
-      first address is this device's own.
+      descriptor, as derived by this device on mainnet, testnet or regtest, or
+      under INV-COORD-10's reading of Nunchuk's record. Any other stated
+      address refuses the file and names the address the descriptor derives.
+      A file with no first address line is read, and its first address is
+      this device's own.
     tests:
       - packages/core/test/descriptor.coordinator.test.ts::refuses-a-bsms-first-address-its-descriptor-does-not-derive
       - packages/core/test/interop.fixtures.test.ts::refuses-real-bsms-files-whose-first-address-is-not-their-own
@@ -168,6 +169,25 @@ invariants:
       - packages/core/test/descriptor.coordinator.test.ts::reads-a-descriptor-behind-a-branch-label
       - packages/core/test/interop.fixtures.test.ts::reads-a-real-specter-diy-export-and-a-labelled-descriptor
       - packages/core/test/interop.fixtures.test.ts::reads-a-real-caravan-export-as-sparrow-asserts
+
+  - id: INV-COORD-10
+    statement: >
+      A BSMS file whose descriptor has no `/**`, whose every key is an
+      extended key followed by `/*` and nothing else, and whose stated first
+      address is not the descriptor's own as written but is index 0 of every
+      key's `/0/*`, is read as two descriptors, /0/* for receive and /1/* for
+      change, and the reading is surfaced as a claim. This is the record
+      libnunchuk's BSMS export writes (GetDescriptorRecord at
+      nunchuk-io/libnunchuk da183914), and every one was refused as altered.
+      A stated address that is the descriptor's own as written keeps the
+      literal reading, and one that matches neither refuses the file, naming
+      the descriptor as written rather than its restrictions line.
+    tests:
+      - packages/core/test/descriptor.coordinator.test.ts::reads-nunchuks-bsms-export-as-the-wallet-its-first-address-names
+      - packages/core/test/descriptor.coordinator.test.ts::reads-the-same-descriptor-as-written-when-its-address-is-the-written-one
+      - packages/core/test/descriptor.coordinator.test.ts::refuses-a-bare-wildcard-file-whose-address-neither-reading-derives
+      - packages/core/test/descriptor.coordinator.test.ts::takes-nunchuks-reading-only-when-every-key-is-a-bare-wildcard
+      - packages/daemon/test/bsms-import.ipc.test.ts::reads-nunchuks-bsms-export-and-reviews-both-branches
 
   - id: INV-COORD-6
     statement: >

@@ -142,6 +142,28 @@ describe('daemon.multisig', () => {
     expect(warning?.message).toContain('exactly this order')
   })
 
+  /**
+   * INV-MULTI-15. This device's key with no branch after its account key.
+   * Both shapes used to be accepted and then add nothing to the owned index,
+   * so change to the quorum read as a payment out. `/*` is libnunchuk's
+   * descriptor export, and the refusal says what Nunchuk means by it.
+   */
+  it('refuses-a-quorum-where-this-devices-key-names-no-branch', () => {
+    const xpubs = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
+    const written = (suffix: string): string =>
+      withChecksum(`wsh(sortedmulti(2,${xpubs.map((x) => `${x}${suffix}`).join(',')}))`)
+
+    expect(() => review(written('/*'))).toThrow(MultisigError)
+    expect(() => review(written('/*'))).toThrow(
+      /Nunchuk writes wallets this way and means \/0\/\* for receiving and \/1\/\* for change/
+    )
+    expect(() => review(written(''))).toThrow(/quorum has one address/)
+    // The branch is what matters, not the wildcard: a branch with no range is
+    // still a branch the owned index can record.
+    expect(review(written('/<0;1>/*')).total).toBe(3)
+    expect(review(written('/0/*')).total).toBe(3)
+  })
+
   it('warns-about-legacy-p2sh', () => {
     const xpubs = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
     const registration = review(descriptor(xpubs, { kind: 'sh' }))

@@ -15,6 +15,15 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** Nunchuk's BSMS export is read as the wallet Nunchuk means,
+  checked against the first address in the file (INV-COORD-10). Its keys end
+  in a bare `/*` after the account key, and its first address is index 0 of
+  `/0/*`, so read as written the two disagreed and every Nunchuk file was
+  refused as altered. The same keys pasted as a plain descriptor carry no
+  address to prove what `/*` means, and registration now refuses them with the
+  way to the BSMS file (INV-MULTI-15): accepted, a quorum whose key on this
+  device names no branch added nothing to the owned index, so its change read
+  as a payment out and its received coins were never signed.
 - **2026-11-29** A quorum whose multipath element offers more than two values
   is refused at registration, with the reason (INV-DPARSE-13). It used to
   register as receive on the first value and change on the second, with the

@@ -136,6 +136,30 @@ export function reviewRegistration(
     )
   }
 
+  // A BRANCH TO DERIVE THROUGH. INV-MULTI-15. The owned index records this
+  // device's addresses by the branch its key names after the account key
+  // (branchOf in psbt.ts), and a key with no step there names none. Such a
+  // quorum used to be accepted and then contribute nothing to the owned
+  // index, silently, so change to it read as a payment out (INV-MULTI-11).
+  // `/*` straight after the account key is how libnunchuk's descriptor export
+  // writes a wallet that receives on /0/* and takes change on /1/*.
+  const own = shape.keys[found.position]
+  if (own?.kind === 'extended' && own.path === '' && own.multipath === undefined) {
+    throw new MultisigError(
+      own.ranged
+        ? "This device's key is written as its account key followed by /*, with no receive or " +
+            'change branch between them. Read as written, its addresses come from the account ' +
+            'key itself, and this device could not tell change in that wallet from a payment ' +
+            'out. Nunchuk writes wallets this way and means /0/* for receiving and /1/* for ' +
+            'change. Export a BSMS file from Nunchuk instead, which this device reads with that ' +
+            'meaning once the first address in it matches, or write each key as /<0;1>/*.'
+        : "This device's key is written as its account key with nothing after it, so the " +
+            'quorum has one address, made from the account key itself, and this device could not ' +
+            'recognise that address or any change as its own. Write each key with its branches, ' +
+            'as /<0;1>/*.'
+    )
+  }
+
   const named = new Map(names.map((entry) => [entry.xpub, entry.label]))
   const cosigners: CosignerView[] = shape.keys.map((key, position) => {
     // Matched on the FULL extended key, not the abbreviation shown on screen.

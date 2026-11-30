@@ -622,3 +622,77 @@ describe('core.descriptor.coordinator specter diy and branch labels', () => {
     }
   })
 })
+
+/**
+ * Nunchuk's BSMS export, INV-COORD-10.
+ *
+ * Laid out as libnunchuk's GetDescriptorRecord writes it at nunchuk-io/libnunchuk
+ * da183914 (src/utils/bsms.hpp): the version line, the descriptor with each key
+ * as its BIP-48 account key followed by `/*` and a checksum (DescriptorPath::ANY,
+ * src/descriptor.cpp), "No path restrictions", and the address at index 0 of
+ * `/0/*`, with no newline after it. Reconstructed from that source, not
+ * captured from the app. The keys are the first three test mnemonics at
+ * m/48'/0'/0'/2', from embit; the checksum and all three addresses are from
+ * Bitcoin Core 31.1 (getdescriptorinfo, deriveaddresses), so nothing here was
+ * computed by the code under test.
+ */
+describe('core.descriptor.coordinator nunchuk', () => {
+  const ACCOUNT_KEYS = [
+    "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+    "[b8688df1/48'/0'/0'/2']xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX",
+    "[28645006/48'/0'/0'/2']xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6",
+  ]
+  const DESCRIPTOR = `wsh(sortedmulti(2,${ACCOUNT_KEYS.map((key) => `${key}/*`).join(',')}))#v6qwuyyp`
+  /** Core: index 0 of /0/*, which is what Nunchuk states. */
+  const RECEIVE_0 = 'bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
+  /** Core: index 0 of /1/*. */
+  const CHANGE_0 = 'bc1qy0qa9lx04k0lk9lrv4542ndehul9spkcafdtcpdv38qx6ft5km2ssnce5d'
+  /** Core: index 0 of the descriptor as written, which derives from the account key. */
+  const LITERAL_0 = 'bc1qemrd3rrypryxtymatwlf9wkpd6fvpadgyq5fw0v66se84zkatlwqeu9kgd'
+
+  const record = (address: string): string =>
+    `BSMS 1.0\n${DESCRIPTOR}\nNo path restrictions\n${address}`
+  const first = (descriptor: { parsed: Parameters<typeof deriveQuorumAddresses>[0] }): string =>
+    deriveQuorumAddresses(descriptor.parsed, { network: MAINNET, count: 1 })[0]?.address ?? ''
+
+  it('reads-nunchuks-bsms-export-as-the-wallet-its-first-address-names', () => {
+    const result = importCoordinatorFile(record(RECEIVE_0))
+
+    expect(result.firstAddress).toBe(RECEIVE_0)
+    expect(result.descriptors.map((d) => d.change)).toEqual([false, true])
+    expect(result.descriptors.map(first)).toEqual([RECEIVE_0, CHANGE_0])
+    // Every key, not only the first, moved onto its branch.
+    expect(result.descriptors[0]?.descriptor.split('/0/*')).toHaveLength(4)
+    expect(result.descriptors[1]?.descriptor.split('/1/*')).toHaveLength(4)
+    expect(result.unverifiedClaims.join(' ')).toContain('as Nunchuk writes it')
+  })
+
+  it('reads-the-same-descriptor-as-written-when-its-address-is-the-written-one', () => {
+    const result = importCoordinatorFile(record(LITERAL_0))
+
+    expect(result.descriptors).toHaveLength(1)
+    expect(result.descriptors.map(first)).toEqual([LITERAL_0])
+    expect(result.unverifiedClaims.join(' ')).not.toContain('Nunchuk')
+  })
+
+  it('refuses-a-bare-wildcard-file-whose-address-neither-reading-derives', () => {
+    for (const wrong of [CHANGE_0, 'bc1qcoordinatorclaim']) {
+      const attempt = (): unknown => importCoordinatorFile(record(wrong))
+      expect(attempt, wrong).toThrow(CoordinatorFormatError)
+      expect(attempt, wrong).toThrow(
+        `its descriptor derives ${LITERAL_0} from the descriptor as written`
+      )
+    }
+  })
+
+  it('takes-nunchuks-reading-only-when-every-key-is-a-bare-wildcard', () => {
+    // One key with its branch written out: not Nunchuk's shape, so the
+    // coordinator's /0/0 address cannot rescue it.
+    const mixed = `wsh(sortedmulti(2,${ACCOUNT_KEYS[0] ?? ''}/0/*,${ACCOUNT_KEYS.slice(1)
+      .map((key) => `${key}/*`)
+      .join(',')}))`
+    expect(() =>
+      importCoordinatorFile(`BSMS 1.0\n${withChecksum(mixed)}\nNo path restrictions\n${RECEIVE_0}`)
+    ).toThrow(/from the descriptor as written/)
+  })
+})
