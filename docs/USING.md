@@ -385,6 +385,13 @@ would tell someone holding the card who your cosigners are.
   own: confirm with the other signers that every device shows the same one. A
   file with no first address is read; confirm instead the first receive address
   shown once the quorum is registered.
+- **A multipath element is read as receive and change, and nothing else.**
+  `/<0;1>/*` gives the receive branch and then the change branch, as BIP-389
+  asks of a wallet. A tuple of three or more values, such as `/<0;1;2>/*`, is
+  refused at registration. BIP-389 gives the third value no role, and Bitcoin
+  Core 31.1 imports that text receiving on the last branch with no change
+  branch at all, so the same descriptor would name different wallets in
+  different programs.
 - **A descriptor is read exactly as written.** Sparrow reads `multi()` as
   `sortedmulti()`, and an extended key with no `/0/*` after it as a whole
   account. This device does neither, so an old Specter export relying on either

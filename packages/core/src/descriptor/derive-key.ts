@@ -55,14 +55,26 @@ export function derivePubkeyAt(key: KeyExpression, index: number, change: boolea
 
   const branches = key.multipath
   if (branches !== undefined) {
-    const chosen = change ? branches[1] : branches[0]
-    if (chosen === undefined) {
-      throw new DescriptorParseError('A multipath descriptor did not name both branches.')
+    // RECEIVE AND CHANGE, NOTHING ELSE. INV-DPARSE-13. BIP-389 (lines 53 and
+    // 54) has a wallet receive on the first descriptor and send change to the
+    // second, and gives a third no role. `<0;1;2>` was read here as /0/* and
+    // /1/* with /2/* left out, so that branch's addresses were never shown and
+    // a payment to one was not recognised as the wallet's. Bitcoin Core 31.1
+    // imports the same text receiving on /2/* with no change branch at all,
+    // so a longer tuple names different wallets in different programs. It
+    // still parses, because BIP-389 publishes such descriptors, and is refused
+    // here, where receive and change are chosen.
+    const [receive, changeBranch] = branches
+    if (branches.length !== 2 || receive === undefined || changeBranch === undefined) {
+      throw new DescriptorParseError(
+        `A multipath element offers ${String(branches.length)} values, and a wallet reads it as ` +
+          `receive and change. Give it exactly two, as in /<0;1>/*.`
+      )
     }
     if (segments.length === 0) {
       throw new DescriptorParseError('A multipath descriptor has no branch segment to replace.')
     }
-    segments[segments.length - 1] = chosen
+    segments[segments.length - 1] = change ? changeBranch : receive
   }
 
   if (key.ranged) segments.push(index)

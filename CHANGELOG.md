@@ -15,6 +15,14 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** A quorum whose multipath element offers more than two values
+  is refused at registration, with the reason (INV-DPARSE-13). It used to
+  register as receive on the first value and change on the second, with the
+  third branch's addresses never shown and payments to them not recognised as
+  the wallet's. BIP-389 gives a wallet only those two roles, and Bitcoin Core
+  31.1 imports `<0;1;2>` receiving on /2/* with no change branch, so the same
+  text named different wallets in different programs. Such descriptors still
+  parse, as BIP-389 publishes them.
 - **2026-11-29** SP-REV-15 requires a signer to show each BIP-68 relative lock
   that consensus enforces, by input, and none where consensus applies none:
   bit 31 set, a version 1 transaction, or a count of zero. Before it, SP-REV-9

@@ -337,12 +337,12 @@ function atBranch(node: ScriptNode, branch: number): ScriptNode {
  *
  * A parsed one is checked two ways. Its parse tree at each branch has to equal
  * the parse of that branch's expansion, for every value its tuples name. And
- * at the first two branches, with keys from derivePubkeyAt's receive and
- * change selection, it has to produce the scripts of the first two
- * expansions: that selection is the only way this device derives from a
- * multipath key, the first value for receive and the second for change, as
- * BIP-389 (line 53) says a wallet should. A third value has no derivation
- * path here.
+ * with keys from derivePubkeyAt's receive and change selection, a tuple of
+ * two values has to produce the scripts of both expansions: that selection
+ * is the only way this device derives from a multipath key, the first value
+ * for receive and the second for change, as BIP-389 (lines 53 and 54) says a
+ * wallet should. A tuple of more values gives the extra ones no role, so no
+ * key derives from it on either side (INV-DPARSE-13).
  */
 export function checkMultipath(c: ValidCase, outcome: ValidOutcome | undefined): void {
   if (outcome === undefined) throw new Error(`No outcome listed for ${c.descriptor}`)
@@ -375,12 +375,20 @@ export function checkMultipath(c: ValidCase, outcome: ValidOutcome | undefined):
   }
 
   const indexes = descriptor.ranged ? [0, 1, 2] : [0]
-  for (const [branch, expansion] of expanded.slice(0, 2).entries()) {
-    for (const index of indexes) {
-      expect(
-        scriptsFromTree(descriptor.script, index, branch === 1),
-        `${where} branch ${String(branch)} index ${String(index)}`
-      ).toEqual(scriptsFromTree(expansion.script, index))
+  if (expanded.length === 2) {
+    for (const [branch, expansion] of expanded.entries()) {
+      for (const index of indexes) {
+        expect(
+          scriptsFromTree(descriptor.script, index, branch === 1),
+          `${where} branch ${String(branch)} index ${String(index)}`
+        ).toEqual(scriptsFromTree(expansion.script, index))
+      }
+    }
+  } else {
+    for (const change of [false, true]) {
+      expect(() => scriptsFromTree(descriptor.script, 0, change), where).toThrow(
+        `offers ${String(expanded.length)} values, and a wallet reads it as receive and change`
+      )
     }
   }
   expect(evaluationRefusal(descriptor), `${where}: ${outcome.why}`).toBeDefined()

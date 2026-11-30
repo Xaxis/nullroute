@@ -35,7 +35,8 @@ algorithm: >
   wildcard. Anywhere else it is refused, because derivation substitutes the
   chosen branch into the final step. As BIP-389 requires, an element that
   repeats a value is refused, and so is a descriptor whose elements offer
-  different numbers of values.
+  different numbers of values. A tuple of more than two values parses, and
+  is refused where a wallet's receive and change branches are chosen.
 
   The checksum is verified as part of parsing rather than left to the caller,
   and is required unless allowBadChecksum is explicitly passed.
@@ -150,11 +151,13 @@ invariants:
       Every valid multipath descriptor BIP-389 publishes, six, is handled as
       its test lists it. Two, pk() and pkh() with the multipath element as the
       last step, parse: each multipath key records as many values as the BIP
-      lists expansions, the parse at each branch equals the parse of that
-      branch's expansion, and the first two branches, which derivePubkeyAt
-      selects for receive and change, produce the expansions' scripts at
-      every index. Neither is a kind deriveQuorumAddresses derives, so no
-      published BIP-389 vector derives an address. Three put further steps
+      lists expansions, and the parse at each branch equals the parse of that
+      branch's expansion. pk()'s tuple has two values, and the branches
+      derivePubkeyAt selects for receive and change produce both expansions'
+      scripts at every index; pkh()'s has three, and no key derives from it
+      on either side (INV-DPARSE-13). Neither is a kind deriveQuorumAddresses
+      derives, so no published BIP-389 vector derives an address. Three put
+      further steps
       after the element and are refused by design (INV-DPARSE-3), and one
       holds an extended private key (INV-DPARSE-4).
     tests:
@@ -205,6 +208,22 @@ invariants:
       - packages/core/test/vectors.bip385.test.ts::refuses-every-published-invalid-descriptor
       - packages/core/test/vectors.bip386.test.ts::refuses-every-published-invalid-descriptor
       - packages/core/test/vectors.bip387.test.ts::refuses-every-published-invalid-descriptor
+
+  - id: INV-DPARSE-13
+    statement: >
+      A multipath element whose tuple has any number of values but two parses,
+      as BIP-389 publishes such descriptors, and no key or address derives
+      from it on the receive side or the change side, in a single-key script,
+      a wsh() quorum or a tr() quorum, so registration refuses a quorum
+      carrying one and says why. BIP-389 (lines 53 and 54) gives a wallet the
+      first descriptor for receiving and the second for change, and a third
+      no role. `<0;1;2>` used to derive receive on /0/* and change on /1/*
+      with /2/* left out, while Bitcoin Core 31.1 imports the same text with
+      /2/* as its only active descriptor, for receiving, and no change branch.
+    tests:
+      - packages/core/test/descriptor.quorum-addresses.test.ts::refuses-a-tuple-of-other-than-two-values-for-receive-and-change
+      - packages/core/test/vectors.bip389.test.ts::handles-every-published-valid-multipath-descriptor
+      - packages/daemon/test/registration-derivable.test.ts::refuses-a-quorum-whose-multipath-offers-three-values
 
 vectors:
   - name: BIP-380 key expression test vectors, extracted from the BIP text

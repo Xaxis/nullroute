@@ -203,4 +203,24 @@ describe('what registration still refuses', () => {
 
     expect(() => reviewRegistration(single, seed, NETWORK)).toThrow(/no multisig leaf/)
   })
+
+  /**
+   * INV-DPARSE-13. A quorum whose multipath element offers three values is
+   * refused with the reason, not recorded. It parses, and before the refusal
+   * it registered as receive on /0/* and change on /1/*, with the third
+   * branch's addresses never shown and never recognised as the wallet's.
+   */
+  it('refuses-a-quorum-whose-multipath-offers-three-values', () => {
+    using seed = mnemonicToSeed(MNEMONICS[0] ?? '', '')
+    const three = quorumKeys().map((key) => key.replace('/<0;1>/*', '/<0;1;2>/*'))
+    for (const text of [
+      withChecksum(`wsh(sortedmulti(2,${three.join(',')}))`),
+      withChecksum(`tr(${NUMS},sortedmulti_a(2,${three.join(',')}))`),
+    ]) {
+      expect(() => parseDescriptor(text), text.slice(0, 16)).not.toThrow()
+      expect(() => reviewRegistration(text, seed, NETWORK), text.slice(0, 16)).toThrow(
+        /offers 3 values, and a wallet reads it as receive and change/
+      )
+    }
+  })
 })

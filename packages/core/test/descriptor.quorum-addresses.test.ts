@@ -128,3 +128,38 @@ describe('core.descriptor.quorum-addresses', () => {
     )
   })
 })
+
+/**
+ * INV-DPARSE-13. A multipath element a wallet cannot read as receive and
+ * change.
+ *
+ * BIP-389 gives a wallet the first descriptor for receiving and the second for
+ * change, and a third no role. This read `<0;1;2>` as /0/* and /1/* and left
+ * /2/* out, while Bitcoin Core 31.1 imports the same text receiving on /2/*
+ * with no change branch. The descriptor parses either way; what is under test
+ * is that no address derives from it, on either side of the wallet, in either
+ * kind of quorum.
+ */
+describe('core.descriptor multipath tuples a wallet reads', () => {
+  it('refuses-a-tuple-of-other-than-two-values-for-receive-and-change', () => {
+    for (const tuple of ['<0;1;2>', '<0;1;2;3>']) {
+      const quorum = keys().map((key) => key.replace('/<0;1>/*', `/${tuple}/*`))
+      const values = String(tuple.split(';').length)
+      for (const body of [
+        `wsh(sortedmulti(2,${quorum.join(',')}))`,
+        `tr(${NUMS},sortedmulti_a(2,${quorum.join(',')}))`,
+      ]) {
+        const descriptor = parseDescriptor(withChecksum(body))
+        for (const change of [false, true]) {
+          expect(
+            () =>
+              deriveQuorumAddresses(descriptor, { network: NETWORK, change, start: 0, count: 1 }),
+            `${body.slice(0, 16)} ${tuple} change ${String(change)}`
+          ).toThrow(
+            new RegExp(`offers ${values} values, and a wallet reads it as receive and change`)
+          )
+        }
+      }
+    }
+  })
+})
