@@ -14,6 +14,7 @@ import {
   assembleQuorum,
   exportBundle,
   importCoordinatorFile,
+  joinBranches,
   parseDescriptor,
 } from '@nullroute/core'
 import { multisigAccountPath, reviewRegistration } from '../../multisig.js'
@@ -397,9 +398,15 @@ export function multisigMethods(ctx: HandlerContext): MethodTable {
     },
 
     'multisig.importFile': (request) => {
-      const imported = importCoordinatorFile(requireString(request, 'contents'))
+      // Offered joined. A file's receive and change descriptors registered one
+      // at a time leave change unrecognised and change coins unsigned, because
+      // the owned index labels change only through a multipath key
+      // (INV-COORD-11). The join is offered only when it expands back to the
+      // file's two descriptors exactly.
+      const imported = joinBranches(importCoordinatorFile(requireString(request, 'contents')))
       return {
         format: imported.format,
+        joined: imported.joined === true,
         name: imported.name ?? null,
         unverifiedClaims: imported.unverifiedClaims,
         // Checked against this device's own derivation in core, or the file

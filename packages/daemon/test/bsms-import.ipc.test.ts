@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createHandler } from '../src/handler.js'
 import { Session } from '../src/session.js'
 import type { BootAttestation } from '../src/boot/attestation.js'
+import { buildOwnedIndex, changeLookup } from '../src/psbt.js'
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -70,12 +71,17 @@ describe('multisig.importFile and the BIP-129 first address', () => {
 
     const imported = (await call('multisig.importFile', { contents: record })) as {
       firstAddress: string | null
+      joined: boolean
       descriptors: readonly { descriptor: string; change: boolean | null }[]
     }
     expect(imported.firstAddress).toBe(
       'bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
     )
-    expect(imported.descriptors.map((entry) => entry.change)).toEqual([false, true])
+    // Read as two branches, and offered as the one descriptor holding both
+    // (INV-COORD-11).
+    expect(imported.joined).toBe(true)
+    expect(imported.descriptors).toHaveLength(1)
+    expect(imported.descriptors[0]?.descriptor.split('/<0;1>/*')).toHaveLength(4)
     for (const entry of imported.descriptors) {
       const review = (await call('multisig.review', { descriptor: entry.descriptor })) as {
         total: number
@@ -98,5 +104,43 @@ describe('multisig.importFile and the BIP-129 first address', () => {
       call('multisig.importFile', { contents: bsms('multisig-address-mismatch.bsms') })
     ).rejects.toThrow(/says the wallet's first address is/)
     expect(session.registrations).toEqual([])
+  })
+
+  /**
+   * INV-COORD-11, end to end. A Coldcard setup file holding this session's
+   * key, read, registered as offered, and then asked what the review asks:
+   * is index 0 of the change branch change, and is a coin there this
+   * device's to sign? The address is Bitcoin Core 31.1's, for the same three
+   * keys as the Nunchuk record. Registered as the receive branch the screen
+   * used to offer first, both answers were no.
+   */
+  it('registers-an-imported-file-whose-change-the-device-then-recognises', async () => {
+    const coldcard = [
+      '# Coldcard Multisig setup file',
+      'Name: Nunchuk keys',
+      'Policy: 2 of 3',
+      "Derivation: m/48'/0'/0'/2'",
+      'Format: P2WSH',
+      '',
+      '73C5DA0A: xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf',
+      'B8688DF1: xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX',
+      '28645006: xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6',
+    ].join('\n')
+    const changeZero = 'bc1qy0qa9lx04k0lk9lrv4542ndehul9spkcafdtcpdv38qx6ft5km2ssnce5d'
+
+    const imported = (await call('multisig.importFile', { contents: coldcard })) as {
+      joined: boolean
+      descriptors: readonly { descriptor: string }[]
+    }
+    expect(imported.joined).toBe(true)
+    expect(imported.descriptors).toHaveLength(1)
+    await call('multisig.register', { descriptor: imported.descriptors[0]?.descriptor })
+
+    const { index } = buildOwnedIndex(session.requireSeed(), session.network, {
+      gapLimit: 5,
+      registrations: session.registrations,
+    })
+    expect(changeLookup(index)(changeZero)).toBe("m/48'/0'/0'/2'/1/0")
+    expect(index.has(changeZero)).toBe(true)
   })
 })

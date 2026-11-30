@@ -17,6 +17,7 @@ import {
   CoordinatorFormatError,
   exportBundle,
   importCoordinatorFile,
+  joinBranches,
 } from '../src/descriptor/coordinator.js'
 import { withChecksum } from '../src/descriptor/checksum.js'
 import { parseDescriptor } from '../src/descriptor/parse.js'
@@ -694,5 +695,76 @@ describe('core.descriptor.coordinator nunchuk', () => {
     expect(() =>
       importCoordinatorFile(`BSMS 1.0\n${withChecksum(mixed)}\nNo path restrictions\n${RECEIVE_0}`)
     ).toThrow(/from the descriptor as written/)
+  })
+})
+
+/**
+ * INV-COORD-11. What joinBranches leaves alone. A join is only offered when
+ * the file itself says, or the universal 0 and 1 convention says, which line
+ * receives and which takes change, and when nothing but the branch differs.
+ */
+describe('core.descriptor.coordinator joinBranches', () => {
+  const A = `[4369050f/48h/0h/0h/2h]${X1}`
+  const B = `[5c9e228d/48h/0h/0h/2h]${X2}`
+  const C = `[2e7d9d1e/48h/0h/0h/2h]${X3}`
+  const lines = (...bodies: string[]): string => bodies.map((body) => withChecksum(body)).join('\n')
+  const quorum = (a: string, b: string): string => `wsh(sortedmulti(2,${A}${a},${B}${b}))`
+
+  it('joins-a-labelled-pair-on-whatever-branches-it-names', () => {
+    const joined = joinBranches(
+      importCoordinatorFile(
+        `Receive: ${withChecksum(quorum('/2/*', '/2/*'))}\nChange: ${withChecksum(quorum('/3/*', '/3/*'))}`
+      )
+    )
+    expect(joined.joined).toBe(true)
+    expect(joined.descriptors[0]?.descriptor).toContain(`${X1}/<2;3>/*`)
+    expect(joined.descriptors[0]?.descriptor).toContain(`${X2}/<2;3>/*`)
+  })
+
+  it('leaves-a-pair-it-cannot-show-is-one-wallet', () => {
+    const cases: Record<string, string> = {
+      'change first, unlabelled': lines(quorum('/1/*', '/1/*'), quorum('/0/*', '/0/*')),
+      'unlabelled branches other than 0 and 1': lines(
+        quorum('/2/*', '/2/*'),
+        quorum('/3/*', '/3/*')
+      ),
+      'labelled change first': `Change: ${withChecksum(quorum('/1/*', '/1/*'))}\nReceive: ${withChecksum(quorum('/0/*', '/0/*'))}`,
+      'a different key on each line': lines(
+        quorum('/0/*', '/0/*'),
+        `wsh(sortedmulti(2,${A}/1/*,${C}/1/*))`
+      ),
+      'keys on different branches within a line': lines(
+        quorum('/0/*', '/2/*'),
+        quorum('/1/*', '/3/*')
+      ),
+      'three lines': lines(quorum('/0/*', '/0/*'), quorum('/1/*', '/1/*'), quorum('/2/*', '/2/*')),
+      'one multipath line already': lines(quorum('/<0;1>/*', '/<0;1>/*')),
+    }
+    for (const [name, text] of Object.entries(cases)) {
+      const imported = importCoordinatorFile(text)
+      expect(joinBranches(imported), name).toBe(imported)
+    }
+  })
+
+  it('joins-nunchuks-bsms-export-once-read', () => {
+    const keys = [
+      "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+      "[b8688df1/48'/0'/0'/2']xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX",
+      "[28645006/48'/0'/0'/2']xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6",
+    ]
+    const joined = joinBranches(
+      importCoordinatorFile(
+        `BSMS 1.0\nwsh(sortedmulti(2,${keys.map((key) => `${key}/*`).join(',')}))#v6qwuyyp\n` +
+          'No path restrictions\nbc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
+      )
+    )
+    const one = joined.descriptors[0]!
+    // Core 31.1's index 0 on /0/* and on /1/*, from the Nunchuk tests above.
+    expect(deriveQuorumAddresses(one.parsed, { network: MAINNET, count: 1 })[0]?.address).toBe(
+      'bc1qm43n7nnev58aj3nrznz2xscgv98t7gxycq5pmp20a5vzfp5t0q2s7r6twa'
+    )
+    expect(
+      deriveQuorumAddresses(one.parsed, { network: MAINNET, count: 1, change: true })[0]?.address
+    ).toBe('bc1qy0qa9lx04k0lk9lrv4542ndehul9spkcafdtcpdv38qx6ft5km2ssnce5d')
   })
 })

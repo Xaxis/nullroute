@@ -24,7 +24,11 @@ import { describe, expect, it } from 'vitest'
 import * as btc from '@scure/btc-signer'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { CoordinatorFormatError, importCoordinatorFile } from '../src/descriptor/coordinator.js'
+import {
+  CoordinatorFormatError,
+  importCoordinatorFile,
+  joinBranches,
+} from '../src/descriptor/coordinator.js'
 import { type Descriptor, type KeyExpression } from '../src/descriptor/parse.js'
 import { derivePubkeyAt } from '../src/descriptor/derive-key.js'
 import { keyPayload, multisigShape } from '../src/descriptor/multisig.js'
@@ -648,5 +652,56 @@ describe('core.descriptor.coordinator real exports', () => {
   it('refuses-real-exports-in-formats-it-does-not-read', () => {
     expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(/Electrum wallet file/)
     expect(() => sparrow('electrum-multisig-wallet.json')).toThrow(CoordinatorFormatError)
+  })
+})
+
+/**
+ * INV-COORD-11. Every real export that arrives as a receive and a change
+ * descriptor is offered as one multipath descriptor, and that one derives,
+ * on each side, exactly the addresses of the descriptor it replaces. The
+ * derivation on each side is derivePubkeyAt's branch selection, which is what
+ * the owned index and every address screen use, so this is the same question
+ * the device asks after registering it.
+ */
+describe('interop joined branches', () => {
+  const PAIRS = [
+    'sparrow/cc-multisig-export-1.txt',
+    'sparrow/caravan-multisig-export-1.json',
+    'sparrow/specter-diy-export.txt',
+    'sparrow/descriptor-receive-change1.txt',
+    'sparrow/descriptor-receive-change2.txt',
+    'sparrow/bsms/multisig-1.bsms',
+    'bitcoin-core-31.1/importdescriptors-2of3.json',
+    'bitcoin-core-31.1/listdescriptors-2of3.json',
+  ]
+
+  it('joins-every-real-two-branch-export-into-one-that-derives-the-same', () => {
+    for (const fixture of PAIRS) {
+      const imported = importCoordinatorFile(read(fixture))
+      const [receive, change] = imported.descriptors
+      const joined = joinBranches(imported)
+
+      expect(joined.joined, fixture).toBe(true)
+      expect(joined.descriptors, fixture).toHaveLength(1)
+      const one = joined.descriptors[0]!
+      expect(one.descriptor, fixture).toContain('/<0;1>/*')
+      expect(addressesOf(one.parsed, REGTEST, 3, false), fixture).toEqual(
+        addressesOf(receive!.parsed, REGTEST, 3)
+      )
+      expect(addressesOf(one.parsed, REGTEST, 3, true), fixture).toEqual(
+        addressesOf(change!.parsed, REGTEST, 3)
+      )
+      // Nothing the file said is lost in the join.
+      expect(joined.unverifiedClaims, fixture).toEqual(imported.unverifiedClaims)
+      expect(joined.firstAddress, fixture).toBe(imported.firstAddress)
+    }
+  })
+
+  it('leaves-a-real-export-of-more-than-one-wallet-as-it-was', () => {
+    const imported = importCoordinatorFile(
+      read('bitcoin-core-31.1/listdescriptors-bip84-bip86.json')
+    )
+    expect(imported.descriptors.length).toBeGreaterThan(2)
+    expect(joinBranches(imported)).toBe(imported)
   })
 })

@@ -241,6 +241,13 @@ by listing what it has not finished. The procedure:
    the change position is indistinguishable from money coming back to you. A
    quorum this device holds no key in is refused.
 
+   Register receive and change together. Most coordinator files give them as
+   two descriptors, `/0/*` and `/1/*`, and the device offers them as the one
+   `/<0;1>/*` descriptor that holds both, after checking it expands back to
+   the file's two exactly. A quorum whose key on this device names one branch
+   is accepted with a warning: change sent to the other branch does not read
+   as change, and a coin received there is not signed on this device.
+
    With a saved wallet open, tap **Agree to it** after the review and type the
    wallet's passphrase. The quorum is sealed into the wallet file and survives
    locking. A wrong passphrase is refused, registers nothing, and does not count

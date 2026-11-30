@@ -126,6 +126,17 @@ invariants:
       - packages/daemon/test/multisig.test.ts::refuses-a-quorum-where-this-devices-key-names-no-branch
       - packages/daemon/test/bsms-import.ipc.test.ts::reads-nunchuks-bsms-export-and-reviews-both-branches
 
+  - id: INV-MULTI-16
+    statement: >
+      A quorum in which this device's key derives through one branch, such as
+      /0/*, is reviewed with a warning that names the branch and says that
+      an output to the other side will not read as change and a coin
+      received there will not be signed on this device. The owned index
+      records such a key on its own branch only, and never as change.
+      A key with a multipath element is not warned about.
+    tests:
+      - packages/daemon/test/multisig.test.ts::warns-when-this-devices-key-names-one-branch
+
 threats:
   - INV-PSBT-2
   - INV-MULTI-6

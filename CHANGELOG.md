@@ -15,6 +15,15 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** A quorum imported from a coordinator file registers with its
+  change recognised: the file's receive and change descriptors are offered as
+  the one `/<0;1>/*` descriptor that expands back to both (INV-COORD-11).
+  Coldcard, Caravan, Specter DIY, BSMS, Bitcoin Core and Sparrow's two-line
+  export all arrive as two, and the import screen offered each as its own
+  registration. With either one, change was never labelled change; with the
+  receive branch alone, a coin that came back as change was never signed. A
+  quorum whose key on this device names one branch is now reviewed with a
+  warning saying so (INV-MULTI-16).
 - **2026-11-29** Nunchuk's BSMS export is read as the wallet Nunchuk means,
   checked against the first address in the file (INV-COORD-10). Its keys end
   in a bare `/*` after the account key, and its first address is index 0 of

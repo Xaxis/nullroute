@@ -63,7 +63,7 @@ import {
   journeyById,
 } from '../../packages/ui/src/index.js'
 import '../../packages/ui/src/styles.css'
-import { importCoordinatorFile } from '@nullroute/core'
+import { importCoordinatorFile, joinBranches } from '@nullroute/core'
 import caravanExport from '../../spec/interop/sparrow/caravan-multisig-export-1.json?raw'
 
 /**
@@ -374,9 +374,12 @@ const QUORUM = {
  * so the screen draws what the device would and not a fixture's idea of it.
  */
 function importedView(file: string) {
-  const read = importCoordinatorFile(file)
+  // Joined as the daemon joins it (INV-COORD-11), or the screen measured here
+  // is one the device no longer shows.
+  const read = joinBranches(importCoordinatorFile(file))
   return {
     format: read.format,
+    joined: read.joined === true,
     name: read.name ?? null,
     unverifiedClaims: read.unverifiedClaims,
     firstAddress: read.firstAddress ?? null,

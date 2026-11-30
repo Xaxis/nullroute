@@ -71,9 +71,67 @@ export interface CoordinatorImport {
    * is never a claim.
    */
   readonly firstAddress?: string
+  /**
+   * True when the file gave a receive and a change descriptor and joinBranches
+   * returned them as one multipath descriptor that expands to exactly those
+   * two (INV-COORD-11).
+   */
+  readonly joined?: true
 }
 
 const MAX_INPUT_BYTES = 100_000
+
+/**
+ * One descriptor for a wallet a file gave as a receive branch and a change
+ * branch, or the import as it was.
+ *
+ * WHY THEY ARE JOINED. INV-COORD-11. Coldcard, Caravan, Specter DIY, BSMS,
+ * Core's JSON and Sparrow's two-line export all arrive as /0/* and /1/*, and
+ * the import screen offered each as a registration of its own. The owned index
+ * labels an output change only through a key's multipath element (branchOf in
+ * the daemon's psbt.ts). Registered as /0/* alone, a quorum read its change as
+ * a payment out and never signed a coin that came back as change; registered
+ * as /0/* and /1/* apart, it read change as a payment to its own receive
+ * address. BIP-389 defines /<0;1>/* as exactly those two descriptors, so the
+ * same wallet registers once and both sides are recognised.
+ *
+ * Joined only when the two are receive then change, by the file's own labels
+ * or, with none, by branches 0 then 1; when they differ in nothing but each
+ * key's last step before the wildcard; and when expanding the joined text
+ * gives back each of them character for character. Anything else is returned
+ * as the file gave it.
+ */
+export function joinBranches(imported: CoordinatorImport): CoordinatorImport {
+  const [receive, change] = imported.descriptors
+  if (imported.descriptors.length !== 2 || receive === undefined || change === undefined) {
+    return imported
+  }
+  const body = (entry: ImportedDescriptor): string =>
+    entry.descriptor.slice(0, entry.descriptor.indexOf('#'))
+  const r = body(receive)
+  const c = body(change)
+  const step = /\/(\d+)\/\*/g
+  const rSteps = [...r.matchAll(step)].map((match) => match[1])
+  const cSteps = [...c.matchAll(step)].map((match) => match[1])
+  const a = rSteps[0]
+  const b = cSteps[0]
+  if (a === undefined || b === undefined || a === b || rSteps.length !== cSteps.length) {
+    return imported
+  }
+  if (rSteps.some((value) => value !== a) || cSteps.some((value) => value !== b)) return imported
+
+  const labelled = receive.change === false && change.change === true
+  const conventional =
+    receive.change === undefined && change.change === undefined && a === '0' && b === '1'
+  if (!labelled && !conventional) return imported
+
+  const tuple = `/<${a};${b}>/*`
+  const joined = r.replace(step, tuple)
+  if (joined.replaceAll(tuple, `/${a}/*`) !== r || joined.replaceAll(tuple, `/${b}/*`) !== c) {
+    return imported
+  }
+  return { ...imported, descriptors: [canonicalise(joined)], joined: true }
+}
 
 /**
  * Read whatever a coordinator exported.

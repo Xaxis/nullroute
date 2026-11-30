@@ -205,6 +205,22 @@ export function reviewRegistration(
         'not match yours.',
     })
   }
+  // ONE SIDE OF THE WALLET. INV-MULTI-16. A key on one branch, /0/* say, is a
+  // quorum the owned index records on that branch only and never as change
+  // (branchOf in psbt.ts), so change sent to the other branch reads as a
+  // payment out and a coin received there is not signed here. Legal, and
+  // what a receive-only export gives, so it is said rather than refused.
+  if (own?.kind === 'extended' && own.multipath === undefined && own.ranged) {
+    const branch = own.path.split('/').pop() ?? ''
+    warnings.push({
+      kind: 'branch',
+      message:
+        `This device's key names one branch, /${branch}/*, so the quorum covers one side of ` +
+        'the wallet. An output to the other side will not read as change, and a coin received ' +
+        'there will not be signed on this device. Register both sides as /<0;1>/*: importing ' +
+        "the coordinator's file offers them that way.",
+    })
+  }
   if (shape.kind === 'sh') {
     warnings.push({
       kind: 'script',

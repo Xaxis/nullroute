@@ -12,6 +12,7 @@ purpose: >
 
 covers:
   - packages/core/src/descriptor/coordinator.ts::importCoordinatorFile
+  - packages/core/src/descriptor/coordinator.ts::joinBranches
   - packages/core/src/descriptor/coordinator.ts::exportBundle
   - packages/core/src/descriptor/coordinator.ts::CoordinatorFormatError
 
@@ -188,6 +189,28 @@ invariants:
       - packages/core/test/descriptor.coordinator.test.ts::refuses-a-bare-wildcard-file-whose-address-neither-reading-derives
       - packages/core/test/descriptor.coordinator.test.ts::takes-nunchuks-reading-only-when-every-key-is-a-bare-wildcard
       - packages/daemon/test/bsms-import.ipc.test.ts::reads-nunchuks-bsms-export-and-reviews-both-branches
+
+  - id: INV-COORD-11
+    statement: >
+      A file that imports as exactly a receive and a change descriptor, by
+      its own labels or, with none, as branches 0 then 1, and whose two
+      descriptors differ only in each key's last step before the wildcard,
+      is offered for registration as the one multipath descriptor whose
+      BIP-389 expansions are those two, character for character; every
+      other import is offered as the file gave it. On every real two-branch
+      export in spec/interop the joined descriptor derives each branch's
+      addresses. Registered as offered, index 0 of the change branch is
+      change and a coin there is this device's to sign. The screen used to
+      offer each branch as its own registration, and with either one the
+      change branch was never labelled change (INV-MULTI-16).
+    tests:
+      - packages/core/test/interop.fixtures.test.ts::joins-every-real-two-branch-export-into-one-that-derives-the-same
+      - packages/core/test/interop.fixtures.test.ts::leaves-a-real-export-of-more-than-one-wallet-as-it-was
+      - packages/core/test/descriptor.coordinator.test.ts::joins-a-labelled-pair-on-whatever-branches-it-names
+      - packages/core/test/descriptor.coordinator.test.ts::leaves-a-pair-it-cannot-show-is-one-wallet
+      - packages/core/test/descriptor.coordinator.test.ts::joins-nunchuks-bsms-export-once-read
+      - packages/daemon/test/bsms-import.ipc.test.ts::registers-an-imported-file-whose-change-the-device-then-recognises
+      - packages/ui/test/multisig-screen.test.tsx::offers-a-joined-import-as-receive-and-change
 
   - id: INV-COORD-6
     statement: >

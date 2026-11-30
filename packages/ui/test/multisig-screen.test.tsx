@@ -268,6 +268,39 @@ describe('ui.screens.multisig coordinator files', () => {
   })
 
   /**
+   * INV-COORD-11. A file's receive and change descriptors arrive joined, and
+   * the screen names the one choice for what it covers and says why there is
+   * one. The receive branch offered on its own used to be the first choice,
+   * and registering it left change unrecognised.
+   */
+  it('offers-a-joined-import-as-receive-and-change', async () => {
+    const joined = 'wsh(sortedmulti(2,a/<0;1>/*,b/<0;1>/*))#joined00'
+    const { onReview } = mount({
+      onImportFile: vi.fn().mockResolvedValue({
+        ...IMPORTED,
+        joined: true,
+        descriptors: [{ descriptor: joined, change: null }],
+      }),
+    })
+    fireEvent.change(screen.getByTestId('multisig-input'), { target: { value: 'Name: Family' } })
+    fireEvent.click(screen.getByTestId('multisig-import'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('multisig-imported-pick-0').textContent).toContain(
+        'Receive and change'
+      )
+    })
+    expect(screen.queryByTestId('multisig-imported-pick-1')).toBeNull()
+    expect(screen.getByTestId('multisig-imported-note').textContent).toContain(
+      'registering it covers change too'
+    )
+    fireEvent.click(screen.getByTestId('multisig-imported-pick-0'))
+    await waitFor(() => {
+      expect(onReview).toHaveBeenCalledWith(joined)
+    })
+  })
+
+  /**
    * INV-COORD-7. A BSMS first address reaches this screen only after the
    * daemon derived the same one, so it is shown as this device's own and
    * never among the claims. BIP-129 has every signer show it so the signers

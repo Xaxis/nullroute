@@ -164,6 +164,25 @@ describe('daemon.multisig', () => {
     expect(review(written('/0/*')).total).toBe(3)
   })
 
+  /**
+   * INV-MULTI-16. A key on one branch registers one side of the wallet, and
+   * the review says what that costs. Measured before the warning existed:
+   * registered as /0/* alone, index 0 of /1/* was neither change nor owned.
+   */
+  it('warns-when-this-devices-key-names-one-branch', () => {
+    const xpubs = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
+    const written = (suffix: string): string =>
+      withChecksum(`wsh(sortedmulti(2,${xpubs.map((x) => `${x}${suffix}`).join(',')}))`)
+
+    const receiveOnly = review(written('/0/*')).warnings.find((w) => w.kind === 'branch')
+    expect(receiveOnly?.message).toContain('names one branch, /0/*')
+    expect(receiveOnly?.message).toContain('will not read as change')
+    expect(review(written('/1/*')).warnings.find((w) => w.kind === 'branch')?.message).toContain(
+      '/1/*'
+    )
+    expect(review(written('/<0;1>/*')).warnings.some((w) => w.kind === 'branch')).toBe(false)
+  })
+
   it('warns-about-legacy-p2sh', () => {
     const xpubs = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
     const registration = review(descriptor(xpubs, { kind: 'sh' }))

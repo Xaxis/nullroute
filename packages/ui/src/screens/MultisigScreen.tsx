@@ -105,6 +105,12 @@ export interface ImportedFileView {
    * address with the others.
    */
   readonly firstAddress?: string | null
+  /**
+   * The file gave a receive and a change descriptor, and the daemon offers
+   * them as the one multipath descriptor that expands to exactly those two
+   * (INV-COORD-11). Registered apart, change read as a payment out.
+   */
+  readonly joined?: boolean
   readonly descriptors: readonly {
     readonly descriptor: string
     readonly change: boolean | null
@@ -417,11 +423,13 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
               data-testid={`multisig-imported-pick-${String(imported.descriptors.indexOf(entry))}`}
             >
               <span className="nr-choice__title">
-                {entry.change === null
-                  ? 'Descriptor'
-                  : entry.change
-                    ? 'Change branch'
-                    : 'Receive branch'}
+                {imported.joined === true
+                  ? 'Receive and change'
+                  : entry.change === null
+                    ? 'Descriptor'
+                    : entry.change
+                      ? 'Change branch'
+                      : 'Receive branch'}
               </span>
               <span className="nr-choice__desc nr-mono nr-break">{entry.descriptor}</span>
             </button>
@@ -429,8 +437,12 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
         </div>
 
         <Info testId="multisig-imported-note">
-          Choosing one checks it the same way a descriptor typed in by hand is checked. Reading a
-          file registers nothing.
+          {imported.joined === true
+            ? 'The file gives its receive and change descriptors separately. They are offered ' +
+              'as one, which derives the same addresses on each, so registering it covers ' +
+              'change too. Choosing it runs the same check as a descriptor typed in by hand. '
+            : 'Choosing one checks it the same way a descriptor typed in by hand is checked. '}
+          Reading a file registers nothing.
         </Info>
 
         {error !== null && (
