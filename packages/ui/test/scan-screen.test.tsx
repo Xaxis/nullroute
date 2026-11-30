@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { splitBbqr, urFramesForPsbt } from '@nullroute/core'
+import { UrDecoder, keyFromUr, splitBbqr, urFramesForPsbt } from '@nullroute/core'
 import { ScanScreen, type ScanResult } from '../src/screens/ScanScreen.js'
 import { assertSameOrigin, ScannerError, wasmLocation } from '../src/lib/scanner.js'
 
@@ -273,6 +273,52 @@ describe('ScanScreen', () => {
     expect(result.type).toBe('crypto-psbt')
     expect(Buffer.from(result.data).equals(Buffer.from(binary))).toBe(true)
   }, 15_000)
+
+  /**
+   * INV-UI-114. SeedSigner's animated multisig key export, its own test's four
+   * parts, comes back as the key's text for Build a quorum's slot, not as a
+   * PSBT that fails to parse. What the key is, core's tests prove against
+   * SeedSigner's static export; this proves the screen hands it on.
+   */
+  it('reads-a-cosigner-key-sent-as-ur', async () => {
+    const vectors = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'spec/vectors/ur-keys.json'), 'utf8')
+    ) as { multipart: { name: string; parts: string[] }[] }
+    const parts = vectors.multipart.find((v) => v.name === 'seedsigner-animated-xpub')?.parts ?? []
+    expect(parts).toHaveLength(4)
+    const onResult = vi.fn()
+    mount(
+      parts.map((part) => [part]),
+      onResult
+    )
+    await waitFor(() => {
+      expect(onResult).toHaveBeenCalled()
+    })
+    const decoder = new UrDecoder()
+    for (const part of parts) decoder.receive(part)
+    const result = onResult.mock.calls[0]?.[0] as ScanResult
+    if (result.kind !== 'text') throw new Error(`expected text, got ${result.kind}`)
+    expect(result.text).toBe(keyFromUr(decoder.result()))
+    expect(result.text.startsWith("[c49122a5/48'/1'/0'/2']xpub")).toBe(true)
+  })
+
+  /**
+   * INV-UI-114. A key export that must not be read is refused on the scanner,
+   * where the person holding the other device can see it, and nothing is
+   * handed on. Here BCR-2020-007's first vector, a master private key.
+   */
+  it('refuses-a-key-export-it-must-not-read', async () => {
+    const vectors = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'spec/vectors/ur-keys.json'), 'utf8')
+    ) as { keys: { name: string; ur: string }[] }
+    const master = vectors.keys.find((v) => v.name === 'bcr-2020-007-v2-vector-1')?.ur ?? ''
+    const onResult = vi.fn()
+    mount([[master]], onResult)
+    await waitFor(() => {
+      expect(screen.getByText(/PRIVATE key/)).toBeTruthy()
+    })
+    expect(onResult).not.toHaveBeenCalled()
+  })
 
   /**
    * INV-UI-107. A single-frame UR is a PSBT too, not text. Before UR was read

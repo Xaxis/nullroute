@@ -259,7 +259,7 @@ const SCANNING: Record<
   },
   assemble: {
     title: 'Scan a cosigner key',
-    hint: 'The key another device shows under Multisig. It cannot spend anything.',
+    hint: 'The key another device shows under Multisig, as text or as the animated export SeedSigner, Jade and Keystone show. It cannot spend anything.',
   },
   backup: {
     title: 'Scan a backup',

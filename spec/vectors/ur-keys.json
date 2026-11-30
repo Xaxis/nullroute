@@ -1,0 +1,217 @@
+{
+  "description": "UR key exports read as a multisig key: crypto-account, account-descriptor, crypto-hdkey and hdkey. Every string is copied verbatim from the pinned file at the stated 1-based line; none is computed here. compare \"exact\" means the key expression must equal expect character for character; \"payload\" means its fingerprint and path (h read as ') must equal expect and its extended key must carry the same 74 bytes after the four version bytes, because the source writes a different SLIP-132 prefix for the same key.",
+  "sources": {
+    "bcr-2020-015": {
+      "repo": "BlockchainCommons/Research",
+      "commit": "e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850",
+      "path": "papers/bcr-2020-015-account.md",
+      "url": "https://raw.githubusercontent.com/BlockchainCommons/Research/e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850/papers/bcr-2020-015-account.md"
+    },
+    "bcr-2023-019": {
+      "repo": "BlockchainCommons/Research",
+      "commit": "e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850",
+      "path": "papers/bcr-2023-019-account-descriptor.md",
+      "url": "https://raw.githubusercontent.com/BlockchainCommons/Research/e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850/papers/bcr-2023-019-account-descriptor.md"
+    },
+    "bcr-2020-007-v2": {
+      "repo": "BlockchainCommons/Research",
+      "commit": "e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850",
+      "path": "papers/bcr-2020-007-hdkey.md",
+      "url": "https://raw.githubusercontent.com/BlockchainCommons/Research/e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850/papers/bcr-2020-007-hdkey.md"
+    },
+    "bcr-2020-007-v1": {
+      "repo": "BlockchainCommons/Research",
+      "commit": "3b36962000eb8a4c7afab5018a2e012dffeca1d2",
+      "path": "papers/bcr-2020-007-hdkey.md",
+      "url": "https://raw.githubusercontent.com/BlockchainCommons/Research/3b36962000eb8a4c7afab5018a2e012dffeca1d2/papers/bcr-2020-007-hdkey.md"
+    },
+    "keystone": {
+      "repo": "KeystoneHQ/keystone3-firmware",
+      "commit": "bd06fe2e461a066c9f5861f5b182ed52aafa9130",
+      "path": "rust/apps/bitcoin/src/multi_sig/mod.rs",
+      "url": "https://raw.githubusercontent.com/KeystoneHQ/keystone3-firmware/bd06fe2e461a066c9f5861f5b182ed52aafa9130/rust/apps/bitcoin/src/multi_sig/mod.rs"
+    },
+    "seedsigner": {
+      "repo": "SeedSigner/seedsigner",
+      "commit": "91b47c30ff18a60807c72dfc575cb852d9d97163",
+      "path": "tests/test_encodepsbtqr.py",
+      "url": "https://raw.githubusercontent.com/SeedSigner/seedsigner/91b47c30ff18a60807c72dfc575cb852d9d97163/tests/test_encodepsbtqr.py"
+    },
+    "hummingbird": {
+      "repo": "sparrowwallet/hummingbird",
+      "commit": "38b8acf414393733c8a9e67c76c36d2de6eb1be4",
+      "path": "src/test/java/com/sparrowwallet/hummingbird/registry/CryptoAccountTest.java",
+      "url": "https://raw.githubusercontent.com/sparrowwallet/hummingbird/38b8acf414393733c8a9e67c76c36d2de6eb1be4/src/test/java/com/sparrowwallet/hummingbird/registry/CryptoAccountTest.java"
+    }
+  },
+  "accounts": [
+    {
+      "name": "keystone-p2wsh-mainnet",
+      "source": "keystone",
+      "about": "Keystone 3's crypto-account for the abandon seed's P2WSH multisig key: one entry, 401(303(...)), no 308 or 410 tag.",
+      "cbor": "a2011a73c5da0a0281d90191d9012fa602f4035821021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f29045820bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d576305d90131a20100020006d90130a301881830f500f500f502f5021a73c5da0a0304081a1cf29716",
+      "cbor_line": 609,
+      "expect": "[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+      "expect_lines": [
+        554,
+        567,
+        568
+      ],
+      "compare": "exact"
+    },
+    {
+      "name": "keystone-p2wsh-testnet",
+      "source": "keystone",
+      "about": "The same on testnet, with coin info 305{1: 0, 2: 1}. Keystone's test writes the input key with an xpub prefix; the account carries a testnet key, so the key material is compared and the prefix is tpub.",
+      "cbor": "a2011a73c5da0a0281d90191d9012fa602f403582103568ea1f36051916ed1b690c39e12a8e70603b280bd30ce5f281f2918a55363aa0458201d4fbebdd967e1af714c0997d38fcf670b5ce9d301c0440bbcc3b6a20eb7721c05d90131a20100020106d90130a301881830f501f500f502f5021a73c5da0a0304081abac14839",
+      "cbor_line": 654,
+      "expect": "[73c5da0a/48'/1'/0'/2']xpub6EuX7TBEwhFgifQY24vFeMRqeWHGyGCupztDxk7G2ECAqGQ22Fik8E811p8GrM2LfajQzLidXy4qECxhdcxChkjiKhnq2fiVMVjdfSoZQwg",
+      "expect_lines": [
+        554,
+        570,
+        571
+      ],
+      "compare": "payload",
+      "prefix": "tpub"
+    },
+    {
+      "name": "keystone-p2sh-mainnet",
+      "source": "keystone",
+      "about": "Keystone's P2SH multisig account, m/45'. Not a P2WSH multisig key, so refused by name.",
+      "cbor": "a2011a73c5da0a0281d90190d9012fa602f403582103c8f3bcfbaf73b709e89807afacf25519ba04314b1c9ce3651d5e11af6b40d2710458207b6f617e57a7d09a7080b35e15c9866fb711d375402cacbb96f131d1f71a77c705d90131a20100020006d90130a30182182df5021a73c5da0a0301081a73c5da0a",
+      "cbor_line": 583,
+      "refuse": "no P2WSH multisig key"
+    },
+    {
+      "name": "keystone-p2sh-p2wsh-mainnet",
+      "source": "keystone",
+      "about": "Keystone's nested P2SH-P2WSH multisig account, m/48'/0'/0'/1'. Refused by name: Build a quorum builds wsh().",
+      "cbor": "a2011a73c5da0a0281d90190d90191d9012fa602f4035821036da4c96b78e8ad5cc3556bb464e1ad05132cccb0098eda9337d3f882241796aa045820ae2afa5bbcc9c85c2c9aefb0a89f27614878b1dfc7ac7c38d8614c64ffbfce7005d90131a20100020006d90130a301881830f500f500f501f5021a73c5da0a0304081a1cf29716",
+      "cbor_line": 598,
+      "refuse": "no P2WSH multisig key"
+    },
+    {
+      "name": "bcr-2020-015-account",
+      "source": "bcr-2020-015",
+      "about": "The paper's account, every entry in 308 and the multisig ones in cosigner (410), as single-part UR and as hex.",
+      "cbor": "a2011a37b5eed40287d90134d90193d9012fa403582103eb3e2863911826374de86c231a4b76f0b89dfa174afb78d7f478199884d9dd320458206456a5df2db0f6d9af72b2a1af4b25f45200ed6fcc29c3440b311d4796b70b5b06d90130a20186182cf500f500f5021a37b5eed4081a99f9cdf7d90134d90190d90194d9012fa403582102c7e4823730f6ee2cf864e2c352060a88e60b51a84e89e4c8c75ec22590ad6b690458209d2f86043276f9251a4a4f577166a5abeb16b6ec61e226b5b8fa11038bfda42d06d90130a201861831f500f500f5021a37b5eed4081aa80f7cdbd90134d90194d9012fa403582103fd433450b6924b4f7efdd5d1ed017d364be95ab2b592dc8bddb3b00c1c24f63f04582072ede7334d5acf91c6fda622c205199c595a31f9218ed30792d301d5ee9e3a8806d90130a201861854f500f500f5021a37b5eed4081a0d5de1d7d90134d90190d9019ad9012fa4035821035ccd58b63a2cdc23d0812710603592e7457573211880cb59b1ef012e168e059a04582088d3299b448f87215d96b0c226235afc027f9e7dc700284f3e912a34daeb1a2306d90130a20182182df5021a37b5eed4081a37b5eed4d90134d90190d90191d9019ad9012fa4035821032c78ebfcabdac6d735a0820ef8732f2821b4fb84cd5d6b26526938f90c0507110458207953efe16a73e5d3f9f2d4c6e49bd88e22093bbd85be5a7e862a4b98a16e0ab606d90130a201881830f500f500f501f5021a37b5eed4081a59b69b2ad90134d90191d9019ad9012fa40358210260563ee80c26844621b06b74070baf0e23fb76ce439d0237e87502ebbd3ca3460458202fa0e41c9dc43dc4518659bfcef935ba8101b57dbc0812805dd983bc1d34b81306d90130a201881830f500f500f502f5021a37b5eed4081a59b69b2ad90134d90199d9012fa403582102bbb97cf9efa176b738efd6ee1d4d0fa391a973394fbc16e4c5e78e536cd14d2d0458204b4693e1f794206ed1355b838da24949a92b63d02e58910bf3bd3d9c242281e606d90130a201861856f500f500f5021a37b5eed4081acec7070c",
+      "cbor_line": 436,
+      "ur": "ur:crypto-account/oeadcyemrewytyaolttaadeetaadmutaaddloxaxhdclaxwmfmdeiamecsdsemgtvsjzcncygrkowtrontzschgezokstswkkscfmklrtauteyaahdcxiehfonurdppfyntapejpproypegrdawkgmaewejlsfdtsrfybdehcaflmtrlbdhpamtaaddyoeadlncsdwykaeykaeykaocyemrewytyaycynlytsnyltaadeetaadmhtaadmwtaaddloxaxhdclaostvelfemdyynwydwyaievosrgmambklovabdgypdglldvespsthysadamhpmjeinaahdcxntdllnaaeykoytdacygegwhgjsiyonpywmcmrpwphsvodsrerozsbyaxluzcoxdpamtaaddyoeadlncsehykaeykaeykaocyemrewytyaycypdbskeuytaadeetaadmwtaaddloxaxhdclaxzcfxeegdrpmogrgwkbzctlttweadkiengrwlhtprremouoluutqdpfbncedkynfhaahdcxjpwevdeogthttkmeswzcolcpsaahcfnshkhtehytclmnteatmoteadtlwynnftloamtaaddyoeadlncsghykaeykaeykaocyemrewytyaycybthlvytstaadeetaadmhtaadnytaaddloxaxhdclaxhhsnhdrpftdwuocntilydibehnecmovdfekpjkclcslasbhkpawsaddmcmmnahnyaahdcxlotedtndfymyltclhlmtpfsadscnhtztaolbnnkistaedegwfmmedreetnwmcycnamtaaddyoeadlfcsdpykaocyemrewytyaycyemrewytytaadeetaadmhtaadmetaadnytaaddloxaxhdclaxdwkswmztpytnswtsecnblfbayajkdldeclqzzolrsnhljedsgminetytbnahatbyaahdcxkkguwsvyimjkvwteytwztyswvendtpmncpasfrrylprnhtkblndrgrmkoyjtbkrpamtaaddyoeadlocsdyykaeykaeykadykaocyemrewytyaycyhkrpnddrtaadeetaadmetaadnytaaddloxaxhdclaohnhffmvsbndslrfgclpfjejyatbdpebacnzokotofxntaoemvskpaowmryfnotfgaahdcxdlnbvecentssfsssgylnhkrstoytecrdlyadrekirfaybglahltalsrfcaeerobwamtaaddyoeadlocsdyykaeykaeykaoykaocyemrewytyaycyhkrpnddrtaadeetaadnltaaddloxaxhdclaorkrhkeytwsoykorletwstbwycagtbsotmeptjkesgwrfcmveskvdmngujzttgtdpaahdcxgrfgmuvyylmwcxjtttechplslgoegagaptdniatidmhdmebdwfryfsnsdkcplyvaamtaaddyoeadlncshfykaeykaeykaocyemrewytyaycytostatbngmdavolk",
+      "ur_line": 442,
+      "expect": "[37b5eed4/48'/0'/0'/2']xpub6EC9f7mLFJQoRQ6qiTvWQeeYsgtki6fBzSUgWgUtAujEMtAfJSAn3AVS4KrLHRV2hNX77YwNkg4azUzuSwhNGtcq4r2J8bLGMDkrQYHvoed",
+      "expect_lines": [
+        124
+      ],
+      "compare": "exact"
+    },
+    {
+      "name": "bcr-2023-019-account-descriptor",
+      "source": "bcr-2023-019",
+      "about": "The same account as version 2: 40308 entries holding descriptor text and 40303 keys.",
+      "cbor": "a2011a37b5eed40287d99d74a20167706b68284030290281d99d6fa403582103eb3e2863911826374de86c231a4b76f0b89dfa174afb78d7f478199884d9dd320458206456a5df2db0f6d9af72b2a1af4b25f45200ed6fcc29c3440b311d4796b70b5b06d99d70a20186182cf500f500f5021a37b5eed4081a99f9cdf7d99d74a2016c73682877706b6828403029290281d99d6fa403582102c7e4823730f6ee2cf864e2c352060a88e60b51a84e89e4c8c75ec22590ad6b690458209d2f86043276f9251a4a4f577166a5abeb16b6ec61e226b5b8fa11038bfda42d06d99d70a201861831f500f500f5021a37b5eed4081aa80f7cdbd99d74a2016877706b68284030290281d99d6fa403582103fd433450b6924b4f7efdd5d1ed017d364be95ab2b592dc8bddb3b00c1c24f63f04582072ede7334d5acf91c6fda622c205199c595a31f9218ed30792d301d5ee9e3a8806d99d70a201861854f500f500f5021a37b5eed4081a0d5de1d7d99d74a20170736828636f7369676e657228403029290281d99d6fa4035821035ccd58b63a2cdc23d0812710603592e7457573211880cb59b1ef012e168e059a04582088d3299b448f87215d96b0c226235afc027f9e7dc700284f3e912a34daeb1a2306d99d70a20182182df5021a37b5eed4081a37b5eed4d99d74a2017573682877736828636f7369676e65722840302929290281d99d6fa4035821032c78ebfcabdac6d735a0820ef8732f2821b4fb84cd5d6b26526938f90c0507110458207953efe16a73e5d3f9f2d4c6e49bd88e22093bbd85be5a7e862a4b98a16e0ab606d99d70a201881830f500f500f501f5021a37b5eed4081a59b69b2ad99d74a2017177736828636f7369676e657228403029290281d99d6fa40358210260563ee80c26844621b06b74070baf0e23fb76ce439d0237e87502ebbd3ca3460458202fa0e41c9dc43dc4518659bfcef935ba8101b57dbc0812805dd983bc1d34b81306d99d70a201881830f500f500f502f5021a37b5eed4081a59b69b2ad99d74a201667472284030290281d99d6fa403582102bbb97cf9efa176b738efd6ee1d4d0fa391a973394fbc16e4c5e78e536cd14d2d0458204b4693e1f794206ed1355b838da24949a92b63d02e58910bf3bd3d9c242281e606d99d70a201861856f500f500f5021a37b5eed4081acec7070c",
+      "cbor_line": 464,
+      "ur": "ur:account-descriptor/oeadcyemrewytyaolttantjyoeadiojojeisdefzdydtaolytantjloxaxhdclaxwmfmdeiamecsdsemgtvsjzcncygrkowtrontzschgezokstswkkscfmklrtauteyaahdcxiehfonurdppfyntapejpproypegrdawkgmaewejlsfdtsrfybdehcaflmtrlbdhpamtantjooeadlncsdwykaeykaeykaocyemrewytyaycynlytsnyltantjyoeadjzjkisdektjojeisdefzdydtdtaolytantjloxaxhdclaostvelfemdyynwydwyaievosrgmambklovabdgypdglldvespsthysadamhpmjeinaahdcxntdllnaaeykoytdacygegwhgjsiyonpywmcmrpwphsvodsrerozsbyaxluzcoxdpamtantjooeadlncsehykaeykaeykaocyemrewytyaycypdbskeuytantjyoeadisktjojeisdefzdydtaolytantjloxaxhdclaxzcfxeegdrpmogrgwkbzctlttweadkiengrwlhtprremouoluutqdpfbncedkynfhaahdcxjpwevdeogthttkmeswzcolcpsaahcfnshkhtehytclmnteatmoteadtlwynnftloamtantjooeadlncsghykaeykaeykaocyemrewytyaycybthlvytstantjyoeadjojkisdeiajljkiniojtihjpdefzdydtdtaolytantjloxaxhdclaxhhsnhdrpftdwuocntilydibehnecmovdfekpjkclcslasbhkpawsaddmcmmnahnyaahdcxlotedtndfymyltclhlmtpfsadscnhtztaolbnnkistaedegwfmmedreetnwmcycnamtantjooeadlfcsdpykaocyemrewytyaycyemrewytytantjyoeadkpjkisdektjkisdeiajljkiniojtihjpdefzdydtdtdtaolytantjloxaxhdclaxdwkswmztpytnswtsecnblfbayajkdldeclqzzolrsnhljedsgminetytbnahatbyaahdcxkkguwsvyimjkvwteytwztyswvendtpmncpasfrrylprnhtkblndrgrmkoyjtbkrpamtantjooeadlocsdyykaeykaeykadykaocyemrewytyaycyhkrpnddrtantjyoeadjsktjkisdeiajljkiniojtihjpdefzdydtdtaolytantjloxaxhdclaohnhffmvsbndslrfgclpfjejyatbdpebacnzokotofxntaoemvskpaowmryfnotfgaahdcxdlnbvecentssfsssgylnhkrstoytecrdlyadrekirfaybglahltalsrfcaeerobwamtantjooeadlocsdyykaeykaeykaoykaocyemrewytyaycyhkrpnddrtantjyoeadiyjyjpdefzdydtaolytantjloxaxhdclaorkrhkeytwsoykorletwstbwycagtbsotmeptjkesgwrfcmveskvdmngujzttgtdpaahdcxgrfgmuvyylmwcxjtttechplslgoegagaptdniatidmhdmebdwfryfsnsdkcplyvaamtantjooeadlncshfykaeykaeykaocyemrewytyaycytostatbnyadleoeh",
+      "ur_line": 470,
+      "expect": "[37b5eed4/48'/0'/0'/2']xpub6EC9f7mLFJQoRQ6qiTvWQeeYsgtki6fBzSUgWgUtAujEMtAfJSAn3AVS4KrLHRV2hNX77YwNkg4azUzuSwhNGtcq4r2J8bLGMDkrQYHvoed",
+      "expect_lines": [
+        125
+      ],
+      "compare": "exact"
+    }
+  ],
+  "multipart": [
+    {
+      "name": "seedsigner-animated-xpub",
+      "source": "seedsigner",
+      "about": "SeedSigner's animated multisig key export, four fountain parts, for m/48h/1h/0h/2h with network set to mainnet (so no coin info). Its static export of the same key, line 50, is the expectation; the prefix differs (Vpub there, xpub here), so the key material is compared.",
+      "parts": [
+        "UR:CRYPTO-ACCOUNT/1-4/LPADAACSKPCYMOMNLGRYHDCKOEADCYSSMECPONAOLYTAADMETAADDLOXAXHDCLAOKSRLNLKPUEGYATHPMNSNIYMUECBY",
+        "UR:CRYPTO-ACCOUNT/2-4/LPAOAACSKPCYMOMNLGRYHDCKKKGHZMLUZORPVDGUOTECSTTKTOLPCWPTNTLKZTTIZTBEAAHDCXVDTPMYRSTDMOPSCXFZ",
+        "UR:CRYPTO-ACCOUNT/3-4/LPAXAACSKPCYMOMNLGRYHDCKSPZSBZSPGERLGDATUYNLPYBTGYIYYKBTWTAOSWKSVTSGCHBYDKYAVDAMTAADMONDGDFD",
+        "UR:CRYPTO-ACCOUNT/4-4/LPAAAACSKPCYMOMNLGRYHDCKDYOTADLOCSDYYKADYKAEYKAOYKAOCYSSMECPONAXAAAYCYIOREKKJKAEAEAEWZWDMYON"
+      ],
+      "parts_lines": [
+        76,
+        77,
+        78,
+        79
+      ],
+      "expect": "[c49122a5/48h/1h/0h/2h]Vpub5mXgECaX5yYDNc5VnUG4jVNptyEg65qUjuofWchQeuMWWiq8rcPBoMxfrVggXj5NJmaNEToWpax8GMMucozvAdqf1bW1JsZsfdBzsK3VUC5",
+      "expect_lines": [
+        50
+      ],
+      "compare": "payload",
+      "prefix": "xpub"
+    },
+    {
+      "name": "seedsigner-animated-xpub-testnet",
+      "source": "seedsigner",
+      "about": "The same export with network set to testnet, which adds coin info: five parts, and a tpub.",
+      "parts": [
+        "UR:CRYPTO-ACCOUNT/1-5/LPADAHCSKECYRTPEDKMOHDCFOEADCYSSMECPONAOLYTAADMETAADDLONAXHDCLAOKSRLNLKPUENSAHBTHS",
+        "UR:CRYPTO-ACCOUNT/2-5/LPAOAHCSKECYRTPEDKMOHDCFGYATHPMNSNKKGHZMLUZORPVDGUOTECSTTKTOLPCWPTNTLKZTTIZTNDJSCF",
+        "UR:CRYPTO-ACCOUNT/3-5/LPAXAHCSKECYRTPEDKMOHDCFZTBEAAHDCXVDTPMYRSTDSPZSBZSPGERLGDATUYNLPYBTGYIYYKBDFGWPKE",
+        "UR:CRYPTO-ACCOUNT/4-5/LPAAAHCSKECYRTPEDKMOHDCFBTWTAOSWKSVTSGCHBYDKYAVDAHTAADEHOYAOADAMTAADDYOTADGYBKBWFE",
+        "UR:CRYPTO-ACCOUNT/5-5/LPAHAHCSKECYRTPEDKMOHDCFLOCSDYYKADYKAEYKAOYKAOCYSSMECPONAXAAAYCYIOREKKJKAETODLFYWP"
+      ],
+      "parts_lines": [
+        89,
+        90,
+        91,
+        92,
+        93
+      ],
+      "expect": "[c49122a5/48h/1h/0h/2h]Vpub5mXgECaX5yYDNc5VnUG4jVNptyEg65qUjuofWchQeuMWWiq8rcPBoMxfrVggXj5NJmaNEToWpax8GMMucozvAdqf1bW1JsZsfdBzsK3VUC5",
+      "expect_lines": [
+        50
+      ],
+      "compare": "payload",
+      "prefix": "tpub"
+    }
+  ],
+  "children": [
+    {
+      "name": "hummingbird-pair-path-component",
+      "source": "hummingbird",
+      "about": "Sparrow's UR library decodes this account's first key with children <0;1>/* (testPairPathComponent).",
+      "ur": "ur:crypto-account/oeadcylpvefyjeaolttaadeetaadmutaaddlonaxhdclaxhkfzdphtkplevtqzprkgnnsacagesgctzmspytctdstocsbgmkamurrdpffmtsseaahdcxpdnbdysgfeaycfsegwmhwfjewzfwdmesrlqdhglagahkytcflbrtsedraefwbweyamtaaddyoeadlncsdwykaeykaeykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycypsjpsbfntaadeetaadmhtaadmwtaaddlonaxhdclaouypakomsrlhlqzvwlymesadevybkueqdoxhdcximrdhgfhtybwvyhdkeyklddpmwaahdcxwnvsaxgsdldtmurknyfpcedyiaiopautyafrpejoaxjncfhhhtpfdetteotnknsramtaaddyoeadlncsehykaeykaeykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycyoeyagmmstaadeetaadmwtaaddlonaxhdclaorernoyonguhlfsdecnmohnuydwnnchjpuyroftdnaadkatcfkirdtkispsiajycxaahdcxlyutkbnymklbdskesbihbelysedwlupklfmhnntlfwsegsvwwspkghkgvwheiejoamtaaddyoeadlncsghykaeykaeykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycywyqzwzkptaadeetaadmhtaadnytaaddlonaxhdclaoiorpcxecynfloxtamhlsaarkkotpclcydahtamluhnimkertlgftknoerymobaneaahdcxrsatfdqdenvtspvdieindaztrpcazsknzsoywkghfhtyswdkkpjstbneayfncxoxamtaaddyoeadlfcsdpykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycylpvefyjetaadeetaadmhtaadmetaadnytaaddlonaxhdclaoldpfglrkwntlvwlarsdmnbzefmghkeeeoteerdpfframuoidstpacswmnnutcwkkaahdcxhkrozmjneceoldplnluetscyjnbdhsldenontncafgdkmdvlsnidamlnvwfzsstaamtaaddyoeadlocsdyykaeykaeykadykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycyrhimryuotaadeetaadmetaadnytaaddlonaxhdclaowysfahwsqdclsnfmwmjlgoeerhzoteherosnmyhkinolrlspdadsasswlarpvtpfaahdcxwybnryoewshycwghlfhhwtbscxpyylenpkolmoftgymksbdpvsgtlbdefhrswnyaamtaaddyoeadlocsdyykaeykaeykaoykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycyrhimryuotaadeetaadnltaaddlonaxhdclaxpmctzmjzemjspsplgrlgtyvssffrzcrlgogojnmncwbdtytelblyhlflmtdnkifdaahdcxgytkgujnjtaszejprdpmoskseehkamvlcersoxdlghsglagmjkjewmrlpfonwldwamtaaddyoeadlncshfykaeykaeykaocylpvefyjeattaaddyoyadlslraewkadwklawkaycynsmwdtfzryrorncp",
+      "ur_line": 163,
+      "children": "<0;1>/*",
+      "children_line": 170
+    }
+  ],
+  "keys": [
+    {
+      "name": "bcr-2020-007-v2-vector-2",
+      "source": "bcr-2020-007-v2",
+      "about": "ur:hdkey for a key at m/44h/1h/1h/0/1 with no source fingerprint, so no origin can be written: the bare tpub.",
+      "ur": "ur:hdkey/onaxhdclaojlvoechgferkdpqdiabdrflawshlhdmdcemtfnlrctghchbdolvwsednvdztbgolaahdcxtottgostdkhfdahdlykkecbbweskrymwflvdylgerkloswtbrpfdbsticmwylklpahtantjsoyaoadamtantjooyadlecsdwykadykadykaewkadwkaycywlcscewfjnkpvllt",
+      "ur_line": 420,
+      "expect": "tpubDHW3GtnVrTatx38EcygoSf9UhUd9Dx1rht7FAL8unrMo8r2NWhJuYNqDFS7cZFVbDaxJkV94MLZAr86XFPsAPYcoHWJ7sWYsrmHDw5sKQ2K",
+      "expect_lines": [
+        338
+      ],
+      "compare": "exact"
+    },
+    {
+      "name": "bcr-2020-007-v1-vector-2",
+      "source": "bcr-2020-007-v1",
+      "about": "The same key as ur:crypto-hdkey, version 1 tags.",
+      "ur": "ur:crypto-hdkey/onaxhdclaojlvoechgferkdpqdiabdrflawshlhdmdcemtfnlrctghchbdolvwsednvdztbgolaahdcxtottgostdkhfdahdlykkecbbweskrymwflvdylgerkloswtbrpfdbsticmwylklpahtaadehoyaoadamtaaddyoyadlecsdwykadykadykaewkadwkaycywlcscewfihbdaehn",
+      "ur_line": 398,
+      "expect": "tpubDHW3GtnVrTatx38EcygoSf9UhUd9Dx1rht7FAL8unrMo8r2NWhJuYNqDFS7cZFVbDaxJkV94MLZAr86XFPsAPYcoHWJ7sWYsrmHDw5sKQ2K",
+      "expect_lines": [
+        316
+      ],
+      "compare": "exact"
+    },
+    {
+      "name": "bcr-2020-007-v2-vector-1",
+      "source": "bcr-2020-007-v2",
+      "about": "ur:hdkey holding the BIP-32 test vector 1 master PRIVATE key: is-master, and key data with the 0x00 prefix a private key is written with. Refused as a private key.",
+      "ur": "ur:hdkey/otadykaxhdclaevswfdmjpfswpwkahcywspsmndwmusoskprbbehetchsnpfcybbmwrhchspfxjeecaahdcxltfszmlyrtdlgmhfcnzcctvwcmkbpsftgonbgauefsehgrqzdmvodizmweemtlaybakiylat",
+      "ur_line": 314,
+      "refuse": "PRIVATE key"
+    }
+  ]
+}

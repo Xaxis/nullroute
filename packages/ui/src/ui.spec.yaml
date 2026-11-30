@@ -322,6 +322,18 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-to-hand-over
       - packages/ui/test/multisig-screen.test.tsx::will-not-check-an-empty-descriptor
 
+  - id: INV-UI-114
+    statement: >
+      A cosigner key sent as a UR (`crypto-account`, `account-descriptor`,
+      `crypto-hdkey`, `hdkey`) is handed back as its key expression text, the
+      form Build a quorum reads into a slot, and a `bytes` UR as its text. A
+      key export core refuses is said on the scanner and nothing is handed
+      back. Every UR used to be read as a PSBT, so SeedSigner's, Jade's and
+      Keystone's key exports were refused as not being one.
+    tests:
+      - packages/ui/test/scan-screen.test.tsx::reads-a-cosigner-key-sent-as-ur
+      - packages/ui/test/scan-screen.test.tsx::refuses-a-key-export-it-must-not-read
+
   - id: INV-UI-113
     statement: >
       This device's multisig key can be shown on its own panel as one bare QR

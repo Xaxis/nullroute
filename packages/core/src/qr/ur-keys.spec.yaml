@@ -1,0 +1,138 @@
+id: core.qr.ur-keys
+version: 1
+title: Cosigner keys read from another signer's UR export
+assurance_tier: critical
+status: implemented
+
+purpose: >
+  Let Build a quorum collect a SeedSigner, Jade or Keystone cosigner by
+  camera. Those signers show their multisig key as a UR `crypto-account`,
+  and the scanner read every UR as a PSBT, so their keys could only be typed
+  in. This turns such a UR into the `[fingerprint/path]xpub` text Krux and
+  this device show, which Build a quorum then parses, checks and hands to
+  review exactly as it does a key typed by hand.
+
+covers:
+  - packages/core/src/qr/ur-keys.ts::keyFromUr
+  - packages/core/src/qr/ur-keys.ts::textFromUr
+  - packages/core/src/qr/ur-keys.ts::KEY_UR_TYPES
+
+algorithm: >
+  The UR body is read as CBOR limited to what these types use: unsigned
+  integers, byte and text strings, arrays, maps keyed by unsigned integers,
+  tags and booleans, minimally encoded, with no repeated or undefined map
+  key, nested at most 16 deep, and nothing after the body.
+
+  `crypto-account` and `account-descriptor` are {1: master fingerprint, 2:
+  [entries]}. An entry is a key inside script tags (sh 400, wsh 401, pkh 403,
+  wpkh 404, tr 409, cosigner 410), optionally inside output tag 308; or, in
+  version 2, 40308 around {1: descriptor text such as "wsh(cosigner(@0))",
+  2: [key]}. The tags of version 1 (303 to 311) and version 2 (40303 to
+  40311) are both read at every level. The one entry whose scripts, cosigner
+  aside, are exactly wsh and whose origin is four hardened steps 48/coin/
+  account/2 is taken.
+
+  A key is {3: 33-byte public key, 4: chain code, 5: coin info, 6: origin, 7:
+  children, 8: parent fingerprint}. An origin with no depth is read as
+  starting at the master, as the papers' own vectors write it; the
+  bracketed origin means the same either way, since BIP-380 makes its
+  fingerprint that of the key the path starts from. Its extended key is rebuilt by
+  @scure/bip32 from the depth (the origin's steps), the parent fingerprint,
+  the child number (the last step) and the chain code, under xpub's version
+  bytes, or tpub's when the coin info says testnet. It is written
+  `[fingerprint/path]xpub`, with the key's source fingerprint, else the
+  account's, then any children as a suffix (`/<0;1>/*`).
+
+security_notes: >
+  Critical, because the text this produces goes into a quorum. A key read
+  wrongly is a wallet with a stranger's key in it, so nothing here guesses:
+  every rule in BCR-2020-007 that a key needs to be written down is
+  enforced, and the result is compared with what each device's own test says
+  it exported. What this cannot catch, nothing on this device can: a
+  correct reading of the wrong device's key. The fingerprint is on screen
+  beside each slot, and the descriptor still goes through review, where a
+  quorum this device holds no key in is refused (INV-MULTI-6); every other
+  cosigner's device refuses one missing its own key in the same way. A UR
+  that respells a key already in the quorum, with another parent
+  fingerprint or chain code, is still that key, and Build a quorum refuses
+  it as a repeat (INV-MULTI-17).
+
+  A private key is refused with words saying to treat it as exposed, and a
+  master key is refused, because neither is what a cosigner hands over.
+
+  The device sources the papers disagree with are followed: Jade, Keystone
+  and SeedSigner write no 308 or 410 tag, Passport's beta mixes version 1
+  and version 2 tags, and a UR body carries no top-level tag (the paper's own
+  vector once did, and was corrected in Research e761a3710a67eea5171e2250fa1adc5496820c2a).
+
+references:
+  - BCR-2020-007 hdkey, BlockchainCommons/Research at e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850 (version 1 at 3b36962000eb8a4c7afab5018a2e012dffeca1d2)
+  - BCR-2020-015 account and BCR-2023-019 account-descriptor, same commit
+  - BCR-2020-010 output descriptor script tags, and BCR-2023-010 for children pairs
+  - BCR-2020-006 UR type registry, version 1 and version 2 tags
+  - Keystone 3 firmware bd06fe2e461a066c9f5861f5b182ed52aafa9130, rust/apps/bitcoin/src/multi_sig/mod.rs
+  - SeedSigner 91b47c30ff18a60807c72dfc575cb852d9d97163, src/seedsigner/models/encode_qr.py and tests/test_encodepsbtqr.py
+  - Jade 1.0.42, main/bcur.c lines 375-378 and 584-589 (MULTI_P2WSH writes 401 then 303, the structure of Keystone's vector; no Jade sample was available)
+  - Sparrow's hummingbird 38b8acf414393733c8a9e67c76c36d2de6eb1be4, CryptoAccountTest.java
+
+invariants:
+  - id: INV-URKEY-1
+    statement: >
+      From a `crypto-account` or `account-descriptor`, the P2WSH multisig
+      key (m/48'/coin'/account'/2') is returned as `[fingerprint/path]xpub`,
+      matching what Keystone's and SeedSigner's own tests say they exported
+      and what both versions of the paper's account give, from CBOR, from a
+      single-part UR and from SeedSigner's fountain parts, and Build a quorum
+      builds a quorum from what it returns. An account with no such key is
+      refused by name.
+    tests:
+      - packages/core/test/qr.ur-keys.test.ts::reads-every-real-p2wsh-multisig-account-export
+      - packages/core/test/qr.ur-keys.test.ts::builds-a-quorum-from-keys-read-off-other-signers
+      - packages/core/test/qr.ur-keys.test.ts::reads-seedsigners-animated-export-from-its-fountain-parts
+      - packages/core/test/qr.ur-keys.test.ts::refuses-an-account-with-no-p2wsh-multisig-key
+
+  - id: INV-URKEY-2
+    statement: >
+      A `crypto-hdkey` or `hdkey` gives its key, with its origin when it has
+      a source fingerprint and bare otherwise, and its children as a suffix,
+      as Sparrow's UR library reads them.
+    tests:
+      - packages/core/test/qr.ur-keys.test.ts::reads-a-single-key-in-either-version
+      - packages/core/test/qr.ur-keys.test.ts::writes-a-keys-children-as-its-suffix
+
+  - id: INV-URKEY-3
+    statement: >
+      Each of these is refused with a UrError naming it, never read as
+      something else: a private key, flagged as one or written with the 0x00
+      prefix (the paper's own first vector); a master key, flagged or at
+      depth zero; a flag that is not a boolean; a fingerprint of zero
+      (account, source or parent); a key one step from its source whose
+      parent is not that source; a depth that disagrees with the path; a key
+      with no parent fingerprint or no chain code, or not a point; coin info
+      naming another coin or a network past testnet; an account whose
+      multisig entry is not at 48'/0' or 48'/1', or with two; origin steps
+      that are not an index below 2^31 and a flag; children that are
+      hardened, past 2^31 or after a wildcard; a name or note that is not
+      text; a repeated or undefined map key, a negative number, an indefinite
+      length, a number not minimally encoded, nesting past 16 and trailing
+      bytes; and a UR of another type.
+    tests:
+      - packages/core/test/qr.ur-keys.test.ts::refuses-each-thing-a-key-export-must-not-be
+
+  - id: INV-URKEY-4
+    statement: >
+      A `bytes` UR is passed on as its UTF-8 text, a leading byte order mark
+      kept, and refused if it is not text, so a Coldcard setup file or key export Sparrow or Passport sends
+      that way reaches the screen as a paste would.
+    tests:
+      - packages/core/test/qr.ur-keys.test.ts::passes-a-bytes-ur-on-as-text-and-only-text
+
+vectors:
+  - name: UR key exports from Keystone, SeedSigner, Sparrow's hummingbird and the BCR papers
+    file: spec/vectors/ur-keys.json
+    sha256: 4c35057d444fcad5f4f91511948b0370a9800760a9ca279304f158fe92e73155
+    source: https://github.com/BlockchainCommons/Research/blob/e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850/papers/bcr-2020-015-account.md
+
+threats:
+  - INV-MULTI-6
+  - INV-MULTI-17

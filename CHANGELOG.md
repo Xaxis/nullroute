@@ -15,6 +15,14 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** Build a quorum reads SeedSigner, Jade and Keystone cosigners by
+  camera: their animated multisig key export, a UR `crypto-account`, is read as
+  the key's `[fingerprint/path]xpub` text (INV-URKEY-1 to 4, INV-UI-114). Every
+  UR used to be read as a PSBT, so those keys were refused as not being one and
+  could only be typed in. The positive cases are SeedSigner's and Keystone's
+  own test exports and both versions of the Blockchain Commons account vector,
+  copied by line into `spec/vectors/ur-keys.json`; a private or master key is
+  refused.
 - **2026-11-30** A multisig quorum that lists one key twice is refused at
   registration and in Build a quorum, however the two are written: the same
   public key under another parent fingerprint, chain code or parity is the same

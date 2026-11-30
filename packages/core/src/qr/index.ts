@@ -35,3 +35,5 @@ export {
   PSBT_UR_TYPE,
   PSBT_UR_TYPES_READ,
 } from './ur.js'
+
+export { KEY_UR_TYPES, keyFromUr, textFromUr } from './ur-keys.js'

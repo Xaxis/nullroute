@@ -130,14 +130,15 @@ export function cborBytes(data: Uint8Array): Uint8Array {
   return out
 }
 
-interface Head {
+/** One CBOR head. Exported for ur-keys.ts, so the two readers share one set of rules. */
+export interface Head {
   readonly major: number
   readonly value: number
   readonly next: number
 }
 
 /** One head, minimal encoding only, no indefinite lengths. */
-function readHead(bytes: Uint8Array, at: number): Head {
+export function readHead(bytes: Uint8Array, at: number): Head {
   const first = bytes[at]
   if (first === undefined) throw new UrError('CBOR ends early.')
   const major = first >> 5

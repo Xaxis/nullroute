@@ -218,7 +218,9 @@ by listing what it has not finished. The procedure:
    goes through the review in step 4.
    - **On a device**, with no other computer: Multisig, then **I have the other
      keys, build it here**. Collect the other keys by camera or paste and choose
-     the threshold; the device adds its own. Order does not matter: the same
+     the threshold; the device adds its own. Another nullroute's or a Krux's key
+     is a text code; SeedSigner, Jade and Keystone show an animated one, which is
+     read too. Order does not matter: the same
      keys give a byte-identical descriptor, so the checksum in step 5 differs
      only when the KEYS differ. A key given as its account key alone, which
      is how each device shows it, is written with `/<0;1>/*`, receive and
@@ -603,7 +605,15 @@ The scanner reads either without being told which. Both use QR alphanumeric
 mode under the same density cap.
 
 **UR is written as `crypto-psbt`, not `psbt`**, because SeedSigner and Jade read
-only `crypto-psbt`. The scanner accepts both. Later UR frames mix several pieces,
+only `crypto-psbt`. The scanner accepts both. It also reads the multisig key
+export SeedSigner, Jade and Keystone show, a UR `crypto-account` (or
+`account-descriptor`, `crypto-hdkey`, `hdkey`), as the key's
+`[fingerprint/path]xpub` text, which **build it here** puts in a slot and
+checks as it checks a key typed in. It is tested against SeedSigner's and
+Keystone's own test vectors and the Blockchain Commons papers; Jade's is read
+from its source, which writes the same structure as Keystone's. A UR holding a
+private key or a master key is refused. A `bytes` UR is read as the text file
+it carries. Later UR frames mix several pieces,
 so a missed frame can be recovered from the ones after it; progress counts
 pieces known, not frames seen. UR carries a checksum of the whole transaction,
 so two UR transfers are always told apart.

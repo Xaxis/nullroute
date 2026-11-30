@@ -1,5 +1,14 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { BbqrCollector, UrDecoder, isUr, parseBbqrPart, psbtFromUr } from '@nullroute/core'
+import {
+  BbqrCollector,
+  KEY_UR_TYPES,
+  UrDecoder,
+  isUr,
+  keyFromUr,
+  parseBbqrPart,
+  psbtFromUr,
+  textFromUr,
+} from '@nullroute/core'
 import { Screen } from '../components/Screen.js'
 import { Refusal } from '../components/Refusal.js'
 import { Button } from '../components/Button.js'
@@ -18,7 +27,10 @@ import { decodeFrame } from '../lib/scanner.js'
  *
  * WHAT THIS SCREEN DOES NOT DO. It does not decide anything. A completed
  * payload goes back to the caller as bytes and is parsed and reviewed by the
- * ordinary code, on the ordinary screens. The BBQr file type in the header says
+ * ordinary code, on the ordinary screens. A UR is unwrapped to what it
+ * carries, and no further: a PSBT's bytes, a cosigner key's
+ * `[fingerprint/path]xpub` text (INV-UI-114), a file's text. That text is
+ * then parsed, checked and reviewed as a paste of it would be. The BBQr file type in the header says
  * what to try first and is never a permission: a payload announcing itself as a
  * PSBT still has to survive the PSBT parser and still has to be read by a human
  * before anything is signed.
@@ -27,7 +39,10 @@ import { decodeFrame } from '../lib/scanner.js'
 export type ScanResult =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'bbqr'; readonly fileType: string; readonly data: Uint8Array }
-  /** A PSBT that arrived as a UR (`crypto-psbt` or `psbt`), as binary. */
+  /**
+   * A PSBT that arrived as a UR (`crypto-psbt` or `psbt`), as binary. A key
+   * or a file that arrived as a UR comes back as `text`.
+   */
   | { readonly kind: 'ur'; readonly type: string; readonly data: Uint8Array }
 
 export interface ScanScreenProps {
@@ -180,7 +195,7 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
           startOver(new Error('That QR code belongs to a different transfer. Start again.'))
           return
         }
-        let result: { readonly type: string; readonly data: Uint8Array } | undefined
+        let result: ScanResult | undefined
         try {
           urRef.current.receive(text)
           const { known, total: of } = urRef.current.progress
@@ -190,7 +205,14 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
           setMissing([])
           if (urRef.current.complete === true) {
             const ur = urRef.current.result()
-            result = { type: ur.type, data: psbtFromUr(ur) }
+            // A cosigner's key export, or a file, as the text it stands for.
+            // Every other type goes to psbtFromUr, which names it if it is not
+            // a PSBT either.
+            result = KEY_UR_TYPES.includes(ur.type)
+              ? { kind: 'text', text: keyFromUr(ur) }
+              : ur.type === 'bytes'
+                ? { kind: 'text', text: textFromUr(ur) }
+                : { kind: 'ur', type: ur.type, data: psbtFromUr(ur) }
           }
         } catch (err) {
           startOver(err)
@@ -198,7 +220,7 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
         }
         if (result !== undefined) {
           doneRef.current = true
-          onResult({ kind: 'ur', type: result.type, data: result.data })
+          onResult(result)
         }
         return
       }
