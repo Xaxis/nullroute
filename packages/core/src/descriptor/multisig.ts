@@ -307,6 +307,45 @@ function quorumKeys(descriptor: Descriptor): readonly KeyExpression[] | undefine
 }
 
 /**
+ * Who can sign for a key: the x coordinate of its public key, as hex.
+ *
+ * INV-MULTI-17. Not keyPayload, which also compares depth, parent
+ * fingerprint, child number and chain code. Whoever holds the secret for a
+ * public key P holds it for P under any of those, because each child of P is
+ * P plus a tweak computed from public data, and holds it for -P too, which
+ * shares P's x coordinate. So one key written twice with any of them changed
+ * is two cosigners on every screen and one signer on chain, and the x
+ * coordinate is the only comparison that says so.
+ */
+function keyHolder(key: KeyExpression): string {
+  if (key.kind === 'raw') {
+    // x-only is the coordinate; compressed and uncompressed put a prefix byte first.
+    return key.byteLength === 32 ? key.hex : key.hex.slice(2, 66)
+  }
+  // 4 version, 1 depth, 4 parent fingerprint, 4 child number, 32 chain code,
+  // then the key: its prefix byte at 45 and its x coordinate after it.
+  return bytesToHex(base58.decode(key.xpub).slice(46, 78))
+}
+
+/**
+ * The positions of the first public key a quorum lists twice, or undefined.
+ *
+ * INV-MULTI-17. A 2-of-3 holding one key twice is a 2-of-2 with a spare that
+ * looks completely normal on every screen, and the one holding that key signs
+ * twice. Compared by keyHolder, so no respelling of the key gets past it.
+ */
+export function repeatedKey(keys: readonly KeyExpression[]): readonly [number, number] | undefined {
+  const seen = new Map<string, number>()
+  for (const [position, key] of keys.entries()) {
+    const holder = keyHolder(key)
+    const earlier = seen.get(holder)
+    if (earlier !== undefined) return [earlier, position]
+    seen.set(holder, position)
+  }
+  return undefined
+}
+
+/**
  * Compare extended keys by the material they carry, not by their text.
  *
  * The same key serialises differently under xpub, ypub, zpub and their testnet
@@ -317,10 +356,9 @@ function quorumKeys(descriptor: Descriptor): readonly KeyExpression[] | undefine
 /**
  * An extended key without its version bytes, so two spellings compare equal.
  *
- * Exported because assembleQuorum needs the same idea for its duplicate check.
- * It compared the base58 text, and SLIP-132 gives one key several spellings, so
- * a quorum listing one device twice under xpub and Zpub was accepted as two
- * distinct cosigners.
+ * For recognising this device's own key, where a different chain code or
+ * parent is rightly not ours. Duplicates are found by repeatedKey instead,
+ * which this used to do and could be walked past (INV-MULTI-17).
  */
 export function keyPayload(value: string): string {
   try {

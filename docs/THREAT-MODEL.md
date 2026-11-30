@@ -71,6 +71,7 @@ section says which.
 | Data remanence in memory | Typed `Secret` wrapper with explicit `dispose()`, tested for zeroization. Its use is enforced by convention and review, not by lint, and there is no heap snapshot test | INV-KEY-2 |
 | Data remanence on disk | No swap, tmpfs for scratch, seed encrypted at rest under Argon2id and AES-256-GCM | INV-KEY-2, INV-STORE-1 |
 | A coordinator substituting a cosigner key | Registration re-derives this device's key and refuses a quorum it is not in; fingerprints are displayed, never trusted | INV-MULTI-6, INV-MULTI-7 |
+| One key in two cosigner slots | Registration and Build a quorum compare keys by the x coordinate of the public key, so the same key under another spelling, parent, chain code or parity is refused as a repeat. Two different keys a single person holds look like two cosigners to anything, this device included | INV-MULTI-17 |
 | Offline guessing of a stolen card | Argon2id at 64 MiB, parameters authenticated so they cannot be weakened in the file | INV-STORE-3 |
 | Supply chain tampering | Exact version pins, committed lockfile, `ignore-scripts=true`, an SBOM, and the lockfile inside the manifest root hash. Reviewing each dependency change is a process the maintainer follows, not a check | INV-BUILD-1 |
 | Build tampering | Reproducible builds, manifest root hash displayed at boot and comparable against one you compute from the source. Nothing has been released, so there is no published hash to compare against yet | INV-BUILD-1 |

@@ -16,12 +16,17 @@ import * as ecc from 'tiny-secp256k1'
 
 import { createBase58check } from '@scure/base'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { parseDescriptor, DescriptorParseError } from '../src/descriptor/parse.js'
+import {
+  parseDescriptor,
+  parseKeyExpression,
+  DescriptorParseError,
+} from '../src/descriptor/parse.js'
 import {
   deriveMultisigAddresses,
   findOwnKey,
   MAX_MULTISIG_KEYS,
   multisigShape,
+  repeatedKey,
 } from '../src/descriptor/multisig.js'
 import { assembleQuorum } from '../src/descriptor/assemble.js'
 import { withChecksum } from '../src/descriptor/checksum.js'
@@ -393,5 +398,47 @@ describe('core.descriptor.multisig key bound', () => {
       `wsh(sortedmulti(2,${many.slice(0, MAX_MULTISIG_KEYS + 1).join(',')}))`
     )
     expect(() => multisigShape(parseDescriptor(oversize))).toThrow(/more than this device can/)
+  })
+})
+
+describe('core.descriptor.multisig one holder', () => {
+  const check = createBase58check(sha256)
+
+  /** The same public key with bytes of the 78 around it changed, re-checksummed. */
+  const respelled = (xpub: string, change: (raw: Uint8Array) => void): string => {
+    const raw = check.decode(xpub)
+    change(raw)
+    return check.encode(raw)
+  }
+  const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString('hex')
+
+  /**
+   * INV-MULTI-17. Whoever holds a key's secret holds it under any parent,
+   * chain code or parity, and a raw key is the same key whether compressed or
+   * x-only. Each respelling is found as the key it started as; distinct keys
+   * are not.
+   */
+  it('finds-one-key-listed-twice-however-it-is-written', () => {
+    const [a = '', b = ''] = XPUBS
+    const key = (text: string) => parseKeyExpression(text)
+    expect(repeatedKey([key(a), key(b)])).toBeUndefined()
+
+    const spellings = [
+      respelled(a, (raw) => {
+        raw.set([1, 2, 3, 4], 5)
+      }),
+      respelled(a, (raw) => raw.fill(7, 13, 45)),
+      respelled(a, (raw) => {
+        raw[45] = raw[45] === 2 ? 3 : 2
+      }),
+    ]
+    for (const spelling of spellings) {
+      expect(spelling).not.toBe(a)
+      expect(repeatedKey([key(a), key(b), key(`${spelling}/<0;1>/*`)])).toEqual([0, 2])
+    }
+
+    const point = check.decode(a).slice(45, 78)
+    expect(repeatedKey([key(hex(point)), key(a)])).toEqual([0, 1])
+    expect(repeatedKey([key(hex(point.slice(1))), key(b), key(hex(point))])).toEqual([0, 2])
   })
 })

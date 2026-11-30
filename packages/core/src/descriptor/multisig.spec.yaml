@@ -15,6 +15,7 @@ covers:
   - packages/core/src/descriptor/multisig.ts::multisigShape
   - packages/core/src/descriptor/multisig.ts::findOwnKey
   - packages/core/src/descriptor/multisig.ts::MAX_MULTISIG_KEYS
+  - packages/core/src/descriptor/multisig.ts::repeatedKey
 
 algorithm: >
   The descriptor's outer shape is matched to one of wsh, sh(wsh) or bare sh, and
@@ -128,6 +129,22 @@ invariants:
       bitcoinjs-lib derives.
     tests:
       - packages/core/test/descriptor.multisig.test.ts::refuses-an-uncompressed-key-under-wsh
+
+  - id: INV-MULTI-17
+    statement: >
+      Two keys in a quorum are the same key when their public keys share an x
+      coordinate, whatever else differs: version, depth, parent fingerprint,
+      child number, chain code, parity, origin, or raw against extended.
+      Whoever holds one secret holds all of these. Build a quorum and
+      registration both refuse a quorum that lists one key twice. Build a
+      quorum compared the 74 bytes under the version and was walked past by
+      a changed parent fingerprint or chain code, and registration of a
+      quorum from outside did not check at all, so a 2-of-3 one signer could
+      spend from alone registered with three distinct rows on screen.
+    tests:
+      - packages/core/test/descriptor.multisig.test.ts::finds-one-key-listed-twice-however-it-is-written
+      - packages/core/test/descriptor.assemble.test.ts::refuses-the-same-key-twice
+      - packages/daemon/test/multisig.test.ts::refuses-a-quorum-that-lists-one-key-twice
 
 threats:
   - INV-PSBT-2

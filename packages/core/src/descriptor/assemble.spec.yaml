@@ -67,8 +67,9 @@ invariants:
 
   - id: INV-ASM-2
     statement: >
-      A key listed twice, compared by extended key rather than by expression,
-      and a key with no origin, are both refused.
+      A key listed twice, compared by who holds it (INV-MULTI-17) rather than
+      by expression or extended key, and a key with no origin, are both
+      refused.
     tests:
       - packages/core/test/descriptor.assemble.test.ts::refuses-the-same-key-twice
       - packages/core/test/descriptor.assemble.test.ts::refuses-a-key-with-no-origin

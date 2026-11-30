@@ -166,9 +166,11 @@ back.
 
 **Agreeing is the dangerous part.** A descriptor with your key quietly swapped
 out makes a wallet that accepts deposits and can never be spent from, and every
-later screen looks normal. The device refuses a descriptor it holds no key in.
-Other cosigners' fingerprints are labelled unverified: they are four bytes
-chosen by whoever wrote the descriptor.
+later screen looks normal. The device refuses a descriptor it holds no key in,
+and one that lists a key twice, however differently the two are written: a
+2-of-3 with one key in two slots is spent by its holder alone. Other
+cosigners' fingerprints are labelled unverified: they are four bytes chosen by
+whoever wrote the descriptor.
 
 - **Quorum addresses** is read across devices. Two devices showing the same
   address at the same index is the cheap proof they registered the same
@@ -662,7 +664,8 @@ Collected in one place, because the refusals are the design:
   is running with (INV-BUILD-1). It compares that one hash; the file contents are
   checked by `make verify` and, on a device, by dm-verity.
 - To store a wallet whose mnemonic you have not confirmed you wrote down.
-- To register a multisig quorum it holds no key in.
+- To register a multisig quorum it holds no key in, or one that lists a key
+  twice (INV-MULTI-17).
 - To sign past a blocking warning without an explicit tick.
 - To sign a message that would display differently from what is signed.
 - To read a label that could render as text it does not contain.

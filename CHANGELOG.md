@@ -15,6 +15,13 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** A multisig quorum that lists one key twice is refused at
+  registration and in Build a quorum, however the two are written: the same
+  public key under another parent fingerprint, chain code or parity is the same
+  holder, who could sign for both slots (INV-MULTI-17). Registration of a
+  quorum from a coordinator did not check for this at all, and Build a
+  quorum's check compared the whole extended key, so a 2-of-3 one signer could
+  spend from alone registered with three distinct rows on screen.
 - **2026-11-29** This device's multisig key can be handed over: under
   Multisig, Show it to hand over draws the key expression as one QR code, with
   the fingerprint and path beside it (INV-UI-113). The screen showed 16 of the

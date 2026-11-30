@@ -119,13 +119,37 @@ describe('core.descriptor.assemble', () => {
    */
   it('refuses-the-same-key-twice', () => {
     expect(() => assembleQuorum({ threshold: 2, keys: [A, B, A] })).toThrow(AssembleError)
-    expect(() => assembleQuorum({ threshold: 2, keys: [A, B, A] })).toThrow(/same extended key/)
+    expect(() => assembleQuorum({ threshold: 2, keys: [A, B, A] })).toThrow(/same public key/)
 
     // Different origin, same key: still one key.
     const sameKeyOtherOrigin = `[dddddddd/48h/0h/1h/2h]${XPUB_A}/<0;1>/*`
     expect(() => assembleQuorum({ threshold: 2, keys: [A, sameKeyOtherOrigin] })).toThrow(
-      /same extended key/
+      /same public key/
     )
+
+    // INV-MULTI-17. The same public key under another parent fingerprint,
+    // chain code or parity: every row distinct, one holder. Each was built.
+    const respelled = (change: (raw: Uint8Array) => void): string => {
+      const raw = base58.decode(XPUB_A).slice(0, 78)
+      change(raw)
+      const out = new Uint8Array(82)
+      out.set(raw)
+      out.set(sha256(sha256(raw)).slice(0, 4), 78)
+      return `[dddddddd/48h/0h/0h/2h]${base58.encode(out)}/<0;1>/*`
+    }
+    for (const second of [
+      respelled((raw) => {
+        raw.set([1, 2, 3, 4], 5)
+      }),
+      respelled((raw) => raw.fill(7, 13, 45)),
+      respelled((raw) => {
+        raw[45] = raw[45] === 2 ? 3 : 2
+      }),
+    ]) {
+      expect(() => assembleQuorum({ threshold: 2, keys: [A, B, second] })).toThrow(
+        /Keys 1 and 3 hold the same public key/
+      )
+    }
   })
 
   /**

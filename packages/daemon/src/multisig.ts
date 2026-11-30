@@ -35,6 +35,7 @@ import {
   findOwnKey,
   multisigShape,
   parseDescriptor,
+  repeatedKey,
   taprootQuorum,
   withChecksum,
 } from '@nullroute/core'
@@ -124,6 +125,21 @@ export function reviewRegistration(
   // point treats them the same.
   const taproot = descriptor.script.kind === 'tr'
   const shape = taproot ? taprootShape(descriptor) : multisigShape(descriptor)
+
+  // ONE KEY, TWO SLOTS. INV-MULTI-17. A quorum listing one public key twice,
+  // under any spelling, chain code, parent or parity, needs one signer fewer
+  // than it shows, and every cosigner row would look distinct. Nothing
+  // checked a quorum from outside for this at all; Build a quorum's own check
+  // compared the whole key and could be walked past.
+  const repeated = repeatedKey(shape.keys)
+  if (repeated !== undefined) {
+    const [first, second] = repeated
+    throw new MultisigError(
+      `Cosigners ${String(first + 1)} and ${String(second + 1)} in that quorum hold the same ` +
+        `public key, written two ways, so whoever holds it can sign twice. It needs fewer ` +
+        `distinct devices than it shows. Ask whoever built it which key belongs in that slot.`
+    )
+  }
 
   const ours = deriveAccountXpub(seed, network, multisigAccountPath(network, account))
   const found = findOwnKey(descriptor, ours.xpub)

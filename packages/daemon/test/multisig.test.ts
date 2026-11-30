@@ -10,6 +10,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { MAINNET, SIGNET, deriveAccountXpub, mnemonicToSeed, withChecksum } from '@nullroute/core'
+import { createBase58check } from '@scure/base'
+import { sha256 } from '@noble/hashes/sha2.js'
 import { MultisigError, multisigAccountPath, reviewRegistration } from '../src/multisig.js'
 
 const OURS =
@@ -111,6 +113,41 @@ describe('daemon.multisig', () => {
 
   // A descriptor arrives from outside, so a transcription error must not
   // silently become a different wallet.
+  /**
+   * INV-MULTI-17. One key in two slots, written so every row looks distinct:
+   * the other cosigner's key, then this device's, each with its parent
+   * fingerprint, chain code or parity changed. Whoever holds the secret holds
+   * it under all of them, so each is a 2-of-3 one signer spends from alone,
+   * and each used to register.
+   */
+  it('refuses-a-quorum-that-lists-one-key-twice', () => {
+    const check = createBase58check(sha256)
+    const respell = (xpub: string, change: (raw: Uint8Array) => void): string => {
+      const raw = check.decode(xpub)
+      change(raw)
+      return check.encode(raw)
+    }
+    const ours = accountXpub(OURS)
+    const other = accountXpub(COSIGNER_B)
+    const changes = [
+      (raw: Uint8Array) => {
+        raw.set([1, 2, 3, 4], 5)
+      },
+      (raw: Uint8Array) => raw.fill(7, 13, 45),
+      (raw: Uint8Array) => {
+        raw[45] = raw[45] === 2 ? 3 : 2
+      },
+    ]
+    for (const key of [other, ours]) {
+      for (const change of changes) {
+        const quorum = descriptor([ours, other, respell(key, change)])
+        expect(() => review(quorum)).toThrow(MultisigError)
+        expect(() => review(quorum)).toThrow(/Cosigners \d and 3 in that quorum hold the same/)
+      }
+    }
+    expect(() => review(descriptor([ours, other, other]))).toThrow(/Cosigners 2 and 3/)
+  })
+
   it('requires-a-valid-checksum', () => {
     const xpubs = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
     const good = descriptor(xpubs)

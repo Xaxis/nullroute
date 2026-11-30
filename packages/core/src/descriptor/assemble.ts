@@ -66,7 +66,7 @@ import {
   type KeyExpression,
 } from './parse.js'
 import { withChecksum } from './checksum.js'
-import { keyPayload, MAX_MULTISIG_KEYS } from './multisig.js'
+import { MAX_MULTISIG_KEYS, repeatedKey } from './multisig.js'
 
 export class AssembleError extends Error {
   constructor(message: string) {
@@ -217,24 +217,20 @@ export function assembleQuorum(options: AssembleOptions): AssembledQuorum {
    *
    * Not by the whole expression, because the same key with two different
    * origins is still one key, and a 2-of-3 holding it twice is a 2-of-2 with a
-   * spare that looks completely normal on every screen.
-   *
-   * And not by the base58 text either, which is what this compared. SLIP-132
-   * gives one key several spellings (xpub, ypub, Zpub and their testnet
-   * counterparts differ only in four version bytes), so a quorum listing one
-   * device's key twice under two prefixes passed this check. findOwnKey has
-   * always compared the version-stripped payload for exactly this reason.
+   * spare that looks completely normal on every screen. Not by the base58
+   * text, which SLIP-132 respells (xpub, Zpub). And not by the 74 bytes under
+   * the version either, which is what this compared: a changed parent
+   * fingerprint or chain code, or the other parity, is still the same holder
+   * (INV-MULTI-17).
    */
-  const seen = new Map<string, number>()
-  for (const [index, key] of parsed.entries()) {
-    const previous = seen.get(keyPayload(key.xpub))
-    if (previous !== undefined) {
-      throw new AssembleError(
-        `Keys ${String(previous + 1)} and ${String(index + 1)} are the same extended key. A ` +
-          `quorum that lists one key twice needs fewer distinct devices than it appears to.`
-      )
-    }
-    seen.set(keyPayload(key.xpub), index)
+  const repeated = repeatedKey(parsed)
+  if (repeated !== undefined) {
+    const [first, second] = repeated
+    throw new AssembleError(
+      `Keys ${String(first + 1)} and ${String(second + 1)} hold the same public key, so ` +
+        `whoever holds one holds both. A quorum that lists one key twice needs fewer distinct ` +
+        `devices than it appears to.`
+    )
   }
 
   // Every key has to cover the same branches. One ranged key beside one that is

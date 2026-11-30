@@ -32,6 +32,7 @@ export {
   multisigShape,
   findOwnKey,
   MAX_MULTISIG_KEYS,
+  repeatedKey,
 } from './multisig.js'
 export type {
   MultisigAddress,
