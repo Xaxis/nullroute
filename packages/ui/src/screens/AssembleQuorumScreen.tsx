@@ -37,6 +37,8 @@ export interface AssembledView {
   readonly threshold: number
   readonly total: number
   readonly keys: readonly string[]
+  /** A key came with nothing after its account key and was given `/<0;1>/*` (INV-ASM-4). */
+  readonly branchesAdded?: boolean
 }
 
 export interface AssembleQuorumScreenProps {
@@ -209,6 +211,10 @@ export function AssembleQuorumScreen(props: AssembleQuorumScreenProps): ReactEle
           The order you collected the keys in does not matter. Every device given the same keys
           produces this same descriptor, character for character, so a checksum that differs means
           the keys differ rather than the sequence.
+          {built.branchesAdded === true &&
+            ' A key given as its account key alone, as each device shows it, was written with ' +
+              '/<0;1>/*, receiving on /0 and taking change on /1, the same as a key given with ' +
+              'those branches already.'}
         </Info>
 
         <details className="nr-details">

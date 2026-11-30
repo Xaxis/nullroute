@@ -1470,6 +1470,8 @@ const SCREENS: Record<string, () => React.ReactElement> = {
           threshold,
           total: keys.length,
           keys,
+          // Both keys here are account keys alone, as each device shows them.
+          branchesAdded: true,
         })
       }
       onReview={noop}

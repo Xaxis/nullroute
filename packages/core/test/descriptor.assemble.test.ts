@@ -195,10 +195,49 @@ describe('core.descriptor.assemble', () => {
       /matching derivation suffixes/
     )
 
-    const notRanged = `[bbbbbbbb/48h/0h/0h/2h]${XPUB_B}`
+    // A fixed key that names a step. A bare account key is no longer this
+    // case: it is given both branches (INV-ASM-4).
+    const notRanged = `[bbbbbbbb/48h/0h/0h/2h]${XPUB_B}/0`
     expect(() => assembleQuorum({ threshold: 2, keys: [A, notRanged] })).toThrow(
       /matching derivation suffixes/
     )
+  })
+
+  /**
+   * INV-ASM-4. A cosigner key is exported with nothing after its account key,
+   * this device's own included, and three of them assembled as written made a
+   * quorum of one address that review refuses. Given both branches, a bare key
+   * builds the descriptor the same key written `/<0;1>/*` builds, checksum and
+   * all, so a device given one form and a device given the other still agree.
+   */
+  it('gives-a-key-with-nothing-after-its-account-key-both-branches', () => {
+    const bare = (xpub: string, fingerprint: string): string =>
+      `[${fingerprint}/48h/0h/0h/2h]${xpub}`
+    const written = assembleQuorum({ threshold: 2, keys: [A, B, C] })
+    const exported = assembleQuorum({
+      threshold: 2,
+      keys: [bare(XPUB_A, 'aaaaaaaa'), bare(XPUB_B, 'bbbbbbbb'), bare(XPUB_C, 'cccccccc')],
+    })
+    const mixed = assembleQuorum({ threshold: 2, keys: [bare(XPUB_B, 'bbbbbbbb'), C, A] })
+
+    expect(exported.descriptor).toBe(written.descriptor)
+    expect(mixed.descriptor).toBe(written.descriptor)
+    expect(exported.branchesAdded).toBe(true)
+    expect(mixed.branchesAdded).toBe(true)
+    expect(written.branchesAdded).toBe(false)
+    for (const key of multisigShape(parseDescriptor(exported.descriptor)).keys) {
+      expect(key.kind === 'extended' && key.ranged && key.multipath?.join(';')).toBe('0;1')
+    }
+
+    // Only a key with NOTHING after it. `/*` straight after the account key is
+    // Nunchuk's ambiguity, read only with a stated address to prove it
+    // (INV-COORD-10), and is written as given for review to refuse.
+    const star = assembleQuorum({
+      threshold: 2,
+      keys: [`${bare(XPUB_A, 'aaaaaaaa')}/*`, `${bare(XPUB_B, 'bbbbbbbb')}/*`],
+    })
+    expect(star.branchesAdded).toBe(false)
+    expect(star.descriptor).not.toContain('<0;1>')
   })
 
   it('names-which-key-it-could-not-read', () => {

@@ -131,6 +131,44 @@ describe('AssembleQuorumScreen', () => {
     )
   })
 
+  /**
+   * INV-ASM-4. A key given as its account key alone is written with both
+   * branches, and the screen says so rather than leaving a descriptor that
+   * differs from what was scanned to be found under "Show the descriptor".
+   */
+  it('says-when-a-key-was-given-both-branches', async () => {
+    const bare = '[aabbccdd/48h/0h/0h/2h]xpub6DwwuunwScQuscvvkT8Q2gRU'
+    const branched = vi.fn(async (threshold: number, keys: readonly string[]) =>
+      Promise.resolve({
+        descriptor: `wsh(sortedmulti(${String(threshold)},${keys.join(',')}))#q35wkfm7`,
+        checksum: 'q35wkfm7',
+        threshold,
+        total: keys.length,
+        keys,
+        branchesAdded: keys.includes(bare),
+      })
+    )
+    setup({ onAssemble: branched })
+    await waitFor(() => {
+      expect(screen.getByTestId('assemble-our-key').textContent).toContain('73c5da0a')
+    })
+    fireEvent.change(screen.getByTestId('assemble-key-1'), { target: { value: THEIRS } })
+    fireEvent.click(screen.getByTestId('assemble-build'))
+    await waitFor(() => {
+      expect(screen.getByTestId('assemble-order-note')).toBeTruthy()
+    })
+    expect(screen.getByTestId('assemble-order-note').textContent).not.toContain('/<0;1>/*')
+
+    fireEvent.click(screen.getByTestId('assemble-back-to-keys'))
+    fireEvent.change(screen.getByTestId('assemble-key-1'), { target: { value: bare } })
+    fireEvent.click(screen.getByTestId('assemble-build'))
+    await waitFor(() => {
+      expect(screen.getByTestId('assemble-order-note').textContent).toContain(
+        'was written with /<0;1>/*, receiving on /0 and taking change on /1'
+      )
+    })
+  })
+
   it('will-not-build-from-one-key', async () => {
     setup()
     await waitFor(() => {

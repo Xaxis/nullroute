@@ -15,6 +15,13 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** A quorum built on the device from the keys the devices show
+  registers, with its change recognised: a key with nothing after its account
+  key is written `/<0;1>/*` (INV-ASM-4). That is how every device here
+  exports its multisig key, so three exported keys assembled as written gave a
+  quorum of one address, made from the account keys, which review refuses
+  since INV-MULTI-15. A test now takes the path a user does, from
+  `multisig.ourKey` to Bitcoin Core's change address being labelled change.
 - **2026-11-29** A quorum imported from a coordinator file registers with its
   change recognised: the file's receive and change descriptors are offered as
   the one `/<0;1>/*` descriptor that expands back to both (INV-COORD-11).

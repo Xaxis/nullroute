@@ -16,8 +16,8 @@ covers:
   - packages/core/src/descriptor/assemble.ts::AssembleError
 
 algorithm: >
-  Parse every key expression, refuse the ones a quorum cannot use, sort by
-  extended key, join into `sortedmulti(m, ...)`, wrap in `wsh(...)` or
+  Parse every key expression, give a key with nothing after its account key
+  `/<0;1>/*`, refuse the ones a quorum cannot use, sort by extended key, join into `sortedmulti(m, ...)`, wrap in `wsh(...)` or
   `sh(wsh(...))`, and append the BIP-380 checksum.
 
   Two separate sorts are involved and only one of them is BIP-67. `sortedmulti`
@@ -85,6 +85,23 @@ invariants:
       - packages/core/test/descriptor.assemble.test.ts::refuses-fewer-than-two-keys-and-more-than-this-device-can-build
       - packages/core/test/descriptor.assemble.test.ts::refuses-keys-whose-branches-do-not-match
       - packages/core/test/descriptor.assemble.test.ts::builds-the-degenerate-thresholds-and-leaves-the-warning-to-review
+
+  - id: INV-ASM-4
+    statement: >
+      A key with nothing after its account key, which is how multisig.ourKey
+      and other devices export a cosigner key, is written with `/<0;1>/*`,
+      receive and change, before suffixes are compared, so it builds the
+      descriptor and checksum the same key written `/<0;1>/*` builds, and the
+      result says a branch was added. A key ending `/*` straight after its
+      account key is written as given. Three exported keys used to build a
+      quorum of one address that registration refuses (INV-MULTI-15); built
+      from multisig.ourKey and two other devices' exports, the quorum now
+      registers, owns Bitcoin Core's address at index 0 of /0/* and labels
+      index 0 of /1/* change. The built screen says when a branch was added.
+    tests:
+      - packages/core/test/descriptor.assemble.test.ts::gives-a-key-with-nothing-after-its-account-key-both-branches
+      - packages/daemon/test/multisig-assemble.ipc.test.ts::builds-a-quorum-from-the-keys-the-devices-export-that-registers-with-its-change
+      - packages/ui/test/assemble-quorum-screen.test.tsx::says-when-a-key-was-given-both-branches
 
 threats:
   - INV-MULTI-6

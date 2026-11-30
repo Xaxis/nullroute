@@ -31,6 +31,11 @@
  *   Keys whose derivation suffixes disagree. A quorum where one key is ranged
  *   and another is not produces addresses on one branch only.
  *
+ * WHAT IT ADDS. A key with nothing after its account key is written with
+ * `/<0;1>/*`, receive and change (INV-ASM-4). That is how a cosigner key is
+ * exported, by this device's own `multisig.ourKey` among others, and written
+ * as given it made a quorum of one address that registration refuses.
+ *
  * SORTEDMULTI, NOT MULTI, and not configurable here. `multi` makes the address
  * depend on the ORDER the keys were written, so every cosigner has to enter
  * them identically or their addresses silently differ. `sortedmulti` sorts them
@@ -97,7 +102,12 @@ export interface AssembledQuorum {
    * typed, which is the same reason a sealed wallet label is returned.
    */
   readonly keys: readonly string[]
+  /** True when a key was given with nothing after its account key and `/<0;1>/*` was added. */
+  readonly branchesAdded: boolean
 }
+
+/** What a key with nothing after its account key is given: receive, then change. */
+const BOTH_BRANCHES = '/<0;1>/*'
 
 /*
  * ONE DEFINITION, and this was the third of three that all said 20.
@@ -161,15 +171,44 @@ export function assembleQuorum(options: AssembleOptions): AssembledQuorum {
     )
   }
 
+  /*
+   * BOTH BRANCHES FOR A BARE ACCOUNT KEY. INV-ASM-4. A cosigner key is
+   * exported as `[fingerprint/48'/0'/0'/2']xpub` with nothing after it: this
+   * device's multisig.ourKey writes it that way, which is what the screen puts
+   * in slot one and what every other device shows to be scanned. Written as
+   * given, three such keys made `sortedmulti(2,[..]xpub,[..]xpub,[..]xpub)`, a
+   * quorum with one address, made from the account keys themselves, whose
+   * change no device could recognise; review refuses it (INV-MULTI-15). So
+   * building a quorum from the keys the devices show could never be
+   * registered. Receive and change is the only wallet such a key can mean in
+   * a quorum, it is what the Nunchuk reading gives a bare account key
+   * (INV-COORD-10), and the result still goes through review. Added before the
+   * suffix comparison below, so a bare key beside one written `/<0;1>/*`
+   * builds the same descriptor as two written `/<0;1>/*`.
+   */
+  let branchesAdded = false
+  const texts: string[] = []
   const parsed = keys.map((raw, index) => {
     let expression: KeyExpression
+    let text = raw.trim()
     try {
-      expression = parseKeyExpression(raw.trim())
+      expression = parseKeyExpression(text)
+      if (
+        expression.kind === 'extended' &&
+        expression.path === '' &&
+        !expression.ranged &&
+        expression.multipath === undefined
+      ) {
+        text += BOTH_BRANCHES
+        expression = parseKeyExpression(text)
+        branchesAdded = true
+      }
     } catch (err) {
       throw new AssembleError(
         `Key ${String(index + 1)} could not be read: ${(err as Error).message}`
       )
     }
+    texts.push(text)
     return assertExtendedWithOrigin(expression, raw)
   })
 
@@ -233,7 +272,7 @@ export function assembleQuorum(options: AssembleOptions): AssembledQuorum {
   // quorum assembled before keeps its checksum.
   const written = parsed
     .map((_, index) => {
-      const text = canonicalKeyExpression(keys[index]?.trim() ?? '')
+      const text = canonicalKeyExpression(texts[index] ?? '')
       const key = parseKeyExpression(text)
       return { order: key.kind === 'extended' ? key.xpub : text, text }
     })
@@ -251,5 +290,6 @@ export function assembleQuorum(options: AssembleOptions): AssembledQuorum {
     total: keys.length,
     script,
     keys: written,
+    branchesAdded,
   }
 }

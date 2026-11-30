@@ -216,7 +216,10 @@ by listing what it has not finished. The procedure:
      keys, build it here**. Collect the other keys by camera or paste and choose
      the threshold; the device adds its own. Order does not matter: the same
      keys give a byte-identical descriptor, so the checksum in step 5 differs
-     only when the KEYS differ.
+     only when the KEYS differ. A key given as its account key alone, which
+     is how each device shows it, is written with `/<0;1>/*`, receive and
+     change, so it gives the same checksum as the same key given with
+     `/<0;1>/*` already.
    - **With a coordinator**: any software that speaks descriptors. The device
      also reads Coldcard setup files (including Electrum's, with a Derivation
      line per cosigner), Caravan's wallet configuration ("Download Wallet
