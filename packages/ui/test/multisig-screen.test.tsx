@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { importCoordinatorFile } from '@nullroute/core'
+import { encodeQrText, importCoordinatorFile, qrToSvgPath } from '@nullroute/core'
 import {
   MultisigScreen,
   type OurKeyView,
@@ -103,6 +103,33 @@ describe('ui.screens.multisig', () => {
     expect(text).toContain('73c5da0a')
     // And says plainly that it cannot spend, so handing it over is not scary.
     expect(text).toContain('cannot spend')
+  })
+
+  /**
+   * INV-UI-113. The key leaves as a code a camera reads. The card showed 16 of
+   * its characters, with nothing to scan, beside "Give this to the
+   * coordinator", so the first step of every quorum could not be done here.
+   * Compared as the matrix, not as an attribute, so a code of anything other
+   * than the key expression multisig.ourKey wrote fails.
+   */
+  it('shows-this-devices-key-as-a-code-to-hand-over', async () => {
+    setup()
+    await waitFor(() => {
+      expect(screen.getByTestId('multisig-key-show')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByTestId('multisig-key-show'))
+
+    const drawn = screen.getByTestId('multisig-key-qr').querySelector('path')?.getAttribute('d')
+    const expected = qrToSvgPath(encodeQrText(OUR_KEY.keyExpression, { level: 'M', version: 12 }))
+    expect(drawn).toBe(expected)
+    expect(screen.getByTestId<HTMLTextAreaElement>('multisig-key-text').value).toBe(
+      OUR_KEY.keyExpression
+    )
+    expect(screen.getByTestId('multisig-key-fingerprint').textContent).toBe('73c5da0a')
+
+    fireEvent.click(screen.getByTestId('multisig-key-back'))
+    expect(screen.queryByTestId('multisig-key-qr')).toBeNull()
+    expect(screen.getByTestId('multisig-our-key')).toBeTruthy()
   })
 
   it('will-not-check-an-empty-descriptor', () => {

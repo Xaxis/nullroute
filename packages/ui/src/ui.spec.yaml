@@ -322,6 +322,18 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-to-hand-over
       - packages/ui/test/multisig-screen.test.tsx::will-not-check-an-empty-descriptor
 
+  - id: INV-UI-113
+    statement: >
+      This device's multisig key can be shown on its own panel as one bare QR
+      code of the key expression multisig.ourKey writes, the code a camera
+      reads into Build a quorum on another device, with the fingerprint and
+      path beside it and the expression as text. The card showed the xpub as
+      its first and last eight characters with no code, beside "Give this to
+      the coordinator", so the first step of every quorum could not be done
+      on the device.
+    tests:
+      - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-as-a-code-to-hand-over
+
   - id: INV-UI-19
     statement: >
       Checking a quorum never registers it. The review states the threshold and

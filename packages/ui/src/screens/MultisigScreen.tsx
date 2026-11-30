@@ -256,6 +256,8 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
     ''
   const [imported, setImported] = useState<ImportedFileView | null>(null)
   const [bundle, setBundle] = useState<string | null>(null)
+  /** This device's key on its own panel, as a code, to be handed over. */
+  const [showingKey, setShowingKey] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -293,6 +295,76 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
     } finally {
       setBusy(false)
     }
+  }
+
+  // --- This device's key, to hand over -------------------------------------
+  // THE FIRST HALF OF THE EXCHANGE, AND IT COULD NOT BE DONE. INV-UI-113. The
+  // card below showed the key as its first and last eight characters, with
+  // the fingerprint and path on rows of their own, beside "Give this to the
+  // coordinator". Everything else that leaves this device leaves as a code
+  // on screen (check-qr-readback lists them), and this did not, so the rest
+  // of the xpub could not be read off at all. Every way of forming a quorum
+  // starts here: the guide's first
+  // step and Build a quorum's "Read it here by camera" both pointed at a code
+  // that did not exist. It is the key expression multisig.ourKey writes, in
+  // one bare code, which Build a quorum on the other devices reads into a
+  // slot and gives receive and change (INV-ASM-4).
+  if (showingKey && ourKey !== null) {
+    return (
+      <Screen
+        title="This device's key"
+        subtitle="Public: it cannot spend anything."
+        banner={banner}
+        nav={nav}
+        identity={identity}
+        steps={steps}
+        testId="multisig-key"
+        actions={
+          <Button
+            onClick={() => {
+              setShowingKey(false)
+            }}
+            testId="multisig-key-back"
+          >
+            Back
+          </Button>
+        }
+      >
+        <QrDisplay text={ourKey.keyExpression} fileType="unicode" testId="multisig-key-qr" />
+
+        <div className="nr-card nr-card--tight">
+          <div className="nr-row">
+            <span className="nr-label">Fingerprint</span>
+            <span className="nr-value nr-mono" data-testid="multisig-key-fingerprint">
+              {ourKey.masterFingerprint}
+            </span>
+          </div>
+          <div className="nr-row">
+            <span className="nr-label">Path</span>
+            <span className="nr-value nr-mono">{ourKey.path}</span>
+          </div>
+        </div>
+
+        <details className="nr-details">
+          <summary className="nr-details__summary">Show it as text</summary>
+          <div className="nr-field">
+            <textarea
+              className="nr-input nr-input--area nr-break"
+              readOnly
+              rows={4}
+              value={ourKey.keyExpression}
+              data-testid="multisig-key-text"
+            />
+          </div>
+        </details>
+
+        <Info label="Where it goes" testId="multisig-key-note">
+          Scan it on each other device in the quorum, under Multisig, then I have the other keys,
+          build it here, or into the coordinator. A misread key fails its own checksum; the
+          fingerprint and path in front of it do not, so compare those with the other side.
+        </Info>
+      </Screen>
+    )
   }
 
   // --- The bundle a coordinator needs -------------------------------------
@@ -825,9 +897,16 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
             </div>
             <Hash value={ourKey.xpub} />
             <p className="nr-hint">
-              Give this to the coordinator. It is a public key: it can derive addresses and cannot
-              spend anything.
+              A public key: it can derive addresses and cannot spend anything.
             </p>
+            <Button
+              onClick={() => {
+                setShowingKey(true)
+              }}
+              testId="multisig-key-show"
+            >
+              Show it to hand over
+            </Button>
           </div>
         )}
 

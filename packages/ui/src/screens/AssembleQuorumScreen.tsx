@@ -386,9 +386,9 @@ export function AssembleQuorumScreen(props: AssembleQuorumScreenProps): ReactEle
       </div>
 
       <Info label="What to collect" testId="assemble-what-to-collect">
-        Each device shows its own key under Multisig. Read it here by camera, or paste it. It is a
-        public key: it derives addresses and cannot spend anything, so carrying it between devices
-        risks nothing.
+        Each device shows its own key under Multisig, then Show it to hand over. Read it here by
+        camera, or paste it. It is a public key: it derives addresses and cannot spend anything, so
+        carrying it between devices risks nothing.
       </Info>
     </Screen>
   )

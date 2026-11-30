@@ -58,6 +58,13 @@ const CODES = {
     by: 'parsed',
     loud: 'A corrupted signature fails verification. That is what the proof is for.',
   },
+  'multisig-key-qr': {
+    by: 'parsed',
+    loud:
+      'The extended key is base58check, so a misread one fails its checksum in whatever reads ' +
+      'it. The fingerprint and path in front of it are not covered, and are on screen beside ' +
+      'the code to compare; review matches this device by the key itself (INV-MULTI-6).',
+  },
   'multisig-bundle-qr': {
     by: 'refused',
     loud:

@@ -11,7 +11,14 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { UrDecoder, encodeQrText, joinBbqr, parseBbqrPart, psbtFromUr } from '@nullroute/core'
+import {
+  UrDecoder,
+  encodeQrText,
+  joinBbqr,
+  parseBbqrPart,
+  psbtFromUr,
+  qrToSvgPath,
+} from '@nullroute/core'
 import { QrDisplay, bbqrPayload, qrFrames } from '../src/components/QrDisplay.js'
 
 /** What App does to a scanned P transfer before review. */
@@ -71,8 +78,8 @@ describe('QrDisplay', () => {
     const path = svg('qr').querySelector('path')?.getAttribute('d') ?? ''
     const bare = encodeQrText(address, { level: 'M', version: 12 })
     // Same payload, same code. If it had been wrapped, the matrix would differ.
-    expect(path.length).toBeGreaterThan(0)
-    expect(bare.size).toBeGreaterThan(0)
+    // Compared, which this computed and never did: it passed whatever was drawn.
+    expect(path).toBe(qrToSvgPath(bare))
     expect(screen.queryByTestId('qr-count')).toBeNull()
   })
 

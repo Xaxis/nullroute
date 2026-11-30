@@ -1748,6 +1748,8 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   // And the passphrase panel agreeing leads to, empty and then refused, which
   // is a refusal above a keyboard.
   multisig: [
+    // This device's key as a code, the first half of the exchange.
+    ['multisig-key-show'],
     ['multisig-review'],
     ['multisig-review', 'multisig-agree'],
     ['multisig-review', 'multisig-agree', 'keys:abc', 'multisig-register'],

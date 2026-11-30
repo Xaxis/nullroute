@@ -207,9 +207,11 @@ by listing what it has not finished. The procedure:
 1. **On each device, create or import a wallet.** Name them to tell apart on
    sight: `Cosigner A`, `Cosigner B`, `Cosigner C`. Write each mnemonic down
    separately: three devices, three backups.
-2. **On each device, export its multisig key**, the BIP-48 account xpub. It is a
-   different branch from the single-signature one, so using a seed alone and in
-   a quorum does not link the two on chain.
+2. **On each device, export its multisig key**, the BIP-48 account xpub: under
+   Multisig, **Show it to hand over** draws it as one QR code, with the
+   fingerprint and path in front of the key, which another device's **build it
+   here** scans into a slot. It is a different branch from the single-signature
+   one, so using a seed alone and in a quorum does not link the two on chain.
 3. **Assemble the descriptor.** Building is not registering: the result still
    goes through the review in step 4.
    - **On a device**, with no other computer: Multisig, then **I have the other

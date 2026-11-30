@@ -15,6 +15,13 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-29** This device's multisig key can be handed over: under
+  Multisig, Show it to hand over draws the key expression as one QR code, with
+  the fingerprint and path beside it (INV-UI-113). The screen showed 16 of the
+  xpub's characters and no code, beside "Give this to the coordinator", and
+  nothing else on the device showed the key before a quorum existed, so neither
+  the guide's first step nor Build a quorum's "read it by camera" could be
+  done.
 - **2026-11-29** A quorum built on the device from the keys the devices show
   registers, with its change recognised: a key with nothing after its account
   key is written `/<0;1>/*` (INV-ASM-4). That is how every device here
