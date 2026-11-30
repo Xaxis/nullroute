@@ -99,6 +99,17 @@ function stop() {
   reap(vite, chrome)
 }
 
+/** What a styled, mounted application measures as; the judgement below names each miss. */
+function rendered(measured) {
+  return (
+    measured.mounted &&
+    measured.text >= 100 &&
+    measured.sheets > 0 &&
+    measured.rules >= 50 &&
+    !/^rgba\(0, 0, 0, 0\)$/.test(measured.background)
+  )
+}
+
 async function main() {
   vite = spawn('npx', ['vite', '--port', String(UI_PORT), '--strictPort'], {
     cwd: `${ROOT}packages/ui`,
@@ -106,8 +117,9 @@ async function main() {
     detached: true,
   })
 
+  // A minute, not fifteen seconds: vite's start is as slow as the machine.
   let up = false
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  for (let attempt = 0; attempt < 240; attempt += 1) {
     await sleep(250)
     try {
       const res = await fetch(`http://127.0.0.1:${String(UI_PORT)}/`)
@@ -167,15 +179,30 @@ async function main() {
     state
   )
   await cdp(page, 'Page.navigate', { url: `http://127.0.0.1:${String(UI_PORT)}/` }, state)
-  await sleep(3000)
 
-  const { result } = await cdp(
-    page,
-    'Runtime.evaluate',
-    { expression: MEASURE, returnByValue: true },
-    state
-  )
-  const measured = JSON.parse(result.value)
+  // ASKED UNTIL IT RENDERS. `vite dev` compiles each module the first time the
+  // page asks for it, so the first render takes as long as the machine is
+  // busy. A fixed three seconds failed a working tree at a load average over
+  // 100, reporting an unstyled, unmounted page. A policy that blocks the
+  // styles still fails, at the deadline: waiting never applies a blocked
+  // stylesheet, and the violations are collected the whole time.
+  const deadline = Date.now() + 60_000
+  let measured
+  for (;;) {
+    const { result } = await cdp(
+      page,
+      'Runtime.evaluate',
+      { expression: MEASURE, returnByValue: true },
+      state
+    )
+    // No value while the document is still loading: the measurement threw.
+    measured =
+      typeof result.value === 'string'
+        ? JSON.parse(result.value)
+        : { mounted: false, text: 0, sheets: 0, rules: 0, background: 'rgba(0, 0, 0, 0)' }
+    if (rendered(measured) || Date.now() > deadline) break
+    await sleep(250)
+  }
 
   const failures = []
   if (!measured.mounted) failures.push('  React mounted no screen')
