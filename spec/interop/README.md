@@ -53,6 +53,22 @@ it. "Sparrow" is what Sparrow's test at the pinned commit does with the file.
 | `sparrow/cc-multisig-export-missingkey.txt` | `9abafcf136cebdd4fef5d2fcf175156569281e4ddb04308e64351c6b8791207f` | Coldcard, one cosigner line removed, importWalletMissingCosigner | Refuses | Refuses: the policy says 4 cosigners and the file lists 3 (INV-COORD-2) |
 | `sparrow/cc-multisig-export-nopolicy.txt` | `22cf4e6ebc80c1b26e580b8ca500985aa53fae76e24f03bd43fcf1216324ad9c` | Electrum's export with no Policy line, importWalletMissingPolicy | Refuses | Refuses: missing Policy, and it is not guessed (INV-COORD-2) |
 
+### Coldcard multisig key files
+
+What Coldcard writes under Settings, Multisig Wallets, Export XPUB: one account
+key per multisig script type, with its path and the master fingerprint.
+Passport writes the same fields for Sparrow's multisig, as a UR `bytes`
+(Foundation-Devices/passport2 v2.4.0-beta-7, `wallets/multisig_json.py`).
+Build a quorum reads the P2WSH key from either (`readCosignerKey`, spec
+`core.descriptor.key-file`, tests in `descriptor.key-file.test.ts`). The key
+each gives is compared with Coldcard's own descriptor line for the same key,
+from Coldcard's copy of the file (gap 9).
+
+| File | SHA-256 | Written by | Sparrow | nullroute |
+| --- | --- | --- | --- | --- |
+| `sparrow/cc-multisig-keystore-1.json` | `224db7d29b38abc2b7601d0075805e38b4af7d470f385780a50a64dc40201242` | Coldcard, testnet, xfp 0F056943, ColdcardMultisigTest.importKeystore1 | Reads the P2SH-P2WSH key, 0f056943 at m/48'/1'/0'/1', and refuses the file for P2SH-P2WPKH | Reads the P2WSH key: `[0f056943/48'/1'/0'/2']tpubDF2rnouQ...`, the key Coldcard's own `p2wsh_desc` writes (INV-KEYFILE-1) |
+| `sparrow/cc-multisig-keystore-2.json` | `ebb3ecb80efb86138c7703581b44831acb7970770d1f699482ec826e709e1ef2` | Coldcard, testnet, xfp 6BA6CFD0, importKeystore2 and importKeystore2b | Reads the P2SH key at m/45', and the P2WSH key, 6ba6cfd0 at m/48'/1'/0'/2', Vpub5nUnvPeh... | Reads the same P2WSH key at the same origin, as `[6ba6cfd0/48'/1'/0'/2']tpubDFcrvj5n...`, the key Coldcard's own `p2wsh_desc` writes (INV-KEYFILE-1). Not P2SH: a quorum is built as P2WSH |
+
 ### Specter Desktop JSON
 
 Sparrow both reads this format and writes it (Export, Specter Desktop).
@@ -231,3 +247,14 @@ these is hidden by a test: each is asserted as it is.
    above its descriptors; that layout was misread as a Coldcard file, and is
    tested in `descriptor.coordinator.test.ts` with a file reconstructed from
    Sparrow's exporter source at the pinned commit, not captured.
+9. **No key file here is in Coldcard's current layout.** Coldcard keeps the
+   same two keys as its own fixtures (Coldcard/firmware
+   `fab5f64a8346e9a1d71d0792e49bb0f1ca9422a8`,
+   `testing/data/multisig/ccxp-0F056943.json` and `ccxp-6BA6CFD0.json`), with
+   P2SH-P2WSH renamed `p2sh_p2wsh`, a `p2wsh_desc` line after each key and the
+   account; its exporter now writes paths with h (`shared/chains.py`,
+   `MS_STD_DERIVATIONS`). Coldcard's licence is MIT with the Commons Clause,
+   which is not an open source licence, so those files are not copied here.
+   Their `p2wsh_desc` lines are quoted in `descriptor.key-file.test.ts` as the
+   expected keys, and the current layout is built there from the Sparrow file
+   and the exporter's source.

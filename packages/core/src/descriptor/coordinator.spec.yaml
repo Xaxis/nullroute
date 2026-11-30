@@ -236,7 +236,7 @@ invariants:
 vectors:
   - name: Real coordinator exports from Sparrow's test resources and Bitcoin Core 31.1
     file: spec/interop/SHA256SUMS
-    sha256: 9f20fcdb764ef2ff7592f796b34fc252a46993e05f74ac2d1fb3793070fc91de
+    sha256: 6072b1fb00779b749ac8c81eae28d323bb8972a052c7a88efe68f0d93b85ee96
     source: spec/interop/README.md
 
 threats:

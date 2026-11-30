@@ -15,6 +15,15 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** Build a quorum reads a Coldcard's or Passport's multisig key
+  file: the JSON a Coldcard Q shows as a QR and Passport sends as a UR goes into
+  the slot as its P2WSH key, `[fingerprint/48'/coin'/account'/2']` and the key
+  in standard form (INV-KEYFILE-1 and 2, INV-UI-115). Its JSON used to land in
+  the slot and be refused as a key that could not be read. The key has to sit
+  at the depth and child number its path says, and agree with the file's own
+  account and descriptor line. The two files tested are Sparrow's copies of
+  Coldcard exports, added to `spec/interop/`, and the expected keys are
+  Coldcard's own descriptor lines for them.
 - **2026-11-30** Build a quorum reads SeedSigner, Jade and Keystone cosigners by
   camera: their animated multisig key export, a UR `crypto-account`, is read as
   the key's `[fingerprint/path]xpub` text (INV-URKEY-1 to 4, INV-UI-114). Every

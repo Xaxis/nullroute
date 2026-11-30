@@ -218,7 +218,7 @@ describe('core.descriptor.coordinator real exports', () => {
       expect(row[0], path).toContain(`\`${hash}\``)
     }
     // Both sources are present, so a test below cannot pass by reading nothing.
-    expect(found.filter((path) => path.startsWith('sparrow/')).length).toBe(37)
+    expect(found.filter((path) => path.startsWith('sparrow/')).length).toBe(39)
     expect(found.filter((path) => path.startsWith('bitcoin-core-31.1/')).length).toBe(6)
   })
 

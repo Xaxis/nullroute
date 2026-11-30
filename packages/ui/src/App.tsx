@@ -259,7 +259,7 @@ const SCANNING: Record<
   },
   assemble: {
     title: 'Scan a cosigner key',
-    hint: 'The key another device shows under Multisig, as text or as the animated export SeedSigner, Jade and Keystone show. It cannot spend anything.',
+    hint: 'The key another device shows under Multisig: a text code, an animated export, or a Coldcard or Passport key file. It cannot spend anything.',
   },
   backup: {
     title: 'Scan a backup',
@@ -2118,8 +2118,9 @@ export function App() {
           // to begin with (a descriptor, a JSON backup, a JSON Lines label
           // file), and base64-encoding it would hand the screen something it
           // cannot parse and the user something they cannot check.
-          // A UR is only ever read as a PSBT, so it is base64 whatever screen
-          // asked; a screen expecting something else refuses it by name.
+          // A `ur` result is only ever a PSBT, so it is base64 whatever screen
+          // asked; a screen expecting something else refuses it by name. A key
+          // or a file sent as a UR comes back as text (INV-UI-114).
           const text =
             result.kind === 'text'
               ? result.text.trim()

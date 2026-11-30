@@ -1,0 +1,86 @@
+id: core.descriptor.key-file
+version: 1
+title: Cosigner keys read from Coldcard's and Passport's multisig key file
+assurance_tier: critical
+status: implemented
+
+purpose: >
+  Let Build a quorum collect a Coldcard or Passport cosigner by camera. Neither
+  shows its multisig key on its own: Coldcard shows its key file as a BBQr and
+  Passport as a UR `bytes`, both reach the slot as the file's JSON text, and no
+  key parser reads that. This turns the file into the `[fingerprint/path]xpub`
+  text the slot takes, which then goes through the same parse, repeated-key
+  check and review as a key typed in.
+
+covers:
+  - packages/core/src/descriptor/key-file.ts::readCosignerKey
+  - packages/core/src/descriptor/key-file.ts::KeyFileError
+
+algorithm: >
+  Text that does not begin with `{` is returned as given, trimmed. Text that
+  does is parsed as JSON, and its `xfp` (eight hex digits), `p2wsh_deriv`
+  (m/48'/0' or 1'/account'/2', with ' or h) and `p2wsh` (base58) are written
+  as `[xfp/path]p2wsh` and put through canonicalKeyExpression, which
+  lowercases the fingerprint, writes ' for h and gives the key its standard
+  prefix (Vpub to tpub, Zpub to xpub). The key must be an extended public key
+  at depth four whose child number is 2'. A stated `account` must be the
+  path's account, as a string, and a `p2wsh_desc` must be exactly
+  `wsh(sortedmulti(M,<key>/0/*,...))` with that key expression the same, in
+  canonical form, as the one written.
+
+security_notes: >
+  Critical, because the text this produces goes into a quorum. Every check is
+  one the file can fail on its own: the path is a P2WSH multisig account, the
+  key is at the depth and child number the path says, the fingerprint is not
+  zero, and the file's own account and descriptor line agree with its key.
+  Coldcard's on-device quorum builder checks the depth against the path in the
+  same way (shared/multisig.py, check_xpub). A file that disagrees with itself
+  is refused rather than read by whichever field looked right.
+
+  What nothing on this device can check is that the key belongs to the seed
+  the fingerprint names: the account key is three hardened steps from the
+  master. The fingerprint is on screen beside each slot, the descriptor still
+  goes through review, where a quorum this device holds no key in is refused
+  (INV-MULTI-6), and a key already in the quorum is refused as a repeat
+  however it is written (INV-MULTI-17).
+
+references:
+  - Coldcard/firmware fab5f64a8346e9a1d71d0792e49bb0f1ca9422a8, shared/multisig.py export_multisig_xpubs and check_xpub, shared/chains.py MS_STD_DERIVATIONS, shared/descriptor.py multisig_descriptor_template, testing/data/multisig/ccxp-0F056943.json and ccxp-6BA6CFD0.json (quoted, not copied)
+  - Foundation-Devices/passport2 v2.4.0-beta-7 (56d5af8d7c93a9b9d2c64211164446799af2ec33), ports/stm32/boards/Passport/modules/wallets/multisig_json.py
+  - Sparrow d61b2a6ad3df1ec5a8c933cff5896c9445f78075, ColdcardMultisigTest.importKeystore2b
+  - spec/interop/README.md ("Coldcard multisig key files")
+  - https://github.com/bitcoin/bips/blob/master/bip-0048.mediawiki
+
+invariants:
+  - id: INV-KEYFILE-1
+    statement: >
+      Coldcard's multisig key file gives `[fingerprint/48'/coin'/account'/2']`
+      and its P2WSH key under the standard prefix, character for character
+      the key expression Coldcard's own `p2wsh_desc` line writes for it, for
+      both of Sparrow's copies of Coldcard's files, for the file as Coldcard
+      writes it now in either hardened spelling, and for Passport's, and
+      Build a quorum assembles what it gives. Text that is not such a file is
+      returned as given.
+    tests:
+      - packages/core/test/descriptor.key-file.test.ts::reads-coldcards-key-file-as-coldcard-writes-the-key
+      - packages/core/test/descriptor.key-file.test.ts::reads-the-file-as-current-coldcard-and-passport-firmware-write-it
+      - packages/core/test/descriptor.key-file.test.ts::gives-a-key-build-a-quorum-takes
+      - packages/core/test/descriptor.key-file.test.ts::passes-anything-else-on-as-given
+
+  - id: INV-KEYFILE-2
+    statement: >
+      Each of these is refused with a KeyFileError saying why: text beginning
+      `{` that is not JSON; no `p2wsh` or `p2wsh_deriv`, or a key that is not
+      text; no fingerprint, one not eight hex digits, or zero; a path that is
+      not a P2WSH multisig account at coin 0 or 1 (nested, BIP-45, another
+      coin, unhardened, without m); a key with anything after it, a raw key,
+      a private key or a mistyped one; a key not four steps from a master key
+      ending 2', such as the nested or BIP-45 key from the same file; an
+      account other than the path's; and a `p2wsh_desc` that is not Coldcard's
+      form or names another key, fingerprint or path.
+    tests:
+      - packages/core/test/descriptor.key-file.test.ts::refuses-each-file-it-cannot-take-a-key-from
+
+threats:
+  - INV-MULTI-6
+  - INV-MULTI-17

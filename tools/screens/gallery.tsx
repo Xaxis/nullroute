@@ -877,6 +877,31 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       onBack={noop}
     />
   ),
+  // A Coldcard key file whose P2WSH key is given the nested script's path,
+  // scanned into a slot: the screen arrives with the reason it filled none
+  // (INV-UI-115). Nothing to tap, the refusal is drawn as the screen mounts.
+  'assemble-key-file-unread': () => (
+    <AssembleQuorumScreen
+      identity={DEVICE}
+      nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
+      onOurKey={async () =>
+        Promise.resolve({
+          keyExpression: `[73c5da0a/48'/0'/0'/2']${XPUB}`,
+          masterFingerprint: '73c5da0a',
+        })
+      }
+      onAssemble={never}
+      onReview={noop}
+      onScan={noop}
+      scanned={JSON.stringify({
+        p2wsh_deriv: "m/48'/1'/0'/1'",
+        p2wsh:
+          'Vpub5nUnvPehg1VYQh13dGznx1P9moac3SNUrn3qhU9r85RhXabYbSSBNsNNwyR7akozAZJw1SZmRRjry1zY8PWMuw8Ga1vQZ5qzPjKyTDQwtzs',
+        xfp: '6BA6CFD0',
+      })}
+      onBack={noop}
+    />
+  ),
   'labels-failed': () => (
     <LabelsScreen
       identity={DEVICE}

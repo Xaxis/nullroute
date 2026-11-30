@@ -25,6 +25,8 @@ export type {
 } from './parse.js'
 
 export { tapTreeLeaves } from './parse.js'
+
+export { KeyFileError, readCosignerKey } from './key-file.js'
 export type { TapTree } from './parse.js'
 
 export {

@@ -220,7 +220,11 @@ by listing what it has not finished. The procedure:
      keys, build it here**. Collect the other keys by camera or paste and choose
      the threshold; the device adds its own. Another nullroute's or a Krux's key
      is a text code; SeedSigner, Jade and Keystone show an animated one, which is
-     read too. Order does not matter: the same
+     read too. A Coldcard Q shows its key file as a QR (Settings, Multisig
+     Wallets, Export XPUB), and Passport shows the same file for Sparrow's
+     multisig; the slot takes the P2WSH key from it, checked against the path
+     the file gives and, from a current Coldcard, against the descriptor line
+     beside it. Order does not matter: the same
      keys give a byte-identical descriptor, so the checksum in step 5 differs
      only when the KEYS differ. A key given as its account key alone, which
      is how each device shows it, is written with `/<0;1>/*`, receive and

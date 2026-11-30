@@ -322,6 +322,18 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-to-hand-over
       - packages/ui/test/multisig-screen.test.tsx::will-not-check-an-empty-descriptor
 
+  - id: INV-UI-115
+    statement: >
+      Build a quorum puts a scanned Coldcard or Passport multisig key file into
+      a slot as the key it names, `[fingerprint/48'/coin'/account'/2']xpub`,
+      which is what it hands to the assembler; a file core refuses fills no
+      slot, and the reason is on this screen. The file's JSON used to go into
+      the slot as scanned and be refused at build as a key that could not be
+      read.
+    tests:
+      - packages/ui/test/assemble-quorum-screen.test.tsx::puts-a-scanned-key-file-in-a-slot-as-its-key
+      - packages/ui/test/assemble-quorum-screen.test.tsx::says-why-a-key-file-was-not-read-and-fills-nothing
+
   - id: INV-UI-114
     statement: >
       A cosigner key sent as a UR (`crypto-account`, `account-descriptor`,

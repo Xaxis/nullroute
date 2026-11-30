@@ -1,5 +1,5 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react'
-import { MAX_MULTISIG_KEYS } from '@nullroute/core'
+import { MAX_MULTISIG_KEYS, readCosignerKey } from '@nullroute/core'
 import { Screen } from '../components/Screen.js'
 import { Refusal } from '../components/Refusal.js'
 import { Button } from '../components/Button.js'
@@ -118,6 +118,8 @@ export function AssembleQuorumScreen(props: AssembleQuorumScreenProps): ReactEle
   const [threshold, setThreshold] = useState(initialThreshold ?? 2)
   const [built, setBuilt] = useState<AssembledView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Why a scanned key file could not be read, so it filled no slot. */
+  const [unread, setUnread] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   // This device's own key, in slot one and not editable. Leaving somebody to
@@ -138,13 +140,25 @@ export function AssembleQuorumScreen(props: AssembleQuorumScreenProps): ReactEle
     void loadOurs()
   }, [loadOurs])
 
-  // A scanned key goes into the first empty slot that is not ours.
+  // A scanned key goes into the first empty slot that is not ours. A
+  // Coldcard's or Passport's key file is read as the key it names first, so
+  // the slot shows the fingerprint and path to compare with that signer's
+  // screen (INV-UI-115). One that cannot be read fills nothing and says why:
+  // its JSON in a slot would be refused later as a key that cannot be read,
+  // with the reason lost.
   useEffect(() => {
     if (scanned === undefined || scanned.length === 0) return
+    let key: string
+    try {
+      key = readCosignerKey(scanned)
+    } catch (err) {
+      setUnread((err as Error).message)
+      return
+    }
     setKeys((current) => {
-      const index = current.findIndex((key, position) => position > 0 && key.trim().length === 0)
-      if (index === -1) return [...current, scanned]
-      return current.map((key, position) => (position === index ? scanned : key))
+      const index = current.findIndex((slot, position) => position > 0 && slot.trim().length === 0)
+      if (index === -1) return [...current, key]
+      return current.map((slot, position) => (position === index ? key : slot))
     })
   }, [scanned])
 
@@ -291,6 +305,11 @@ export function AssembleQuorumScreen(props: AssembleQuorumScreenProps): ReactEle
       {error !== null && (
         <Refusal title="Not built" testId="assemble-error">
           {error}
+        </Refusal>
+      )}
+      {unread !== null && (
+        <Refusal title="Key not read" testId="assemble-unread">
+          {unread}
         </Refusal>
       )}
 

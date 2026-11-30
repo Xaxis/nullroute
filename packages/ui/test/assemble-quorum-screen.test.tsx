@@ -12,8 +12,11 @@
  * through the review that refuses a quorum this device holds no key in.
  */
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { readCosignerKey } from '@nullroute/core'
 import { AssembleQuorumScreen } from '../src/screens/AssembleQuorumScreen.js'
 
 afterEach(cleanup)
@@ -252,6 +255,60 @@ describe('AssembleQuorumScreen', () => {
     await waitFor(() => {
       expect(onAssemble).toHaveBeenCalledWith(3, [OURS, THEIRS, third])
     })
+  })
+
+  /**
+   * INV-UI-115. A Coldcard's key file, scanned, goes into the slot as the key
+   * it names: the fingerprint and path the person compares with the signer's
+   * screen, not its JSON. Here Sparrow's copy of one; what the key is, core's
+   * tests prove against Coldcard's own descriptor line for it.
+   */
+  it('puts-a-scanned-key-file-in-a-slot-as-its-key', async () => {
+    const file = readFileSync(
+      resolve(process.cwd(), 'spec/interop/sparrow/cc-multisig-keystore-2.json'),
+      'utf8'
+    )
+    const { onAssemble } = setup({ scanned: file })
+    await waitFor(() => {
+      expect(screen.getByTestId<HTMLTextAreaElement>('assemble-key-1').value).toBe(
+        readCosignerKey(file)
+      )
+      expect(screen.getByTestId('assemble-our-key').textContent).toContain('73c5da0a')
+    })
+    expect(screen.getByTestId<HTMLTextAreaElement>('assemble-key-1').value).toMatch(
+      /^\[6ba6cfd0\/48'\/1'\/0'\/2'\]tpub/
+    )
+    expect(screen.queryByTestId('assemble-unread')).toBeNull()
+    fireEvent.click(screen.getByTestId('assemble-build'))
+    await waitFor(() => {
+      expect(onAssemble).toHaveBeenCalledWith(2, [OURS, readCosignerKey(file)])
+    })
+  })
+
+  /**
+   * INV-UI-115. A key file that cannot be read fills no slot and says why on
+   * this screen, where the signer that showed it is still in hand. Here its
+   * P2WSH key under the nested script's path.
+   */
+  it('says-why-a-key-file-was-not-read-and-fills-nothing', async () => {
+    const file = JSON.stringify({
+      ...(JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), 'spec/interop/sparrow/cc-multisig-keystore-2.json'),
+          'utf8'
+        )
+      ) as Record<string, unknown>),
+      p2wsh_deriv: "m/48'/1'/0'/1'",
+    })
+    setup({ scanned: file })
+    await waitFor(() => {
+      expect(screen.getByTestId('assemble-unread').textContent).toMatch(
+        /A P2WSH multisig key is at/
+      )
+      expect(screen.getByTestId('assemble-our-key').textContent).toContain('73c5da0a')
+    })
+    expect(screen.getByTestId<HTMLTextAreaElement>('assemble-key-1').value).toBe('')
+    expect(screen.getByTestId<HTMLButtonElement>('assemble-build').disabled).toBe(true)
   })
 
   it('reports-a-refused-assembly', async () => {
