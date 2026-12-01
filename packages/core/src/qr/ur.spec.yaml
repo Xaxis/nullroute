@@ -123,6 +123,14 @@ invariants:
       - packages/core/test/qr.ur.test.ts::refuses-a-first-frame-that-claims-an-impossible-size
       - packages/core/test/qr.ur.test.ts::draws-only-the-fragments-it-mixes
 
+  - id: INV-UR-7
+    statement: >
+      Mutated UR text, and mutated CBOR offered as crypto-psbt or psbt, is
+      read or refused with UrError (or PsbtError for a PSBT that decodes
+      from it) and nothing else. Seeded, so a run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::ur-refuses-mutated-frames-and-psbts-with-ur-or-psbt-error
+
 vectors:
   - name: Blockchain Commons UR, bc-ur test suite and BCR papers
     file: spec/vectors/ur-bcr.json

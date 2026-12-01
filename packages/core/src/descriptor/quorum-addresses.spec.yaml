@@ -38,6 +38,16 @@ invariants:
       - packages/core/test/descriptor.quorum-addresses.test.ts::derives-the-change-branch-for-both-kinds
       - packages/core/test/descriptor.quorum-addresses.test.ts::refuses-a-single-signature-descriptor-through-the-underlying-error
 
+  - id: INV-DESC-11
+    statement: >
+      A multisig script, or a taproot multisig leaf, that lists one public
+      key twice is refused with DescriptorParseError before any address is
+      derived, compared by holder as registration compares (INV-MULTI-17).
+      One key in two separate leaves is not refused. Such a quorum reached
+      the script builder, which refused it in its own words.
+    tests:
+      - packages/core/test/descriptor.quorum-addresses.test.ts::refuses-a-quorum-that-lists-one-key-twice
+
   # This function is the one place the device turns a descriptor into
   # addresses, which is why the published descriptor vectors are bound here.
   - id: INV-DESC-9

@@ -177,6 +177,31 @@ describe('core.descriptor.parse key expressions', () => {
     expect(parseKeyExpression(`${XPUB}/0/*`).kind).toBe('extended')
   })
 
+  // INV-DPARSE-14. A raw key is a point on the curve or it is refused, as
+  // Bitcoin Core refuses it. Each of these had the right length and parsed;
+  // the parser fuzz test found them failing later, in address derivation.
+  it('refuses-a-raw-key-that-is-not-a-point', () => {
+    const G = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
+    const GY = '483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8'
+    // An x coordinate with no point above it: x^3 + 7 has no square root.
+    const OFF = '669b8afcec803a0d323e9a27f3ea8e68e8abe5a278020a929adbec52421adbd1'
+    const refused: [string, RegExp][] = [
+      [`02${OFF}`, /not a point on the curve/],
+      [`05${G}`, /not a point on the curve/],
+      [`04${G}${GY.slice(0, 62)}00`, /not a point on the curve/],
+      [`06${G}${GY}`, /hybrid public key/],
+      [`07${G}${GY}`, /hybrid public key/],
+    ]
+    for (const [key, pattern] of refused) {
+      expect(() => parseKeyExpression(key), key.slice(0, 8)).toThrow(pattern)
+    }
+    expect(() => parseDescriptor(withChecksum(`tr(${OFF})`))).toThrow(/not a point on the curve/)
+
+    // And the same points written correctly still parse.
+    for (const key of [`02${G}`, `04${G}${GY}`]) expect(parseKeyExpression(key).kind).toBe('raw')
+    expect(parseDescriptor(withChecksum(`tr(${G})`)).script.kind).toBe('tr')
+  })
+
   // INV-DPARSE-4: a descriptor is not a place for private key material.
   it('refuses-extended-private-keys', () => {
     const xprv =

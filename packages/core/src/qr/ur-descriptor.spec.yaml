@@ -77,6 +77,13 @@ invariants:
       - packages/core/test/qr.ur-descriptor.test.ts::refuses-every-paper-vector-for-what-it-is
       - packages/core/test/qr.ur-descriptor.test.ts::refuses-each-thing-a-quorum-ur-must-not-be
 
+  - id: INV-URDESC-3
+    statement: >
+      Mutated CBOR offered as crypto-output is read or refused with
+      UrError and nothing else. Seeded, so a run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::ur-descriptor-refuses-mutated-cbor-with-ur-error
+
 vectors:
   - name: BCR-2020-010's crypto-output vectors, and Core's 2-of-3 as Sparrow writes it
     file: spec/vectors/ur-descriptor.json

@@ -13,6 +13,24 @@ shows it alone: an entry that opens with the bug reads there as a bug still
 open. An entry that names nullroute.diy is about the website and stays off its
 status and home pages.
 
+## December 2026
+
+- **2026-12-01** Every parser that reads what arrives from outside runs under
+  a seeded mutation fuzz test with the rest of the suite, which asks that each
+  input is read or refused with that parser's own error
+  (`packages/core/test/fuzz.test.ts`). It found four faults, and following one
+  found a fifth. A raw public key that is not a point on the curve parsed, as
+  Bitcoin Core's parser would not, and failed later in address derivation with
+  the curve library's own message; it is now refused as it is parsed
+  (INV-DPARSE-14). A bare `sortedmulti()` was refused as "not a multisig one"
+  (INV-MULTI-5), and that refusal was the one in registration that escaped as
+  the parser's error class (INV-MULTI-18). Address derivation handed a quorum
+  listing one key twice to the script builder, which refused it in its own
+  words (INV-DESC-11), and the importer's check of a BSMS file's first address
+  let derivation's refusals out unwrapped (INV-COORD-13). None let a quorum be
+  registered. The fuzzer is not coverage-guided, and `docs/THREAT-MODEL.md`
+  says what that leaves out.
+
 ## November 2026
 
 - **2026-11-30** A code seen in the middle of a BBQr transfer stops it with a

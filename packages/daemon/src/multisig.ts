@@ -30,6 +30,7 @@ import {
   type Descriptor,
   type Network,
   type Secret,
+  DescriptorParseError,
   deriveAccountXpub,
   deriveQuorumAddresses,
   findOwnKey,
@@ -124,7 +125,16 @@ export function reviewRegistration(
   // shape is read from whichever one this descriptor is. Everything after this
   // point treats them the same.
   const taproot = descriptor.script.kind === 'tr'
-  const shape = taproot ? taprootShape(descriptor) : multisigShape(descriptor)
+  let shape: ReturnType<typeof multisigShape> | ReturnType<typeof taprootShape>
+  try {
+    shape = taproot ? taprootShape(descriptor) : multisigShape(descriptor)
+  } catch (err) {
+    // A refusal of the shape is a MultisigError like every other refusal here
+    // (INV-MULTI-18); it was the one that escaped as the parser's class. Only
+    // a refusal is rewrapped, so a fault in this code still shows as itself.
+    if (err instanceof DescriptorParseError) throw new MultisigError(err.message)
+    throw err
+  }
 
   // ONE KEY, TWO SLOTS. INV-MULTI-17. A quorum listing one public key twice,
   // under any spelling, chain code, parent or parity, needs one signer fewer

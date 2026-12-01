@@ -104,6 +104,27 @@ describe('core.descriptor.coordinator', () => {
    * It used to be surfaced as a claim with "nothing here has checked it",
    * which left the one check BIP-129 gives a signer to the user's eye.
    */
+  /**
+   * INV-COORD-13. A BSMS file whose descriptor derivation refuses is refused
+   * as a CoordinatorFormatError. Checking its first address let the parser's
+   * error out for a single key, and the script builder's own message for a
+   * key listed twice.
+   */
+  it('refuses-a-bsms-file-it-cannot-derive-from-in-its-own-error', () => {
+    const files: [string, RegExp][] = [
+      [`wpkh([4369050f/84h/0h/0h]${X1}/0/*)`, /not a multisig one/],
+      [
+        `wsh(sortedmulti(1,[4369050f/48h/0h/0h/2h]${X1}/**,[4369050f/48h/0h/0h/2h]${X1}/**))`,
+        /hold the same public key/,
+      ],
+    ]
+    for (const [template, why] of files) {
+      const read = () => importCoordinatorFile(`BSMS 1.0\n${template}\n/0/*,/1/*\nbc1qstated\n`)
+      expect(read, template.slice(0, 20)).toThrow(CoordinatorFormatError)
+      expect(read, template.slice(0, 20)).toThrow(why)
+    }
+  })
+
   it('refuses-a-bsms-first-address-its-descriptor-does-not-derive', () => {
     const template = `wsh(sortedmulti(2,[4369050f/48h/0h/0h/2h]${X1}/**,[5c9e228d/48h/0h/0h/2h]${X2}/**))`
     const unstated = importCoordinatorFile(`BSMS 1.0\n${template}\n/0/*,/1/*\n`)

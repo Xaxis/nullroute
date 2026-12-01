@@ -126,6 +126,14 @@ invariants:
       - packages/core/test/qr.bbqr.test.ts::refuses-a-compressed-transfer-that-inflates-past-the-cap
       - packages/core/test/qr.bbqr.test.ts::reads-compressed-parts-it-does-not-write
 
+  - id: INV-QR-12
+    statement: >
+      Mutated BBQr parts, alone and inside the real transfers in
+      spec/vectors, are read, joined or refused with BbqrError and nothing
+      else, decompression included. Seeded, so a run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::bbqr-refuses-mutated-parts-and-transfers-with-bbqr-error
+
 vectors:
   - name: Signer profile SP-TX-2 to SP-TX-6, BBQr PSBT transport
     file: spec/vectors/signer-profile/bbqr-psbt.json

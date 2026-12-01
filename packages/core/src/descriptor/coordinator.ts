@@ -26,7 +26,7 @@
  * through something the descriptor parser would reject.
  */
 
-import { descriptorKeys, parseDescriptor, type Descriptor } from './parse.js'
+import { DescriptorParseError, descriptorKeys, parseDescriptor, type Descriptor } from './parse.js'
 import { withChecksum } from './checksum.js'
 import { deriveQuorumAddresses } from './quorum-addresses.js'
 import { networkById } from '../network/networks.js'
@@ -562,9 +562,20 @@ function accountBranches(template: string, parsed: Descriptor): ImportedDescript
  * computed from.
  */
 function firstAddresses(descriptor: Descriptor): (string | undefined)[] {
-  return (['mainnet', 'testnet3', 'regtest'] as const).map(
-    (id) => deriveQuorumAddresses(descriptor, { network: networkById(id), count: 1 })[0]?.address
-  )
+  try {
+    return (['mainnet', 'testnet3', 'regtest'] as const).map(
+      (id) => deriveQuorumAddresses(descriptor, { network: networkById(id), count: 1 })[0]?.address
+    )
+  } catch (err) {
+    // A descriptor derivation refuses, a single key or a key listed twice,
+    // is refused in this module's own class. It escaped as the parser's,
+    // the one path out of here that did (INV-COORD-13). A fault in this
+    // code still shows as itself.
+    if (!(err instanceof DescriptorParseError)) throw err
+    throw new CoordinatorFormatError(
+      `That BSMS file describes a wallet this device will not take as a quorum. ${err.message}`
+    )
+  }
 }
 
 /**

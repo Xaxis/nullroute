@@ -101,7 +101,8 @@ invariants:
 
   - id: INV-MULTI-5
     statement: >
-      Shapes this device does not fully understand are refused, as is a
+      Shapes this device does not fully understand are refused, each named
+      for what it is, a bare multi() or sortedmulti() as bare, as is a
       derivation count large enough to hang the device.
     tests:
       - packages/core/test/descriptor.multisig.test.ts::refuses-shapes-it-does-not-understand

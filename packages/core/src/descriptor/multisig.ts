@@ -110,6 +110,15 @@ export function multisigShape(descriptor: Descriptor): MultisigShape {
   } else if (script.kind === 'sh') {
     kind = 'sh'
     body = inner(script.inner)
+  } else if (script.kind === 'multi' || script.kind === 'sortedmulti') {
+    // Bare multisig, which BIP-383 allows at the top level (the parser already
+    // refuses a bare multi_a). It was refused as "a sortedmulti descriptor,
+    // not a multisig one", which contradicts itself; the parser fuzz test
+    // found it (INV-MULTI-5).
+    throw new DescriptorParseError(
+      `That is a bare ${script.kind}() with nothing around it. This device registers a ` +
+        `quorum only inside wsh(...), sh(wsh(...)) or sh(...).`
+    )
   } else {
     throw new DescriptorParseError(
       `This is a ${script.kind} descriptor, not a multisig one. Expected wsh(...), ` +

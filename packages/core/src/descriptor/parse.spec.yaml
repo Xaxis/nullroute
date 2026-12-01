@@ -225,6 +225,29 @@ invariants:
       - packages/core/test/vectors.bip389.test.ts::handles-every-published-valid-multipath-descriptor
       - packages/daemon/test/registration-derivable.test.ts::refuses-a-quorum-whose-multipath-offers-three-values
 
+  - id: INV-DPARSE-14
+    statement: >
+      A raw public key is a point on secp256k1 or the descriptor is refused,
+      as Bitcoin Core refuses it: compressed and uncompressed keys are read
+      as points, an x-only key is lifted to one, and a hybrid key (06 or 07)
+      is refused by name. The parser checked only the length, so such a key
+      parsed and then failed in address derivation with the curve library's
+      own message.
+    tests:
+      - packages/core/test/descriptor.parse.test.ts::refuses-a-raw-key-that-is-not-a-point
+
+  - id: INV-DPARSE-15
+    statement: >
+      Mutations of every descriptor in spec/vectors and spec/interop, with
+      the checksum recomputed and without, are parsed or refused with
+      DescriptorParseError or DescriptorChecksumError and nothing else. A
+      quorum mutated around its keys, now and then with a digit of a raw key
+      changed, is read on through its shape to two addresses on each branch
+      under the same rule, and more than a tenth get that far. Seeded, so a
+      run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::descriptor-parse-refuses-mutations-with-its-own-errors
+
 vectors:
   - name: BIP-380 key expression test vectors, extracted from the BIP text
     file: spec/vectors/bip380-key-expressions.json

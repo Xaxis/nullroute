@@ -28,6 +28,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { base58 } from '@scure/base'
 import { HDKey } from '@scure/bip32'
 import * as btc from '@scure/btc-signer'
+import { PubT, validatePubkey } from '@scure/btc-signer/utils.js'
 import { toBtcNetwork } from '../address/address.js'
 import { NETWORKS } from '../network/networks.js'
 import { HARDENED_OFFSET, PathError, parsePath } from '../derive/path.js'
@@ -529,9 +530,27 @@ export function parseKeyExpression(input: string): KeyExpression {
         `${String(byteLength)}.`
     )
   }
-  // Parsed to confirm it is well-formed hex of the stated length, and discarded:
-  // the descriptor keeps the canonical lowercase text.
-  hexToBytes(rest)
+  // Read to confirm it is a point on the curve, and discarded: the descriptor
+  // keeps the canonical lowercase text. Bitcoin Core refuses a key that is
+  // not a point ("Pubkey is invalid") and a hybrid one; this parser read only
+  // the length, and the key then failed in address derivation with the curve
+  // library's own message (INV-DPARSE-14, found by the parser fuzz test).
+  const bytes = hexToBytes(rest)
+  if (byteLength === 65 && (bytes[0] === 0x06 || bytes[0] === 0x07)) {
+    throw new DescriptorParseError(
+      `Key ${JSON.stringify(rest.slice(0, 24))}... is a hybrid public key, which ` +
+        `descriptors do not allow. Export the key compressed.`
+    )
+  }
+  try {
+    validatePubkey(bytes, byteLength === 32 ? PubT.schnorr : PubT.ecdsa)
+  } catch (err) {
+    if (err instanceof TypeError) throw err
+    throw new DescriptorParseError(
+      `Key ${JSON.stringify(rest.slice(0, 24))}... is not a public key: it is not a ` +
+        `point on the curve. Check that it was copied whole.`
+    )
+  }
 
   return {
     kind: 'raw',

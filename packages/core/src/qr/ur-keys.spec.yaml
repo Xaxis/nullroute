@@ -127,6 +127,14 @@ invariants:
     tests:
       - packages/core/test/qr.ur-keys.test.ts::passes-a-bytes-ur-on-as-text-and-only-text
 
+  - id: INV-URKEY-5
+    statement: >
+      Mutated CBOR offered as each key type this module reads, and as
+      bytes, is read or refused with UrError and nothing else. Seeded, so
+      a run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::ur-keys-refuses-mutated-cbor-with-ur-error
+
 vectors:
   - name: UR key exports from Keystone, SeedSigner, Sparrow's hummingbird and the BCR papers
     file: spec/vectors/ur-keys.json

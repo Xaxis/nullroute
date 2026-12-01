@@ -137,6 +137,15 @@ invariants:
     tests:
       - packages/daemon/test/multisig.test.ts::warns-when-this-devices-key-names-one-branch
 
+  - id: INV-MULTI-18
+    statement: >
+      Registration refuses whatever it will not register with a
+      MultisigError: a descriptor that does not parse, and a shape it does
+      not register, such as a bare sortedmulti() or a single key. A refusal
+      of the shape escaped as the parser's own class.
+    tests:
+      - packages/daemon/test/multisig.test.ts::refuses-whatever-it-will-not-register-with-a-multisig-error
+
 threats:
   - INV-PSBT-2
   - INV-MULTI-6

@@ -175,7 +175,14 @@ describe('core.descriptor.key-file', () => {
       ],
       ['unhardened', text({ ...old, p2wsh_deriv: "m/48'/1'/0'/2" }), /A P2WSH multisig key is at/],
       ['suffix', text({ ...old, p2wsh: `${vpub}/0/*` }), /not an extended key/],
-      ['raw key', text({ ...old, p2wsh: '1'.repeat(64) }), /not an extended key/],
+      // A real x-only key: 77G's x coordinate, which has no 0 in it, so it
+      // passes the base58 alphabet and is refused for what it is. Sixty-four
+      // 1s stood here, which is not a point and is now refused as parsed.
+      [
+        'raw key',
+        text({ ...old, p2wsh: '59dbf46f8c94759ba21277c33784f41645f7b44f6c596a58ce92e666191abe3e' }),
+        /not an extended key/,
+      ],
       [
         'private key',
         text({

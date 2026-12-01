@@ -70,5 +70,13 @@ invariants:
       - packages/core/test/qr.pmofn.test.ts::tells-a-frame-from-other-text
       - packages/core/test/qr.pmofn.test.ts::refuses-each-frame-it-must-not-join
 
+  - id: INV-PMOFN-3
+    statement: >
+      Frames cut from the interop files, one of them mutated, are joined
+      or refused with PmofnError and nothing else. Seeded, so a run
+      repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::pmofn-refuses-mutated-frames-with-pmofn-error
+
 threats:
   - INV-PMOFN-2

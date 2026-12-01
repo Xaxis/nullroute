@@ -233,6 +233,23 @@ invariants:
       - packages/core/test/interop.fixtures.test.ts::reads-multipath-descriptors-as-core-expands-them
       - packages/core/test/interop.fixtures.test.ts::refuses-real-exports-in-formats-it-does-not-read
 
+  - id: INV-COORD-13
+    statement: >
+      A BSMS file whose descriptor address derivation refuses, a single key
+      or a key listed twice, is refused with CoordinatorFormatError. The
+      check of its first address let the parser's error out, and the script
+      builder's own message.
+    tests:
+      - packages/core/test/descriptor.coordinator.test.ts::refuses-a-bsms-file-it-cannot-derive-from-in-its-own-error
+
+  - id: INV-COORD-12
+    statement: >
+      Mutations of every file in spec/interop are imported or refused with
+      CoordinatorFormatError and nothing else, the descriptor parser's
+      refusals included. Seeded, so a run repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::coordinator-import-refuses-mutated-files-with-coordinator-format-error
+
 vectors:
   - name: Real coordinator exports from Sparrow's test resources and Bitcoin Core 31.1
     file: spec/interop/SHA256SUMS

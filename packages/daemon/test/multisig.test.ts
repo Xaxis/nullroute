@@ -264,4 +264,29 @@ describe('daemon.multisig', () => {
     const single = withChecksum(`wpkh(${accountXpub(OURS)}/<0;1>/*)`)
     expect(() => review(single)).toThrow(/not a multisig one/)
   })
+
+  // INV-MULTI-18. Every refusal is a MultisigError, a shape it does not
+  // register as much as a descriptor that does not parse. The shape refusal
+  // escaped as the parser's own class, which the parser fuzz test found
+  // through a bare sortedmulti() that also read "not a multisig one".
+  it('refuses-whatever-it-will-not-register-with-a-multisig-error', () => {
+    const keys = [accountXpub(OURS), accountXpub(COSIGNER_B), accountXpub(COSIGNER_C)]
+    const each = keys.map((xpub) => `${xpub}/<0;1>/*`).join(',')
+    const refused: [string, RegExp][] = [
+      [`sortedmulti(2,${each})`, /bare sortedmulti\(\) with nothing around it/],
+      [`wpkh(${keys[0] ?? ''}/<0;1>/*)`, /not a multisig one/],
+      [`wsh(pk(${keys[0] ?? ''}/<0;1>/*))`, /Expected multi\(\) or sortedmulti\(\)/],
+      // A raw key that is not a point. It parsed, and review then failed in
+      // address derivation with the curve library's own message.
+      [
+        `wsh(sortedmulti(2,${keys[0] ?? ''}/<0;1>/*,02669b8afcec803a0d323e9a27f3ea8e68e8abe5a278020a929adbec52421adbd1))`,
+        /not a point on the curve/,
+      ],
+    ]
+    for (const [body, message] of refused) {
+      const run = () => review(withChecksum(body))
+      expect(run, body.slice(0, 20)).toThrow(MultisigError)
+      expect(run, body.slice(0, 20)).toThrow(message)
+    }
+  })
 })

@@ -65,7 +65,7 @@ section says which.
 | Sighash abuse | Any flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing. The block, like every blocking warning, lifts only for a request that carries an explicit override for that one signature, and nothing stores it | INV-PSBT-3, INV-SIG-3 |
 | Hidden timelock or RBF state | BIP-125 replaceability, an `nLockTime` that consensus enforces (and one it ignores, said as ignored), and BIP-68 relative locks on inputs, in human terms on the review screen | INV-PSBT-7, INV-PSBT-20, INV-PSBT-21 |
 | Signing for a script we do not own | Only inputs whose script the wallet derives are signed, one at a time by index. Every other input is left unsigned, and a transaction with none of ours is refused | INV-PSBT-1, INV-SIG-13 |
-| Hostile input parsing (PSBT, QR) | Size limits, parsers that fail closed, published invalid vectors, and a memory-safe language. No fuzz or property tests run against the PSBT or QR parsers, and no SD card parser exists | INV-PSBT-1 |
+| Hostile input parsing (PSBT, QR) | Size limits, parsers that fail closed, published invalid vectors, a memory-safe language, and a seeded mutation fuzz test that checks only that a parser fails with its own error. Not coverage-guided, and no SD card parser exists | INV-PSBT-1, INV-PSBT-24 |
 | Network exfiltration | No network code paths at all, enforced by a lint rule and a runtime listener assertion, not by convention. The one listener is a loopback bridge on 127.0.0.1, whose host is a constant | INV-NET-1, INV-NET-2, INV-NET-3, INV-BRIDGE-1 |
 | Key material reaching the frontend | The frontend receives xpubs, addresses, descriptors and PSBTs, plus three named exceptions: the mnemonic once at setup so you can write it down, a BIP-85 child mnemonic, and a backup you asked to include the seed, sealed under your passphrase. Asserted against serialized responses | INV-KEY-1 |
 | Data remanence in memory | Typed `Secret` wrapper with explicit `dispose()`, tested for zeroization. Its use is enforced by convention and review, not by lint, and there is no heap snapshot test | INV-KEY-2 |
@@ -183,10 +183,45 @@ they will find a way around.
 ### Malicious QR payloads
 
 The PSBT and QR parsers enforce size limits, fail closed, and are tested against
-published invalid vectors and real coordinator exports. They are not fuzzed:
-no fuzz or property-based test runs against them, and saying otherwise here for
-months was an overclaim. There is no SD card transport, so there is no SD
-parser to attack.
+published invalid vectors and real coordinator exports. There is no SD card
+transport, so there is no SD parser to attack.
+
+Since 1 December 2026 a fuzz test runs with the rest of the suite
+(`packages/core/test/fuzz.test.ts`). It takes every PSBT, BBQr part, UR,
+descriptor, key file and coordinator export in `spec/`, applies a few random
+mutations (bit flips, CBOR head bytes, deletions, duplications, truncations,
+splices from another input), and feeds each to the parser that reads it from
+outside: PSBT decoding and review, BBQr, UR and its key and descriptor
+readers, Specter's numbered frames, Coldcard key files, the descriptor parser
+through to derived addresses, and the coordinator importer. It asks one
+thing: that each input is read or refused with that parser's own error, never
+a `TypeError`, a `RangeError` or a library's message nobody wrote, and that no
+case takes more than three seconds. It found four faults when it was
+written, and following one of them found a fifth:
+
+1. The descriptor parser accepted a raw key that is not a point on the curve,
+   which Bitcoin Core refuses (INV-DPARSE-14).
+2. Registration refused a bare `sortedmulti()` as "not a multisig one"
+   (INV-MULTI-5).
+3. That refusal, alone among registration's, escaped as the parser's error
+   class (INV-MULTI-18).
+4. Address derivation passed a quorum that lists one key twice to the script
+   builder, which refused it in its own words (INV-DESC-11).
+5. The importer's check of a BSMS file's first address let derivation's
+   refusals out unwrapped (INV-COORD-13).
+
+None let a quorum be registered: registration refuses a key listed twice
+itself (INV-MULTI-17), and refused the rest with a message nobody wrote. The
+off-curve key got furthest, accepted by the importer before registration
+refused it.
+
+Know its limits. It is a plain mutation fuzzer written for this project,
+because a fuzzing library would be a dependency, not a coverage-guided one
+such as libFuzzer or AFL: it reaches what small changes to real inputs reach,
+and nothing steers it toward code those leave alone. The seed is fixed so a
+failure repeats, which also means CI runs the same 300 cases per target every
+time; wider runs are local (`FUZZ_CASES`, `FUZZ_SEED`). It does not check that
+a refusal is the right one, which the other tests do.
 
 It used to credit removable media being mounted `noexec,nosuid,nodev` as well.
 Nothing in this repository mounts removable media for a payload: there is no

@@ -14,6 +14,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  DescriptorParseError,
   deriveAccountXpub,
   deriveMultisigAddresses,
   deriveQuorumAddresses,
@@ -121,6 +122,32 @@ describe('core.descriptor.quorum-addresses', () => {
    * INV-DESC-8. A descriptor that is not a quorum is refused by the function
    * that knows why, rather than by a third vaguer message written here.
    */
+  /**
+   * INV-DESC-11. A quorum that lists one key twice is refused here, in this
+   * module's words, for both kinds. It reached the script builder, which
+   * threw "Multisig: non-uniq pubkey" with the keys after it; the parser fuzz
+   * test found it.
+   */
+  it('refuses-a-quorum-that-lists-one-key-twice', () => {
+    const [first = '', second = ''] = keys()
+    const twice = [
+      `wsh(sortedmulti(1,${first},${first}))`,
+      `wsh(multi(2,${first},${second},${first}))`,
+      `tr(${NUMS},sortedmulti_a(1,${second},${second}))`,
+      `tr(${NUMS},{pk(${first}),multi_a(1,${first},${first})})`,
+    ]
+    for (const text of twice) {
+      const descriptor = parseDescriptor(withChecksum(text))
+      const derive = () => deriveQuorumAddresses(descriptor, { network: NETWORK, count: 1 })
+      expect(derive, text.slice(0, 24)).toThrow(DescriptorParseError)
+      expect(derive, text.slice(0, 24)).toThrow(/hold the same public key/)
+    }
+    // One key in two leaves is not a key listed twice: each leaf is its own
+    // script, and a tree that reuses a key across leaves derives as before.
+    const across = parseDescriptor(withChecksum(`tr(${NUMS},{pk(${first}),pk(${first})})`))
+    expect(deriveQuorumAddresses(across, { network: NETWORK, count: 1 })).toHaveLength(1)
+  })
+
   it('refuses-a-single-signature-descriptor-through-the-underlying-error', () => {
     const single = parseDescriptor(withChecksum(`wpkh(${keys()[0] ?? ''})`))
     expect(() => deriveQuorumAddresses(single, { network: NETWORK, start: 0, count: 1 })).toThrow(

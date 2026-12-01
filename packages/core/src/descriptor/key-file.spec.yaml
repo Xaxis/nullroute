@@ -81,6 +81,14 @@ invariants:
     tests:
       - packages/core/test/descriptor.key-file.test.ts::refuses-each-file-it-cannot-take-a-key-from
 
+  - id: INV-KEYFILE-3
+    statement: >
+      Mutations of the Coldcard key files in spec/interop are read or
+      refused with KeyFileError and nothing else. Seeded, so a run
+      repeats.
+    tests:
+      - packages/core/test/fuzz.test.ts::key-file-refuses-mutated-files-with-key-file-error
+
 threats:
   - INV-MULTI-6
   - INV-MULTI-17

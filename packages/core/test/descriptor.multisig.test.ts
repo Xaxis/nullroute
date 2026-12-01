@@ -247,6 +247,11 @@ describe('core.descriptor.multisig', () => {
   // Shapes this device will not derive are refused, rather than approximated.
   it('refuses-shapes-it-does-not-understand', () => {
     expect(() => multisigShape(parse(`wpkh(${XPUBS[0] ?? ''}/0/*)`))).toThrow(/not a multisig one/)
+    // A bare multisig is refused as bare. It was refused as "a sortedmulti
+    // descriptor, not a multisig one", which the parser fuzz test found.
+    const bare = `sortedmulti(2,${XPUBS.map((x) => `${x}/0/*`).join(',')})`
+    expect(() => multisigShape(parse(bare))).toThrow(/bare sortedmulti\(\) with nothing around it/)
+    expect(() => multisigShape(parse(bare))).not.toThrow(/not a multisig one/)
     expect(() => multisigShape(parse(`wsh(pk(${XPUBS[0] ?? ''}/0/*))`))).toThrow(
       /Expected multi\(\) or sortedmulti\(\)/
     )
