@@ -321,6 +321,42 @@ describe('ScanScreen', () => {
   })
 
   /**
+   * INV-UI-116. Sparrow's descriptor QR for a quorum, a UR crypto-output,
+   * comes back as the descriptor's text for the multisig screen, not as a
+   * PSBT that fails to parse. What the descriptor is, core's tests prove
+   * against Bitcoin Core's keys and addresses.
+   */
+  it('reads-a-quorum-descriptor-sent-as-ur', async () => {
+    const vectors = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'spec/vectors/ur-descriptor.json'), 'utf8')
+    ) as { sparrow: { ur: string; descriptor: string } }
+    const onResult = vi.fn()
+    mount([[vectors.sparrow.ur]], onResult)
+    await waitFor(() => {
+      expect(onResult).toHaveBeenCalled()
+    })
+    expect(onResult.mock.calls[0]?.[0]).toEqual({ kind: 'text', text: vectors.sparrow.descriptor })
+  })
+
+  /**
+   * INV-UI-116. A descriptor UR core refuses is said on the scanner, and
+   * nothing is handed on. Here BCR-2020-010's fifth vector, whose first key
+   * is a master key.
+   */
+  it('refuses-a-descriptor-ur-it-must-not-read', async () => {
+    const vectors = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'spec/vectors/ur-descriptor.json'), 'utf8')
+    ) as { paper: { name: string; ur: string }[] }
+    const master = vectors.paper.find((v) => v.name === 'bcr-2020-010-vector-5')?.ur ?? ''
+    const onResult = vi.fn()
+    mount([[master]], onResult)
+    await waitFor(() => {
+      expect(screen.getByText(/master key/)).toBeTruthy()
+    })
+    expect(onResult).not.toHaveBeenCalled()
+  })
+
+  /**
    * INV-UI-107. A single-frame UR is a PSBT too, not text. Before UR was read
    * it went to the review screen as the string "UR:CRYPTO-PSBT/...".
    */

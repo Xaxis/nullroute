@@ -2119,8 +2119,9 @@ export function App() {
           // file), and base64-encoding it would hand the screen something it
           // cannot parse and the user something they cannot check.
           // A `ur` result is only ever a PSBT, so it is base64 whatever screen
-          // asked; a screen expecting something else refuses it by name. A key
-          // or a file sent as a UR comes back as text (INV-UI-114).
+          // asked; a screen expecting something else refuses it by name. A key,
+          // a quorum's descriptor or a file sent as a UR comes back as text
+          // (INV-UI-114, INV-UI-116).
           const text =
             result.kind === 'text'
               ? result.text.trim()

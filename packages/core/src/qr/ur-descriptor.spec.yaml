@@ -1,0 +1,89 @@
+id: core.qr.ur-descriptor
+version: 1
+title: A quorum's descriptor read from the UR Sparrow shows for it
+assurance_tier: critical
+status: implemented
+
+purpose: >
+  Let the multisig screen register a quorum from Sparrow's descriptor QR.
+  Sparrow shows a multisig wallet's descriptor as a UR `crypto-output` unless
+  every signer in it reads BBQr, and the scanner read every UR as a PSBT, so
+  that QR was refused. This writes the UR as descriptor text with its
+  checksum, which then goes through the same review as a descriptor pasted in.
+
+covers:
+  - packages/core/src/qr/ur-descriptor.ts::descriptorFromUr
+  - packages/core/src/qr/ur-descriptor.ts::DESCRIPTOR_UR_TYPES
+
+algorithm: >
+  The UR body is read by the same CBOR reader as core.qr.ur-keys, with its
+  limits. Script tags sh (400) and wsh (401) are collected from the outside
+  in, and what they wrap must be multi (406) or sortedmulti (407) around
+  {1: threshold, 2: [key]}; sh, wsh and sh(wsh) are the shapes read. Every
+  key must be an hdkey (303 or 40303), read and written as
+  `[fingerprint/path]xpub` plus its children exactly as core.qr.ur-keys does.
+  When no key has children, every key is given `/<0;1>/*`. The text is
+  `shape(multi(threshold,keys))` with the BIP-380 checksum appended.
+
+security_notes: >
+  Critical, because what this produces is offered for registration. It adds
+  nothing a review does not show: the descriptor goes to the same review as
+  one pasted in, which refuses a quorum this device holds no key in
+  (INV-MULTI-6), a key listed twice (INV-MULTI-17) and keys whose branches
+  disagree, and shows the addresses to compare with the coordinator's.
+
+  Receive and change for keys with nothing after them is a reading, and it is
+  Sparrow's: Sparrow writes every cosigner as its account key alone
+  (SettingsController.getCryptoHDKey passes no children) and reads such a UR
+  back as an account wallet with receive and change (QRScanDialog lines 599
+  to 615). Written literally it is one address per key, which registration
+  refuses (INV-MULTI-15). The rule is the one Build a quorum applies to a
+  bare account key (INV-ASM-4), and it applies only when no key has children.
+
+  The checksum is computed here because a UR carries none; its CRC-32 per
+  part guards the transcription instead. `multi` is written as `multi`, not
+  read as sorted as Sparrow reads it.
+
+references:
+  - BCR-2020-010 output descriptors (version 1), BlockchainCommons/Research e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850
+  - sparrowwallet/sparrow d61b2a6ad3df1ec5a8c933cff5896c9445f78075, SettingsController.java lines 394 to 471, QRScanDialog.java lines 599 to 622
+  - sparrowwallet/hummingbird 38b8acf414393733c8a9e67c76c36d2de6eb1be4, CryptoOutput, MultiKey, CryptoHDKey, CryptoKeypath and CryptoCoinInfo toCbor
+  - spec/interop/bitcoin-core-31.1/listdescriptors-2of3.json and deriveaddresses.json
+
+invariants:
+  - id: INV-URDESC-1
+    statement: >
+      Bitcoin Core 31.1's 2-of-3, written as Sparrow writes a multisig
+      wallet's descriptor QR, reads as Core's descriptor with each key given
+      `/<0;1>/*`, the same keys at the same origins, a valid checksum, and
+      Core's receive and change addresses. Keys that have children are
+      written as given, with nothing added to any key, and `multi` stays
+      `multi`. Registered on a device holding one of the keys, its change
+      is recognised as change.
+    tests:
+      - packages/core/test/qr.ur-descriptor.test.ts::reads-sparrows-descriptor-qr-as-the-quorum-core-built
+      - packages/core/test/qr.ur-descriptor.test.ts::writes-keys-that-have-children-as-given
+      - packages/daemon/test/multisig-assemble.ipc.test.ts::registers-sparrows-descriptor-qr-with-its-change
+
+  - id: INV-URDESC-2
+    statement: >
+      Each of these is refused with a UrError naming it: every one of
+      BCR-2020-010's five vectors (single-key outputs, a quorum of single
+      public keys, a master key); taproot; any nesting other than sh, wsh and
+      sh(wsh); a multisig tag with nothing around it; no threshold, no keys or
+      an unknown field; a single public key among the keys; and a UR of
+      another type. Anything the key reader refuses is refused here too.
+    tests:
+      - packages/core/test/qr.ur-descriptor.test.ts::refuses-every-paper-vector-for-what-it-is
+      - packages/core/test/qr.ur-descriptor.test.ts::refuses-each-thing-a-quorum-ur-must-not-be
+
+vectors:
+  - name: BCR-2020-010's crypto-output vectors, and Core's 2-of-3 as Sparrow writes it
+    file: spec/vectors/ur-descriptor.json
+    sha256: 07b712fd310688521b6ec5845d8dbbb3addf1f67da10b72d9537d50a1538b4ed
+    source: https://github.com/BlockchainCommons/Research/blob/e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850/papers/bcr-2020-010-output-desc.md
+
+threats:
+  - INV-MULTI-6
+  - INV-MULTI-15
+  - INV-MULTI-17

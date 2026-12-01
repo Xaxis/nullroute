@@ -240,7 +240,12 @@ by listing what it has not finished. The procedure:
      Bitcoin Core's `listdescriptors` output and `importdescriptors` arrays,
      and one-descriptor-per-line files such as Jade's and Keystone's exports
      and Sparrow's Output Descriptor export, with or without a `Receive:` and
-     `Change:` or `External:` and `Internal:` label in front of each line. All
+     `Change:` or `External:` and `Internal:` label in front of each line. By
+     camera it also reads Sparrow's descriptor QR, a UR `crypto-output`.
+     Sparrow writes each cosigner there as its account key alone and reads
+     that back as receive and change, so each key is given `/<0;1>/*`; that
+     reading is tested with Bitcoin Core's 2-of-3 written the way Sparrow's
+     encoder writes it, and gives Core's addresses. All
      but Sparrow's descriptor export, Nunchuk's BSMS file and Bitkey's labels
      are tested against
      real files from the other program,
@@ -616,8 +621,10 @@ export SeedSigner, Jade and Keystone show, a UR `crypto-account` (or
 checks as it checks a key typed in. It is tested against SeedSigner's and
 Keystone's own test vectors and the Blockchain Commons papers; Jade's is read
 from its source, which writes the same structure as Keystone's. A UR holding a
-private key or a master key is refused. A `bytes` UR is read as the text file
-it carries. Later UR frames mix several pieces,
+private key or a master key is refused. Sparrow's descriptor QR, a UR
+`crypto-output`, is read as the quorum's descriptor text for the multisig
+screen. A `bytes` UR is read as the text file it carries. Later UR frames mix
+several pieces,
 so a missed frame can be recovered from the ones after it; progress counts
 pieces known, not frames seen. UR carries a checksum of the whole transaction,
 so two UR transfers are always told apart.

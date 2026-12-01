@@ -322,6 +322,17 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-to-hand-over
       - packages/ui/test/multisig-screen.test.tsx::will-not-check-an-empty-descriptor
 
+  - id: INV-UI-116
+    statement: >
+      A quorum's descriptor sent as a UR `crypto-output`, as Sparrow shows a
+      multisig wallet's descriptor, is handed back as its descriptor text for
+      the multisig screen's review. A descriptor UR core refuses is said on
+      the scanner and nothing is handed back. It used to be read as a PSBT
+      and refused as not being one.
+    tests:
+      - packages/ui/test/scan-screen.test.tsx::reads-a-quorum-descriptor-sent-as-ur
+      - packages/ui/test/scan-screen.test.tsx::refuses-a-descriptor-ur-it-must-not-read
+
   - id: INV-UI-115
     statement: >
       Build a quorum puts a scanned Coldcard or Passport multisig key file into

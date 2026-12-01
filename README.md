@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Xaxis/nullroute/actions/workflows/ci.yml/badge.svg)](https://github.com/Xaxis/nullroute/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Specs](https://img.shields.io/badge/specs-41-informational)](packages/verify)
-[![Invariants](https://img.shields.io/badge/invariants-380-informational)](docs/THREAT-MODEL.md)
+[![Specs](https://img.shields.io/badge/specs-42-informational)](packages/verify)
+[![Invariants](https://img.shields.io/badge/invariants-383-informational)](docs/THREAT-MODEL.md)
 
 An air-gapped Bitcoin signing device you build from a Raspberry Pi. You roll
 100 dice, it turns them into a seed by a rule you can repeat with `sha256sum`,

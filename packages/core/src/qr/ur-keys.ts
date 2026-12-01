@@ -51,8 +51,12 @@
 import { HDKey } from '@scure/bip32'
 import { UrError, cborBytesDecode, readHead } from './ur.js'
 
-/** One CBOR data item, of the kinds these types use and no others. */
-type Item =
+/**
+ * One CBOR data item, of the kinds these types use and no others. This and
+ * the readers below are exported for ur-descriptor.ts, which reads a quorum
+ * from the same parts under the same rules; they are not package exports.
+ */
+export type Item =
   | { readonly kind: 'uint'; readonly value: number }
   | { readonly kind: 'bytes'; readonly value: Uint8Array }
   | { readonly kind: 'text'; readonly value: string }
@@ -132,7 +136,7 @@ function readItem(bytes: Uint8Array, at: number, depth: number): { item: Item; n
   }
 }
 
-function readCbor(bytes: Uint8Array): Item {
+export function readCbor(bytes: Uint8Array): Item {
   const { item, next } = readItem(bytes, 0, 0)
   if (next !== bytes.length) throw new UrError('Trailing bytes after the CBOR body.')
   return item
@@ -140,7 +144,7 @@ function readCbor(bytes: Uint8Array): Item {
 
 // --- Tags, version 1 and version 2 of each (BCR-2020-006) --------------------
 
-const HDKEY = [303, 40303]
+export const HDKEY = [303, 40303]
 const KEYPATH = [304, 40304]
 const COIN_INFO = [305, 40305]
 const OUTPUT = [308, 40308]
@@ -155,13 +159,13 @@ const SCRIPTS: ReadonlyMap<number, string> = new Map([
   [410, 'cosigner'],
 ])
 
-function map(item: Item, what: string): ReadonlyMap<number, Item> {
+export function map(item: Item, what: string): ReadonlyMap<number, Item> {
   if (item.kind !== 'map') throw new UrError(`That UR's ${what} is not a map.`)
   return item.value
 }
 
 /** The value inside one of `tags`, or the item itself when untagged and that is allowed. */
-function untag(item: Item, tags: readonly number[], what: string, optional: boolean): Item {
+export function untag(item: Item, tags: readonly number[], what: string, optional: boolean): Item {
   if (item.kind === 'tag') {
     if (!tags.includes(item.tag)) {
       throw new UrError(`That UR has tag ${String(item.tag)} where its ${what} belongs.`)
@@ -172,7 +176,7 @@ function untag(item: Item, tags: readonly number[], what: string, optional: bool
   return item
 }
 
-function uint32(item: Item | undefined, what: string): number | undefined {
+export function uint32(item: Item | undefined, what: string): number | undefined {
   if (item === undefined) return undefined
   if (item.kind !== 'uint' || item.value > 0xffffffff) {
     throw new UrError(`That UR's ${what} is not a 32-bit number.`)
@@ -187,7 +191,11 @@ function fingerprint32(item: Item | undefined, what: string): number | undefined
   return value
 }
 
-function only(entries: ReadonlyMap<number, Item>, allowed: readonly number[], what: string): void {
+export function only(
+  entries: ReadonlyMap<number, Item>,
+  allowed: readonly number[],
+  what: string
+): void {
   for (const key of entries.keys()) {
     if (!allowed.includes(key)) {
       throw new UrError(`That UR's ${what} has a field, ${String(key)}, no key export defines.`)
@@ -289,7 +297,7 @@ function readChildren(item: Item): string {
   return suffix
 }
 
-interface Key {
+export interface Key {
   readonly publicKey: Uint8Array
   readonly chainCode: Uint8Array
   readonly testnet: boolean
@@ -298,7 +306,7 @@ interface Key {
   readonly parentFingerprint: number | undefined
 }
 
-function readKey(item: Item): Key {
+export function readKey(item: Item): Key {
   const fields = map(item, 'key')
   only(fields, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'key')
   // Name and note are shown nowhere, but a field this reads is read as the
@@ -379,7 +387,7 @@ const hex8 = (value: number): string => value.toString(16).padStart(8, '0')
  * account's (BCR-2020-015, line 73); with neither, the bare xpub, which
  * Build a quorum then refuses for having no origin.
  */
-function keyExpression(key: Key, accountFingerprint?: number): string {
+export function keyExpression(key: Key, accountFingerprint?: number): string {
   const steps = key.origin?.steps ?? []
   const depth = key.origin?.depth ?? steps.length
   if (depth !== steps.length) {

@@ -1,0 +1,45 @@
+{
+  "description": "UR crypto-output vectors for core.qr.ur-descriptor. 'paper' is copied by line from BCR-2020-010 (BlockchainCommons/Research e4a4fbb186e2e7625ccdf7149aec4f0a5adaf850, papers/bcr-2020-010-output-desc.md, the line given); none is a quorum this device registers, and 'refused' is a pattern the refusal matches. 'sparrow' is Bitcoin Core 31.1's 2-of-3 from spec/interop/bitcoin-core-31.1/listdescriptors-2of3.json written as Sparrow writes a multisig wallet's descriptor QR (sparrowwallet/sparrow d61b2a6ad3df1ec5a8c933cff5896c9445f78075, SettingsController.getUROutputDescriptor and getCryptoHDKey, lines 411 to 471; hummingbird 38b8acf414393733c8a9e67c76c36d2de6eb1be4, toCbor of CryptoOutput, MultiKey, CryptoHDKey, CryptoKeypath and CryptoCoinInfo): keys in Core's order, regtest so coin info network 1, no children, each named. qr.ur-descriptor.test.ts rebuilds the CBOR from those rules and compares it with this copy.",
+  "paper": [
+    {
+      "name": "bcr-2020-010-vector-1",
+      "line": 112,
+      "what": "pkh with a single public key",
+      "ur": "ur:crypto-output/taadmutaadeyoyaxhdclaoswaalbmwfpwekijndyfefzjtmdrtketphhktmngrlkwsfnospypsasrhhhjonnvwtsqzwljy",
+      "refused": "describes pkh\\("
+    },
+    {
+      "name": "bcr-2020-010-vector-2",
+      "line": 158,
+      "what": "sh(wpkh) with a single public key",
+      "ur": "ur:crypto-output/taadmhtaadmwtaadeyoyaxhdclaxzmytkgtlkphywyoxcxfeftbbecgmectelfynfldllpisoyludlahknbbhndtkphfhlehmust",
+      "refused": "describes sh\\(wpkh\\(\\.\\.\\.\\)\\)"
+    },
+    {
+      "name": "bcr-2020-010-vector-3",
+      "line": 222,
+      "what": "sh(multi) of two single public keys",
+      "ur": "ur:crypto-output/taadmhtaadmtoeadaoaolftaadeyoyaxhdclaodladvwvyhhsgeccapewflrfhrlbsfndlbkcwutahvwpeloleioksglwfvybkdradtaadeyoyaxhdclaxpstylrvowtstynguaspmchlenegonyryvtmsmtmsgshgvdbbsrhebybtztdisfrnpfadremh",
+      "refused": "single public key"
+    },
+    {
+      "name": "bcr-2020-010-vector-4",
+      "line": 319,
+      "what": "pkh with an extended key",
+      "ur": "ur:crypto-output/taadmutaaddlonaxhdclaotdqdinaeesjzmolfzsbbidlpiyhddlcximhltirfsptlvsmohscsamsgzoaxadwtaahdcxiaksataxbtgotictnybnqdoslsmdbztsmtryatjoialnolweuramsfdtolhtbadtamtaaddyotadlncsdwykaeykaeykaocytegtqdfhaxaaattaaddyoyadlradwklawkaycyksfpdmftkiiozsfd",
+      "refused": "describes pkh\\("
+    },
+    {
+      "name": "bcr-2020-010-vector-5",
+      "line": 471,
+      "what": "wsh(multi) whose first key is a master key",
+      "ur": "ur:crypto-output/taadmetaadmtoeadadaolftaaddloxaxhdclaxsbsgptsolkltkndsmskiaelfhhmdimcnmnlgutzotecpsfveylgrbdhptbpsveosaahdcxhnganelacwldjnlschnyfxjyplrllfdrplpswdnbuyctlpwyfmmhgsgtwsrymtldamtaaddyoeadlaaxaeattaaddyoyadlnadwkaewklawktaaddloxaxhdclaoztnnhtwtpslgndfnwpzedrlomnclchrdfsayntlplplojznslfjejecpptlgbgwdaahdcxwtmhnyzmpkkbvdpyvwutglbeahmktyuogusnjonththhdwpsfzvdfpdlcndlkensamtaaddyoeadlfaewkaocyrycmrnvwattaaddyoyadlnaewkaewklawktdbsfttn",
+      "refused": "master key"
+    }
+  ],
+  "sparrow": {
+    "cbor": "d90191d90197a201020283d9012fa6035821021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f29045820bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d576305d90131a20100020106d90130a301881830f500f500f502f5021a73c5da0a0304081a1cf29716096a436f7369676e65722031d9012fa603582102f8e344630de7c05a003f854b5ce132beb6497d4e7093355033c000257ef1e074045820e34f8fe6175f53bf83187a160dd9703fdbfc7fb5d1f897e2a59cdb5ecc34171205d90131a20100020106d90130a301881830f500f500f502f5021a3442193e0304081a4b6e5297096a436f7369676e65722032d9012fa603582102fde634723943094b979eda91a764492c7fca98e1d1d7c2666e45f713fb305bdf045820290b74e9bfe101038b6405cef4233cdeac2ec83bf776983e8f27f5f083100e4905d90131a20100020106d90130a301881830f500f500f502f5021abd16bee50304081a371c3db5096a436f7369676e65722033",
+    "ur": "ur:crypto-output/taadmetaadmsoeadaoaolstaaddlolaxhdclaocyfrykzoylemtiwfinmuzcfguogabwasfrwmgudpihgwvturtalutdkplpuonedtaahdcxrknbstsgcmbkltbazerhfzpymhtiwkdegwwdcwhybtclchiokblffhsrkbdphgiaahtaadehoeadaeaoadamtaaddyotadlocsdyykaeykaeykaoykaocyjksktnbkaxaaaycycewzmscmasimfxjljkiniojtihjpcxehtaaddlolaxhdclaoyavlfyiabtvdrthtaefhlpgrhhvyeyrnrpgakigljomuecgdeortaedakbwnvtjyaahdcxvlgwmyvachhegurslscskncmbttajofhuyztlbrettyamsvoonnsuyhysfeechbgahtaadehoeadaeaoadamtaaddyotadlocsdyykaeykaeykaoykaocyeefwcffmaxaaaycygrjtgmmsasimfxjljkiniojtihjpcxeytaaddlolaxhdclaozcvaeejpesfxasgrmsnntnmeosiegadwlbsgmkvytttssaiyjtfeylbwzodyhpuraahdcxdtbdjywlrsvyadaxluieahtowkcnfnuepsdmspfrylkomkfmmydiykwtlsbebagaahtaadehoeadaeaoadamtaaddyotadlocsdyykaeykaeykaoykaocyrycmrnvwaxaaaycyemcefsreasimfxjljkiniojtihjpcxeosbnbaeki",
+    "descriptor": "wsh(sortedmulti(2,[73c5da0a/48'/0'/0'/2']tpubDE7sgmL5juFR6q7SM3sF3tVQvee83rJZxZnaxD8fWwXLCwdKMn3jTsgKoahBKgaKK3WQEB37pQFC7JxotgjMuvyJZJAKpHsDYRqjpxt8BYQ/<0;1>/*,[3442193e/48'/0'/0'/2']tpubDETh2uT6eTESPsiZ3kr5451qbbUqgBwxd95QErZyL5gZv4VCtrENttiMnoECbo3bSRXpwzKrbvx6n54oYFsNRMLttVhUTCn4iMzAVvUB3Ly/<0;1>/*,[bd16bee5/48'/0'/0'/2']tpubDEK2auztUaWoKFmBFsN9DpA7EN3SLfXr3sJLjoi4P26Zco4donhn9iKzWB3iKiVbBQoDsbK3vT2i21F6zAjiAs38VDwtn3m2bbjoAU4QEoH/<0;1>/*))#luwgd8fg"
+  }
+}

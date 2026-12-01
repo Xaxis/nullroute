@@ -10,7 +10,19 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { deriveAccountXpub, mnemonicToSeed } from '@nullroute/core'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import {
+  MAINNET,
+  REGTEST,
+  UrDecoder,
+  deriveAccountXpub,
+  deriveQuorumAddresses,
+  descriptorFromUr,
+  mnemonicToSeed,
+  parseDescriptor,
+  type Network,
+} from '@nullroute/core'
 import { createHandler } from '../src/handler.js'
 import { Session } from '../src/session.js'
 import type { BootAttestation } from '../src/boot/attestation.js'
@@ -75,6 +87,57 @@ describe('multisig.assemble from exported keys', () => {
       gapLimit: 5,
       registrations: session.registrations,
     })
+    expect(index.has(receiveZero)).toBe(true)
+    expect(changeLookup(index)(receiveZero)).toBeUndefined()
+    expect(changeLookup(index)(changeZero)).toBe("m/48'/0'/0'/2'/1/0")
+  })
+
+  /**
+   * INV-URDESC-1. Sparrow's descriptor QR for Bitcoin Core 31.1's 2-of-3,
+   * whose first key is this seed's, scanned and decoded as the scanner
+   * decodes it, registers on this device with its change recognised: the
+   * keys come with no branches, and the reading gives them receive and
+   * change. Its regtest addresses are Core's own; the session is on mainnet,
+   * where the same scripts have the addresses expected here.
+   */
+  it('registers-sparrows-descriptor-qr-with-its-change', async () => {
+    const vectors = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'spec/vectors/ur-descriptor.json'), 'utf8')
+    ) as { sparrow: { ur: string } }
+    const core = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), 'spec/interop/bitcoin-core-31.1/deriveaddresses.json'),
+        'utf8'
+      )
+    ) as { descriptor: string; result: string[][] | string[] }[]
+    const decoder = new UrDecoder()
+    decoder.receive(vectors.sparrow.ur)
+    const descriptor = descriptorFromUr(decoder.result())
+
+    const parsed = parseDescriptor(descriptor)
+    const first = (network: Network, change: boolean): string =>
+      deriveQuorumAddresses(parsed, { network, count: 1, change })[0]?.address ?? ''
+    const coreMultipath = core.find(
+      (entry) => entry.descriptor.includes('sortedmulti') && entry.descriptor.includes('<0;1>')
+    )?.result as string[][]
+    expect([first(REGTEST, false), first(REGTEST, true)]).toEqual([
+      coreMultipath[0]?.[0],
+      coreMultipath[1]?.[0],
+    ])
+
+    const review = (await call('multisig.review', { descriptor })) as {
+      warnings: readonly { kind: string }[]
+    }
+    expect(review.warnings.map((warning) => warning.kind)).not.toContain('branch')
+    await call('multisig.register', { descriptor })
+
+    const { index } = buildOwnedIndex(session.requireSeed(), session.network, {
+      gapLimit: 5,
+      registrations: session.registrations,
+    })
+    const receiveZero = first(MAINNET, false)
+    const changeZero = first(MAINNET, true)
+    expect(receiveZero.startsWith('bc1q')).toBe(true)
     expect(index.has(receiveZero)).toBe(true)
     expect(changeLookup(index)(receiveZero)).toBeUndefined()
     expect(changeLookup(index)(changeZero)).toBe("m/48'/0'/0'/2'/1/0")

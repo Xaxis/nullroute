@@ -1,8 +1,10 @@
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
   BbqrCollector,
+  DESCRIPTOR_UR_TYPES,
   KEY_UR_TYPES,
   UrDecoder,
+  descriptorFromUr,
   isUr,
   keyFromUr,
   parseBbqrPart,
@@ -29,7 +31,8 @@ import { decodeFrame } from '../lib/scanner.js'
  * payload goes back to the caller as bytes and is parsed and reviewed by the
  * ordinary code, on the ordinary screens. A UR is unwrapped to what it
  * carries, and no further: a PSBT's bytes, a cosigner key's
- * `[fingerprint/path]xpub` text (INV-UI-114), a file's text. That text is
+ * `[fingerprint/path]xpub` text (INV-UI-114), a quorum's descriptor text
+ * (INV-UI-116), a file's text. That text is
  * then parsed, checked and reviewed as a paste of it would be. The BBQr file type in the header says
  * what to try first and is never a permission: a payload announcing itself as a
  * PSBT still has to survive the PSBT parser and still has to be read by a human
@@ -205,14 +208,16 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
           setMissing([])
           if (urRef.current.complete === true) {
             const ur = urRef.current.result()
-            // A cosigner's key export, or a file, as the text it stands for.
-            // Every other type goes to psbtFromUr, which names it if it is not
-            // a PSBT either.
+            // A cosigner's key export, a quorum's descriptor, or a file, as
+            // the text it stands for. Every other type goes to psbtFromUr,
+            // which names it if it is not a PSBT either.
             result = KEY_UR_TYPES.includes(ur.type)
               ? { kind: 'text', text: keyFromUr(ur) }
-              : ur.type === 'bytes'
-                ? { kind: 'text', text: textFromUr(ur) }
-                : { kind: 'ur', type: ur.type, data: psbtFromUr(ur) }
+              : DESCRIPTOR_UR_TYPES.includes(ur.type)
+                ? { kind: 'text', text: descriptorFromUr(ur) }
+                : ur.type === 'bytes'
+                  ? { kind: 'text', text: textFromUr(ur) }
+                  : { kind: 'ur', type: ur.type, data: psbtFromUr(ur) }
           }
         } catch (err) {
           startOver(err)

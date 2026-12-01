@@ -37,3 +37,4 @@ export {
 } from './ur.js'
 
 export { KEY_UR_TYPES, keyFromUr, textFromUr } from './ur-keys.js'
+export { DESCRIPTOR_UR_TYPES, descriptorFromUr } from './ur-descriptor.js'

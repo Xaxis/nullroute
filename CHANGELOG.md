@@ -15,6 +15,14 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** The multisig screen reads Sparrow's descriptor QR: a UR
+  `crypto-output` is read as the quorum's descriptor, each bare account key
+  given receive and change as Sparrow reads it, with the checksum computed
+  for review (INV-URDESC-1 and 2, INV-UI-116). It used to be refused as not
+  being a PSBT. Tested with Bitcoin Core 31.1's 2-of-3 written as Sparrow's
+  encoder writes it, which gives Core's keys and Core's receive and change
+  addresses; each of BCR-2020-010's five vectors is refused for what it is
+  (`spec/vectors/ur-descriptor.json`).
 - **2026-11-30** Build a quorum reads a Coldcard's or Passport's multisig key
   file: the JSON a Coldcard Q shows as a QR and Passport sends as a UR goes into
   the slot as its P2WSH key, `[fingerprint/48'/coin'/account'/2']` and the key
