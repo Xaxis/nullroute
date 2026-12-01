@@ -632,6 +632,14 @@ so two UR transfers are always told apart.
 **BBQr** frames can arrive in any order, and a missed one is picked up on the
 next pass. The scanner lists by number the frames it still needs.
 
+**Specter's numbered frames**, `p1of3` and so on, are how Specter Desktop shows
+any text too long for one code: a multisig wallet's export for Specter DIY, its
+wallet file, a PSBT. They are joined the same way, in any order, into the text
+they split, which then goes where a paste of it would. They carry no checksum
+and no transfer id, so a frame with another count, or any other code, during
+such a transfer stops it; two transfers with the same count are told apart
+only by what they join into failing to read.
+
 - **Each frame decodes on its own**, so a misread frame is named instead of the
   transfer failing at the end.
 - **The device never writes compressed frames.** It reads them, because BBQr

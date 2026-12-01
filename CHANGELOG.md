@@ -15,6 +15,12 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** The scanner joins Specter's numbered frames: the `p1of2`,
+  `p2of2` sequence Specter Desktop shows for a multisig wallet's export to
+  Specter DIY, its wallet file or a PSBT is read in any order as the text it
+  split (INV-PMOFN-1 and 2, INV-UI-117). The first frame used to be handed on
+  alone, prefix and all, and refused. Tested with real Specter exports split
+  by ports of Specter Desktop's and Specter DIY's own splitters.
 - **2026-11-30** The multisig screen reads Sparrow's descriptor QR: a UR
   `crypto-output` is read as the quorum's descriptor, each bare account key
   given receive and change as Sparrow reads it, with the checksum computed

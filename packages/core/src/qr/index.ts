@@ -38,3 +38,11 @@ export {
 
 export { KEY_UR_TYPES, keyFromUr, textFromUr } from './ur-keys.js'
 export { DESCRIPTOR_UR_TYPES, descriptorFromUr } from './ur-descriptor.js'
+export {
+  PMOFN_MAX_FRAMES,
+  PmofnCollector,
+  PmofnError,
+  isPmofnFrame,
+  parsePmofnFrame,
+  type PmofnFrame,
+} from './pmofn.js'

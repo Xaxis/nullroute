@@ -3,8 +3,10 @@ import {
   BbqrCollector,
   DESCRIPTOR_UR_TYPES,
   KEY_UR_TYPES,
+  PmofnCollector,
   UrDecoder,
   descriptorFromUr,
+  isPmofnFrame,
   isUr,
   keyFromUr,
   parseBbqrPart,
@@ -32,7 +34,8 @@ import { decodeFrame } from '../lib/scanner.js'
  * ordinary code, on the ordinary screens. A UR is unwrapped to what it
  * carries, and no further: a PSBT's bytes, a cosigner key's
  * `[fingerprint/path]xpub` text (INV-UI-114), a quorum's descriptor text
- * (INV-UI-116), a file's text. That text is
+ * (INV-UI-116), a file's text. Specter's numbered text frames, `p1of3 ...`,
+ * are joined into the text they split (INV-UI-117). That text is
  * then parsed, checked and reviewed as a paste of it would be. The BBQr file type in the header says
  * what to try first and is never a permission: a payload announcing itself as a
  * PSBT still has to survive the PSBT parser and still has to be read by a human
@@ -134,6 +137,7 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const collectorRef = useRef(new BbqrCollector())
   const urRef = useRef(new UrDecoder())
+  const pmofnRef = useRef(new PmofnCollector())
   const doneRef = useRef(false)
 
   const [status, setStatus] = useState<'starting' | 'scanning' | 'failed'>('starting')
@@ -185,6 +189,7 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
         setError((err as Error).message)
         collectorRef.current.reset()
         urRef.current = new UrDecoder()
+        pmofnRef.current.reset()
         setReceived(0)
         setTotal(undefined)
         setMissing([])
@@ -194,7 +199,7 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
       // is otherwise handed back as text, and a single-frame UR would reach
       // the review screen as the string "UR:CRYPTO-PSBT/..." rather than a PSBT.
       if (isUr(text)) {
-        if (collectorRef.current.received > 0) {
+        if (collectorRef.current.received > 0 || pmofnRef.current.received > 0) {
           startOver(new Error('That QR code belongs to a different transfer. Start again.'))
           return
         }
@@ -230,6 +235,37 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
         return
       }
       if (urRef.current.type !== undefined) {
+        startOver(new Error('That QR code belongs to a different transfer. Start again.'))
+        return
+      }
+
+      // Specter's numbered text frames, before the BBQr check for the same
+      // reason as UR: anything that is not a BBQr part is handed on as text,
+      // and the first frame reached the next screen as `p1of2 addwallet ...`
+      // (INV-UI-117). Any other code during such a transfer stops it, because
+      // a frame whose number it lacks would otherwise end it silently.
+      if (isPmofnFrame(text)) {
+        if (collectorRef.current.received > 0) {
+          startOver(new Error('That QR code belongs to a different transfer. Start again.'))
+          return
+        }
+        try {
+          pmofnRef.current.add(text)
+        } catch (err) {
+          startOver(err)
+          return
+        }
+        setError(null)
+        setReceived(pmofnRef.current.received)
+        setTotal(pmofnRef.current.total)
+        setMissing(pmofnRef.current.missing)
+        if (pmofnRef.current.complete === true) {
+          doneRef.current = true
+          onResult({ kind: 'text', text: pmofnRef.current.text() })
+        }
+        return
+      }
+      if (pmofnRef.current.received > 0) {
         startOver(new Error('That QR code belongs to a different transfer. Start again.'))
         return
       }

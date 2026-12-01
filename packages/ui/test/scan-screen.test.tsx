@@ -357,6 +357,54 @@ describe('ScanScreen', () => {
   })
 
   /**
+   * INV-UI-117. Specter Desktop's animated QR for a 2-of-3's export to Specter
+   * DIY, split as Specter splits it, its second frame shown first and twice,
+   * comes back as the export's text, not as its first frame. Core's tests
+   * prove the split and the join against both of Specter's splitters.
+   */
+  it('joins-specters-numbered-frames-into-their-text', async () => {
+    const exported = readFileSync(
+      resolve(process.cwd(), 'spec/interop/sparrow/specter-diy-export.txt'),
+      'utf8'
+    ).trimEnd()
+    const half = Math.ceil(exported.length / 2)
+    const first = `p1of2 ${exported.slice(0, half)}`
+    const second = `p2of2 ${exported.slice(half)}`
+    const onResult = vi.fn()
+    mount([[second], [second], [first]], onResult)
+    await waitFor(() => {
+      expect(onResult).toHaveBeenCalled()
+    })
+    expect(onResult.mock.calls[0]?.[0]).toEqual({ kind: 'text', text: exported })
+  })
+
+  /** INV-UI-117. The frames still needed are listed by number, from 1. */
+  it('shows-which-numbered-frames-it-is-still-waiting-for', async () => {
+    const onResult = vi.fn()
+    mount([['p2of3 b']], onResult)
+    await waitFor(() => {
+      expect(screen.getByTestId('scan-missing').textContent).toBe('1, 3')
+    })
+    expect(onResult).not.toHaveBeenCalled()
+  })
+
+  /**
+   * INV-UI-117. During a numbered transfer, a frame of another count stops
+   * it and says so, and so does any other code; nothing is handed on.
+   */
+  it('refuses-a-code-from-another-transfer-during-a-numbered-one', async () => {
+    for (const intruder of ['p1of3 def', 'wsh(sortedmulti(1,x))']) {
+      const onResult = vi.fn()
+      mount([['p1of2 abc'], [intruder]], onResult)
+      await waitFor(() => {
+        expect(screen.getByTestId('scan-error').textContent).toContain('different transfer')
+      })
+      expect(onResult).not.toHaveBeenCalled()
+      cleanup()
+    }
+  })
+
+  /**
    * INV-UI-107. A single-frame UR is a PSBT too, not text. Before UR was read
    * it went to the review screen as the string "UR:CRYPTO-PSBT/...".
    */

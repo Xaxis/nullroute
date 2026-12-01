@@ -1,0 +1,74 @@
+id: core.qr.pmofn
+version: 1
+title: Specter's animated text QR, frames numbered pMofN
+assurance_tier: standard
+status: implemented
+
+purpose: >
+  Join the frames Specter shows a long text in. Specter Desktop splits any
+  text over 300 characters into frames `p<M>of<N> slice`, which is how it
+  shows a multisig wallet's export for Specter DIY, its wallet file and a PSBT
+  for a Specter DIY; Specter DIY shows a PSBT the same way. A 2-of-3 export is
+  already two frames, and the scanner handed on the first as text, prefix and
+  all, to be refused.
+
+covers:
+  - packages/core/src/qr/pmofn.ts::isPmofnFrame
+  - packages/core/src/qr/pmofn.ts::parsePmofnFrame
+  - packages/core/src/qr/pmofn.ts::PmofnCollector
+  - packages/core/src/qr/pmofn.ts::PMOFN_MAX_FRAMES
+  - packages/core/src/qr/pmofn.ts::PmofnError
+
+algorithm: >
+  A frame is `p`, its number from 1 without leading zeros, `of`, the count
+  without leading zeros, one space, and a slice that is not empty; numbers
+  have at most three digits, the number is at most the count, and the count is
+  at most 100. Frames are kept by number, in any order; a repeat with the same
+  slice is ignored. When every number has a slice, the slices are joined in
+  order with nothing between them and nothing trimmed.
+
+security_notes: >
+  Standard tier, like BBQr and UR: this moves public text, and decides
+  nothing. The joined text goes through the same parser and review as the
+  same text pasted in, so a wrong join is refused there or shown there.
+
+  The format has no transfer id and no checksum. A frame with another count,
+  or a number repeated with a different slice, is refused and the transfer
+  starts over. Two transfers with the same count cannot be told apart by their
+  frames; their join is neither text, and is refused by whatever reads it next
+  (a descriptor's checksum, a PSBT's structure, the file's own format).
+
+  Specter's own reader also takes frame 0 and leading zeros. Specter never
+  writes either, so this does not read them.
+
+references:
+  - cryptoadvance/specter-desktop f123945100f24bbc76ba7b701c429026575e76d9, src/cryptoadvance/specter/templates/includes/qr-code.html, split, lines 278 to 314
+  - cryptoadvance/specter-diy 803b795d6a7f831eefe42e8844d1140b6a665313, src/qrencoder.py (Base64QREncoder) and src/hosts/qr.py (process_normal, parse_prefix)
+  - spec/interop/sparrow/specter-diy-export.txt and specter-multisig-wallet.json
+
+invariants:
+  - id: INV-PMOFN-1
+    statement: >
+      Frames made by Specter Desktop's split from its export of a 2-of-3 for
+      Specter DIY and from a Specter wallet file, and by Specter DIY's from a
+      PSBT, join back into the text exactly, in any order and with frames seen
+      again; the export and the wallet file then import as the files do, and
+      the PSBT parses as the same transaction. A slice that begins or ends
+      with a space keeps it.
+    tests:
+      - packages/core/test/qr.pmofn.test.ts::joins-specter-desktops-frames-into-the-text-it-split
+      - packages/core/test/qr.pmofn.test.ts::keeps-every-character-of-every-slice
+
+  - id: INV-PMOFN-2
+    statement: >
+      Only `p<M>of<N> ` with both numbers from 1 and without leading zeros is
+      a frame. A frame numbered past its count, an empty frame, a count over
+      100, a frame of another count than the transfer's, the same number with
+      a different slice, and joining before every frame is in, are each
+      refused with a PmofnError.
+    tests:
+      - packages/core/test/qr.pmofn.test.ts::tells-a-frame-from-other-text
+      - packages/core/test/qr.pmofn.test.ts::refuses-each-frame-it-must-not-join
+
+threats:
+  - INV-PMOFN-2

@@ -68,7 +68,9 @@ b22103b71122458bdf54325b9816e772f9c2e717d28d31be8b46702dde3358da  packages/core/
 a06ff0dcb142da9b4c958842a2f8fcbf33454f9bacf447a7382236aa56515d7a  packages/core/src/qr/bbqr.ts
 cd43469d23e5aad39e815da726b1fa49ca318cb43dda2a611ef48b72b6a81c33  packages/core/src/qr/encode.spec.yaml
 796bc6c0e0877a5662d21a5a3aa9b15b4455fbea9e5326315942f2194fe665e5  packages/core/src/qr/encode.ts
-1654e8add59bbd57762e05de45cc5b2434f1cd53f0a729dc783c14916ec8f7aa  packages/core/src/qr/index.ts
+1968da12f8fe3a9e83c1361bfa115a8dedee56f49888e10ed348b37d84f9fd6c  packages/core/src/qr/index.ts
+552c07882d450937430f0f8e0e607bcb46a0b947f07f237c52bdcb824e611ca0  packages/core/src/qr/pmofn.spec.yaml
+1547d5908ab4b0ee99e5f8e3f9fa871a97c9558302e7ffd54ee314419eb595bb  packages/core/src/qr/pmofn.ts
 0ed786712a4a647b082d53b9ec34265a978b86aca788343ac92cf1fb95be1856  packages/core/src/qr/tables.ts
 95e03b800c11aeb6dc527e2349975bdfc3ec7500ed1becb8404468ce822d0a95  packages/core/src/qr/ur-descriptor.spec.yaml
 d9962c4f1562bfab905dff20be260da9cac1fe9785e1addf469ec5c5eb0d2e50  packages/core/src/qr/ur-descriptor.ts
@@ -115,6 +117,7 @@ f34be91bf92a2e2c92edd65807aafe8514080ca0c2d85cd4ad69a7797a6ef06f  packages/core/
 915b6998818e64444608b30a40eb750e21db07d6e24e6e8036251575b0cb6f77  packages/core/test/psbt.sign.test.ts
 f3a10670cd012c0bb38b6b5fbc202b332d98bcfed107ec0fd9ba36b8e0c15ad4  packages/core/test/qr.bbqr.test.ts
 01098d2986d7bd3f9c664eae1c054008a352e15c6410ee08e7497ac5b923f099  packages/core/test/qr.encode.test.ts
+3dc5cbbbb443bc5a0b88410de7ef26e230884ae881958e831afc475eafadcd25  packages/core/test/qr.pmofn.test.ts
 4fcaadde07475c3ad18e6fa2d87315d53885bd02b87f75d91620300b7b463580  packages/core/test/qr.ur-descriptor.test.ts
 79348a7e36178fc56f08ba44c3f59475171ed970da90cfc27ed156f3a1e60ff5  packages/core/test/qr.ur-keys.test.ts
 e9c0e584017e984efe6e76d45d23134e78d039cfac6ac7d57d92ec3efd487cd0  packages/core/test/qr.ur.test.ts
@@ -268,7 +271,7 @@ d57a1989e5ad7b82eb41ae8f4ce08f826e40eb09eeba76cd36d73526c0c8dfb7  packages/ui/sr
 7eba4c51e46cff53c2658cfff3e58a3e11ac5886540a19d51ad64f254362b89b  packages/ui/src/screens/PsbtScreen.tsx
 9656d9b765b43354e54de8afb02117062e064087c9e7b81bb449747d7124d644  packages/ui/src/screens/QuorumAddressesScreen.tsx
 4358971f95148f76bb652e6b74a1f4d83cfa8cf7a1526b5bb0b8223d26e2025c  packages/ui/src/screens/ReceiveScreen.tsx
-946e44126be97ae111f3dd4e484943479ce33640755b3e073eb36bab05544fa7  packages/ui/src/screens/ScanScreen.tsx
+218bacf69fabb3443d2befa61ef6ec5db45ec4e17a37a7186c3bf9ee42cc19c7  packages/ui/src/screens/ScanScreen.tsx
 4cbd1050e469794503d54b65b8ad1e84d839ddde366f1a7a48c7073755198679  packages/ui/src/screens/SeedScreen.tsx
 5369b8c56e0c6ae75c732f64b6fedd3c950d4a1d5d98bbe03bf853f56313ee99  packages/ui/src/screens/SetupScreen.tsx
 c3a28c1de6a6ee3ba18e4f4f2d633c9c8d4723eddaa796cd121941f3adec55bc  packages/ui/src/screens/StartScreen.tsx
@@ -277,7 +280,7 @@ c3a28c1de6a6ee3ba18e4f4f2d633c9c8d4723eddaa796cd121941f3adec55bc  packages/ui/sr
 d8557a3538ccfccc455623b159e4eeb2e1d81e817fce6a2d5d809800d96c4e99  packages/ui/src/screens/WalletScreen.tsx
 465efc652305e44dbe7f8b14dd1fdee4c00b23fab2fb0c5ad83e3738a880cae6  packages/ui/src/screens/WalletsScreen.tsx
 02c168d15a68c96092319f2902c0e14000732fe15a523f5c928e243f8f73eafb  packages/ui/src/styles.css
-30ff0d2602ffac7790dd58fbabbcf5a5ddc1b83bb0308a53e8820aecabca9e41  packages/ui/src/ui.spec.yaml
+8d38ed4bffb0bc38c4595b29305ad060427737f02efd5e9a677697b266cac0f6  packages/ui/src/ui.spec.yaml
 97ae49d649fe5993e69685f6f0d7f7449a0a999a61d6597f9a7ab46971932cdc  packages/ui/src/vite-env.d.ts
 71a25cbc52ebd343671f93799f2005e8a98d7dd18e84a6d8d14728ce1c3b654f  packages/ui/test/app.test.tsx
 b75b0911468600043e37031dcd32a8b04d2c4cf4d562806513028159726160c9  packages/ui/test/assemble-quorum-screen.test.tsx
@@ -310,7 +313,7 @@ b5f3a5055f09adf221b3077f6df91b6a5f68b2d225d0820f4f5d5af3d05dacee  packages/ui/te
 abea969b1354f42330612eb519ff8023b9090864772cefdfaee9e3593d0c72a7  packages/ui/test/quorum-addresses-screen.test.tsx
 98119b7d15e81c1c9ae6968922d9ca0dc80fb08743cf270e764ed91626361256  packages/ui/test/receive-quorum.test.tsx
 48aa03ff720f1f28bc2a1b49d2c50589671742b033601ab705ddbe985438f629  packages/ui/test/receive-screen.test.tsx
-5851a7a27959b3e71b644e4d1de9479c461f8acd5aec297f15bd8684145a1b06  packages/ui/test/scan-screen.test.tsx
+e77938076454f4150456198ac78cfcbeefac404a442cb6c2d2d1df815e6547d1  packages/ui/test/scan-screen.test.tsx
 55483048e3bf68f1ddb5172b660442f3f4f44aa09ef0a951989352150aff7cb9  packages/ui/test/seed-check.test.tsx
 7a9dd785f6f843428b93672262c98450f36477897491c5548fa3ba96c1d2d256  packages/ui/test/seed-screen.test.tsx
 054a9f88051866e94dd4dda013d56f57badc374f4bcd92e1e4ac39721930c97b  packages/ui/test/setup.ts

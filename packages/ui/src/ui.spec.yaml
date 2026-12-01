@@ -322,6 +322,19 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::shows-this-devices-key-to-hand-over
       - packages/ui/test/multisig-screen.test.tsx::will-not-check-an-empty-descriptor
 
+  - id: INV-UI-117
+    statement: >
+      Specter's numbered text frames, `p<M>of<N> slice`, as Specter Desktop
+      shows a long export, wallet file or PSBT, are joined in any order into
+      the text they split and handed on as that text; the frames still needed
+      are listed. During such a transfer, a frame of another count or any
+      other code stops it with a message and nothing is handed on. The first
+      frame used to be handed on as text, its prefix included.
+    tests:
+      - packages/ui/test/scan-screen.test.tsx::joins-specters-numbered-frames-into-their-text
+      - packages/ui/test/scan-screen.test.tsx::shows-which-numbered-frames-it-is-still-waiting-for
+      - packages/ui/test/scan-screen.test.tsx::refuses-a-code-from-another-transfer-during-a-numbered-one
+
   - id: INV-UI-116
     statement: >
       A quorum's descriptor sent as a UR `crypto-output`, as Sparrow shows a
