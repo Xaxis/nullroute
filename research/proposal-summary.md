@@ -92,7 +92,7 @@ Output of `make verify` on this branch:
 | Invariants | 400 invariants bound to 1170 tests, each of which ran and passed; 1497 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 471 files, root `a9940bdefc3f933c3837a4c924dbcb58e7b957668a820399b0dbd2895e3bb0e5`, and no tracked file under those paths left out |
+| Integrity | 471 files, root `ef7562ab98e62e1d2b67575a01f0dbf4082e6c1d2a4f9084a5d83639ea3d9b5b`, and no tracked file under those paths left out |
 
 Totals: 43 specs, 400 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against

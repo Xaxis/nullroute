@@ -18,7 +18,8 @@ status and home pages.
 - **2026-12-01** Every parser that reads what arrives from outside runs under
   a seeded mutation fuzz test with the rest of the suite, which asks that each
   input is read or refused with that parser's own error
-  (`packages/core/test/fuzz.test.ts`). It found four faults, and following one
+  (`packages/core/test/fuzz.test.ts`, on fast-check, which shrinks a failure to
+  the fewest edits that still fail). It found four faults, and following one
   found a fifth. A raw public key that is not a point on the curve parsed, as
   Bitcoin Core's parser would not, and failed later in address derivation with
   the curve library's own message; it is now refused as it is parsed

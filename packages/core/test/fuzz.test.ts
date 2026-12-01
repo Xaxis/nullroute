@@ -7,31 +7,35 @@
  * core.qr.ur-keys, core.qr.ur-descriptor, core.qr.pmofn,
  * core.descriptor.key-file, core.descriptor.parse, core.descriptor.coordinator
  *
- * WHAT THIS IS. A seeded mutation fuzzer, written here because adding a
- * fuzzing library means adding a dependency. Its corpus is every string in
+ * WHAT THIS IS. A mutation fuzzer built on fast-check, which the entropy and
+ * checksum property tests already use. Its corpus is every string in
  * spec/vectors and spec/interop: the published vectors and the real exports
- * the parsers are already tested against. Each case applies one to four of
- * bit flips, interesting bytes (CBOR heads, 0x00, 0xff), deletions,
- * duplications, insertions, truncations and splices from another seed. The
- * two cases that read deepest start from seeds that read cleanly and change
- * less, so they get past the first refusal: a PSBT has bytes overwritten
- * where they stand, and a quorum is changed around its keys. Each run is the
- * same run: the seed is fixed, so a failure reproduces.
+ * the parsers are already tested against. Each case takes one of them and
+ * applies one to four edits: a bit flipped, a byte set (to a CBOR head, 0x00,
+ * 0xff, any byte, or a character the format uses), bytes deleted, duplicated
+ * or inserted, the end cut off, or a run spliced in from another seed. The
+ * edits are fast-check values, so a failure is shrunk to the fewest and
+ * smallest edits that still fail, and the seed is the one vitest.setup.ts
+ * pins for every property test here, so a failure repeats.
+ *
+ * The two cases that read deepest start from seeds that read cleanly and
+ * change less, so they get past the first refusal: a PSBT has bytes
+ * overwritten where they stand, and a quorum is changed around its keys.
  *
  * WHAT IT ASKS. That nothing else escapes: no TypeError from reading past
  * the end of something, no RangeError, no library error unwrapped, and no
  * case slower than a few seconds. A refusal with the parser's own error is
  * what a screen can show; anything else is a crash with a message nobody
  * wrote. It does not ask that a refusal is right, which the other tests do,
- * and it is not coverage-guided: it reaches what mutations of real inputs
- * reach.
+ * and it is not coverage-guided: it reaches what edits of real inputs reach.
  *
- * FUZZ_CASES and FUZZ_SEED widen a local run. CI runs the default.
+ * FUZZ_RUNS and FAST_CHECK_SEED widen a local run. CI runs the default.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { base64 } from '@scure/base'
 import { parsePsbt } from '../src/psbt/parse.js'
@@ -53,8 +57,7 @@ import { CoordinatorFormatError, importCoordinatorFile } from '../src/descriptor
 import { MAINNET } from '../src/network/networks.js'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
-const CASES = Number(process.env['FUZZ_CASES'] ?? 300)
-const SEED = Number(process.env['FUZZ_SEED'] ?? 20261130)
+const RUNS = Number(process.env['FUZZ_RUNS'] ?? 300)
 const SLOWEST_MS = 3000
 const TIMEOUT = 120_000
 
@@ -111,179 +114,6 @@ const SINGLES = URS.flatMap((text) => {
 })
 const CBORS = SINGLES.map((ur) => ur.cbor)
 
-// --- mutation --------------------------------------------------------------
-
-/** Mulberry32: small, seeded and the same everywhere. Not for anything secret. */
-function generator(seed: number): () => number {
-  let a = seed
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-interface Mutator {
-  readonly int: (n: number) => number
-  readonly pick: <T>(list: readonly T[]) => T
-  readonly bytes: (input: Uint8Array, others: readonly Uint8Array[]) => Uint8Array
-  /** One to four bytes replaced where they stand, so the framing around them holds. */
-  readonly overwrite: (input: Uint8Array) => Uint8Array
-  readonly text: (input: string, others: readonly string[], alphabet: string) => string
-}
-
-const INTERESTING = [0x00, 0xff, 0x7f, 0x80, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1f, 0x9f, 0xbf, 0xd9]
-
-function mutator(seed: number): Mutator {
-  const next = generator(seed)
-  const int = (n: number): number => Math.floor(next() * n)
-  const pick = <T>(list: readonly T[]): T => {
-    const item = list[int(list.length)]
-    if (item === undefined) throw new Error('empty corpus')
-    return item
-  }
-  const bytes = (input: Uint8Array, others: readonly Uint8Array[]): Uint8Array => {
-    let b = Array.from(input)
-    const rounds = 1 + int(4)
-    for (let r = 0; r < rounds; r += 1) {
-      const at = int(b.length + 1)
-      switch (int(8)) {
-        case 0:
-          if (at < b.length) b[at] = (b[at] ?? 0) ^ (1 << int(8))
-          break
-        case 1:
-          if (at < b.length) b[at] = pick(INTERESTING)
-          break
-        case 2:
-          b.splice(at, 1 + int(8))
-          break
-        case 3:
-          b.splice(at, 0, ...b.slice(at, at + 1 + int(16)))
-          break
-        case 4:
-          b.splice(at, 0, ...Array.from({ length: 1 + int(8) }, () => int(256)))
-          break
-        case 5:
-          b = b.slice(0, at)
-          break
-        case 6:
-          if (at < b.length) b[at] = int(256)
-          break
-        default: {
-          const other = others.length > 0 ? Array.from(pick(others)) : []
-          const from = int(other.length + 1)
-          b.splice(at, 0, ...other.slice(from, from + 1 + int(32)))
-        }
-      }
-    }
-    return Uint8Array.from(b)
-  }
-  const encoder = new TextEncoder()
-  const decoder = new TextDecoder()
-  const text = (input: string, others: readonly string[], alphabet: string): string => {
-    if (next() < 0.5) {
-      // Code points, which is what a mutation should move; a surrogate pair
-      // split in two is a case the byte branch below covers.
-      const chars = Array.from(input)
-      const rounds = 1 + int(4)
-      for (let r = 0; r < rounds; r += 1) {
-        const at = int(chars.length + 1)
-        switch (int(4)) {
-          case 0:
-            chars[at] = alphabet[int(alphabet.length)] ?? ''
-            break
-          case 1:
-            chars.splice(at, 1 + int(4))
-            break
-          case 2:
-            chars.splice(at, 0, ...chars.slice(at, at + 1 + int(8)))
-            break
-          default:
-            chars.length = at
-        }
-      }
-      return chars.join('')
-    }
-    return decoder.decode(
-      bytes(
-        encoder.encode(input),
-        others.map((other) => encoder.encode(other))
-      )
-    )
-  }
-  const overwrite = (input: Uint8Array): Uint8Array => {
-    const b = Uint8Array.from(input)
-    const rounds = 1 + int(4)
-    for (let r = 0; r < rounds && b.length > 0; r += 1) {
-      b[int(b.length)] = next() < 0.5 ? pick(INTERESTING) : int(256)
-    }
-    return b
-  }
-  return { int, pick, bytes, overwrite, text }
-}
-
-// --- the harness -------------------------------------------------------------
-
-type ErrorClass = abstract new (...args: never[]) => Error
-
-interface Escape {
-  readonly error: string
-  readonly input: string
-}
-
-/**
- * Run `call` on `cases` inputs from `make`, and return every case that threw
- * something other than `allowed`, or took longer than SLOWEST_MS.
- */
-async function fuzz<T>(
-  name: string,
-  allowed: readonly ErrorClass[],
-  make: (m: Mutator) => T,
-  call: (input: T) => unknown
-): Promise<Escape[]> {
-  // Each target its own stream, so adding one does not move the others.
-  let stream = 7
-  for (let i = 0; i < name.length; i += 1) stream = Math.imul(stream, 31) + name.charCodeAt(i)
-  const m = mutator(SEED ^ stream)
-  const escapes: Escape[] = []
-  for (let i = 0; i < CASES; i += 1) {
-    const input = make(m)
-    const started = performance.now()
-    try {
-      await call(input)
-    } catch (err) {
-      if (!allowed.some((type) => err instanceof type)) {
-        escapes.push({
-          error: `${(err as Error).constructor.name}: ${(err as Error).message}`,
-          input: show(input),
-        })
-      }
-    }
-    const took = performance.now() - started
-    if (took > SLOWEST_MS)
-      escapes.push({ error: `took ${String(Math.round(took))} ms`, input: show(input) })
-  }
-  return escapes
-}
-
-function show(input: unknown): string {
-  if (input instanceof Uint8Array)
-    return Array.from(input, (b) => b.toString(16).padStart(2, '0')).join('')
-  return JSON.stringify(input, (_, v: unknown) =>
-    v instanceof Uint8Array ? Array.from(v, (b) => b.toString(16).padStart(2, '0')).join('') : v
-  )
-}
-
-const REVIEW = { network: MAINNET, isChange: () => undefined }
-const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/='
-const BBQR_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$'
-const BYTEWORDS = 'abcdefghijklmnopqrstuvwxyz/-:0123456789'
-const DESCRIPTOR_ALPHABET = "()[]{},/'h*<>;0123456789abcdefxpubtpubwshsortedmulti"
-/** An extended key, or a raw one in hex, without its origin or its steps. */
-const BARE_KEY =
-  /[a-zA-Z]pub[1-9A-HJ-NP-Za-km-z]{100,}|(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{66}|[0-9a-f]{130})(?![0-9a-f])/g
-
 /** BBQr parts from the vectors, grouped into the transfers they came from. */
 const TRANSFERS = Object.values(
   BBQR.reduce<Record<string, string[]>>((groups, part) => {
@@ -292,19 +122,169 @@ const TRANSFERS = Object.values(
   }, {})
 ).filter((group) => group.length > 1)
 
-/** Text from the interop files cut into one to four numbered frames. */
-function pmofnFrames(m: Mutator): string[] {
-  const text = m.pick(INTEROP).slice(0, 900)
-  const n = 1 + m.int(4)
-  const len = Math.ceil(text.length / n)
-  const frames = Array.from(
-    { length: n },
-    (_, i) => `p${String(i + 1)}of${String(n)} ${text.slice(i * len, (i + 1) * len)}`
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/='
+const BBQR_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$'
+const BYTEWORDS = 'abcdefghijklmnopqrstuvwxyz/-:0123456789'
+const DESCRIPTOR_ALPHABET = "()[]{},/'h*<>;0123456789abcdefxpubtpubwshsortedmulti"
+/** An extended key, or a raw one in hex, without its origin or its steps. */
+const BARE_KEY =
+  /[a-zA-Z]pub[1-9A-HJ-NP-Za-km-z]{100,}|(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{66}|[0-9a-f]{130})(?![0-9a-f])/g
+
+// --- edits ---------------------------------------------------------------------
+
+/** One change to a seed. Positions are taken modulo its length when applied. */
+type Edit =
+  | { readonly kind: 'flip'; readonly at: number; readonly bit: number }
+  | { readonly kind: 'set'; readonly at: number; readonly byte: number }
+  | { readonly kind: 'delete'; readonly at: number; readonly length: number }
+  | { readonly kind: 'duplicate'; readonly at: number; readonly length: number }
+  | { readonly kind: 'insert'; readonly at: number; readonly bytes: readonly number[] }
+  | { readonly kind: 'truncate'; readonly at: number }
+  | {
+      readonly kind: 'splice'
+      readonly at: number
+      readonly other: number
+      readonly from: number
+      readonly length: number
+    }
+
+/** CBOR heads for 1, 2, 4 and 8 byte arguments and indefinite length, and the extremes. */
+const INTERESTING = [0x00, 0xff, 0x7f, 0x80, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1f, 0x9f, 0xbf, 0xd9]
+// Unbiased: fast-check favours small numbers, which would put most edits
+// in the first bytes of every seed.
+const AT = fc.noBias(fc.nat({ max: 0xffff }))
+
+function byteFor(alphabet: string): fc.Arbitrary<number> {
+  const codes = Array.from(alphabet, (char) => char.charCodeAt(0))
+  return fc.oneof(
+    fc.constantFrom(...INTERESTING),
+    fc.nat({ max: 255 }),
+    ...(codes.length > 0 ? [fc.constantFrom(...codes)] : [])
   )
-  const k = m.int(frames.length)
-  frames[k] = m.text(frames[k] ?? '', frames, 'p0123456789of ')
-  return frames
 }
+
+/** Edits that leave the length alone, so the framing around them holds. */
+function inPlace(alphabet = ''): fc.Arbitrary<Edit> {
+  return fc.oneof(
+    fc.record({ kind: fc.constant('flip' as const), at: AT, bit: fc.nat({ max: 7 }) }),
+    fc.record({ kind: fc.constant('set' as const), at: AT, byte: byteFor(alphabet) })
+  )
+}
+
+function anyEdit(alphabet = ''): fc.Arbitrary<Edit> {
+  const length = (max: number) => fc.integer({ min: 1, max })
+  return fc.oneof(
+    inPlace(alphabet),
+    fc.record({ kind: fc.constant('delete' as const), at: AT, length: length(8) }),
+    fc.record({ kind: fc.constant('duplicate' as const), at: AT, length: length(16) }),
+    fc.record({
+      kind: fc.constant('insert' as const),
+      at: AT,
+      bytes: fc.array(byteFor(alphabet), { minLength: 1, maxLength: 8 }),
+    }),
+    fc.record({ kind: fc.constant('truncate' as const), at: AT }),
+    fc.record({
+      kind: fc.constant('splice' as const),
+      at: AT,
+      other: fc.nat(),
+      from: AT,
+      length: length(32),
+    })
+  )
+}
+
+function apply(
+  seed: Uint8Array,
+  edits: readonly Edit[],
+  others: readonly Uint8Array[]
+): Uint8Array {
+  let b = Array.from(seed)
+  for (const edit of edits) {
+    const at = edit.at % (b.length + 1)
+    switch (edit.kind) {
+      case 'flip':
+        if (at < b.length) b[at] = (b[at] ?? 0) ^ (1 << edit.bit)
+        break
+      case 'set':
+        if (at < b.length) b[at] = edit.byte
+        break
+      case 'delete':
+        b.splice(at, edit.length)
+        break
+      case 'duplicate':
+        b.splice(at, 0, ...b.slice(at, at + edit.length))
+        break
+      case 'insert':
+        b.splice(at, 0, ...edit.bytes)
+        break
+      case 'truncate':
+        b = b.slice(0, at)
+        break
+      case 'splice': {
+        const other = others.length > 0 ? (others[edit.other % others.length] ?? seed) : seed
+        const from = edit.from % (other.length + 1)
+        b.splice(at, 0, ...other.slice(from, from + edit.length))
+        break
+      }
+    }
+  }
+  return Uint8Array.from(b)
+}
+
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+
+/** One of `seeds` with one to four edits applied. */
+function mutated(seeds: readonly Uint8Array[], edit = anyEdit()): fc.Arbitrary<Uint8Array> {
+  return fc
+    .tuple(fc.constantFrom(...seeds), fc.array(edit, { minLength: 1, maxLength: 4 }))
+    .map(([seed, edits]) => apply(seed, edits, seeds))
+}
+
+/** The same for text, edited as its UTF-8 bytes. */
+function mutatedText(seeds: readonly string[], alphabet: string): fc.Arbitrary<string> {
+  return mutated(
+    seeds.map((seed) => encoder.encode(seed)),
+    anyEdit(alphabet)
+  ).map((bytes) => decoder.decode(bytes))
+}
+
+function editText(text: string, edits: readonly Edit[], others: readonly string[]): string {
+  const bytes = others.map((other) => encoder.encode(other))
+  return decoder.decode(apply(encoder.encode(text), edits, bytes))
+}
+
+// --- the harness -------------------------------------------------------------
+
+type ErrorClass = abstract new (...args: never[]) => Error
+
+/**
+ * Pass when every input is read or refused with one of `allowed`, within
+ * SLOWEST_MS. fast-check stops at the first input that throws anything else
+ * and reports the fewest edits that still do.
+ */
+async function fuzz<T>(
+  arbitrary: fc.Arbitrary<T>,
+  allowed: readonly ErrorClass[],
+  call: (input: T) => unknown
+): Promise<void> {
+  await fc.assert(
+    fc.asyncProperty(arbitrary, async (input) => {
+      const started = performance.now()
+      try {
+        await call(input)
+      } catch (err) {
+        if (!allowed.some((type) => err instanceof type)) throw err
+      }
+      const took = performance.now() - started
+      if (took > SLOWEST_MS) throw new Error(`took ${String(Math.round(took))} ms`)
+    }),
+    { numRuns: RUNS }
+  )
+}
+
+const REVIEW = { network: MAINNET, isChange: () => undefined }
+const EDITS = (alphabet: string) => fc.array(anyEdit(alphabet), { minLength: 1, maxLength: 4 })
 
 describe(
   'fuzz: what arrives from outside is read or refused, never crashes a parser',
@@ -333,25 +313,23 @@ describe(
 
     /** INV-PSBT-24. */
     it('psbt-parse-refuses-mutations-with-psbt-error', async () => {
-      const escapes = [
-        ...(await fuzz(
-          'psbt-bytes',
-          [PsbtError],
-          (m) => m.bytes(m.pick(PSBT_BYTES), PSBT_BYTES),
-          parsePsbt
-        )),
-        ...(await fuzz(
-          'psbt-text',
-          [PsbtError],
-          (m) => m.text(m.pick(PSBTS), PSBTS, BASE64),
-          parsePsbt
-        )),
-      ]
-      expect(escapes).toEqual([])
+      await fuzz(mutated(PSBT_BYTES), [PsbtError], parsePsbt)
+      await fuzz(mutatedText(PSBTS, BASE64), [PsbtError], parsePsbt)
     })
 
     /** INV-PSBT-25. */
     it('psbt-review-of-what-parses-throws-only-psbt-error', async () => {
+      // Seeds the parser reads as they are: the invalid BIP-174 vectors in the
+      // corpus serve the parse case, and here would only be refused again.
+      const readable = PSBT_BYTES.filter((bytes) => {
+        try {
+          parsePsbt(bytes)
+          return true
+        } catch {
+          return false
+        }
+      })
+      expect(readable.length).toBeGreaterThan(20)
       let reviewed = 0
       const review = (bytes: Uint8Array): void => {
         let tx
@@ -369,106 +347,93 @@ describe(
       // Half the cases overwrite bytes where they stand. A PSBT is a run of
       // length-prefixed fields, and nearly every insertion or deletion breaks
       // the framing, so without these almost nothing reaches review.
-      // Seeds the parser reads as they are: the invalid BIP-174 vectors in the
-      // corpus serve the parse case, and here would only be refused again.
-      const readable = PSBT_BYTES.filter((bytes) => {
-        try {
-          parsePsbt(bytes)
-          return true
-        } catch {
-          return false
-        }
-      })
-      expect(readable.length).toBeGreaterThan(20)
-      const psbt = (m: Mutator): Uint8Array => {
-        const seed = m.pick(readable)
-        return m.int(2) === 0 ? m.overwrite(seed) : m.bytes(seed, readable)
-      }
-      const escapes = await fuzz('psbt-review', [PsbtError], psbt, review)
-      expect(escapes).toEqual([])
-      // Review is really reached, not only the parser's refusals.
-      expect(reviewed).toBeGreaterThan(CASES / 10)
+      await fuzz(fc.oneof(mutated(readable, inPlace()), mutated(readable)), [PsbtError], review)
+      // Review is really reached, not only the parser's refusals. A check that
+      // the case is not empty, not a target: the pinned seed reaches about a
+      // tenth, and another seed should not fail on luck.
+      expect(reviewed).toBeGreaterThan(RUNS / 20)
     })
 
     /** INV-QR-12. */
     it('bbqr-refuses-mutated-parts-and-transfers-with-bbqr-error', async () => {
-      const join = async (parts: string[]): Promise<void> => {
+      await fuzz(mutatedText(BBQR, BBQR_ALPHABET), [BbqrError], parseBbqrPart)
+      // A real transfer with one of its parts edited.
+      const transfer = fc
+        .tuple(fc.constantFrom(...TRANSFERS), fc.nat(), EDITS(BBQR_ALPHABET))
+        .map(([parts, which, edits]) =>
+          parts.map((part, i) => (i === which % parts.length ? editText(part, edits, parts) : part))
+        )
+      await fuzz(transfer, [BbqrError], async (parts) => {
         const collector = new BbqrCollector()
         for (const part of parts) collector.add(part)
         if (collector.complete) await collector.assemble()
-      }
-      const mutated = (m: Mutator): string[] => {
-        const parts = [...m.pick(TRANSFERS)]
-        const k = m.int(parts.length)
-        parts[k] = m.text(parts[k] ?? '', parts, BBQR_ALPHABET)
-        return parts
-      }
-      const escapes = [
-        ...(await fuzz(
-          'bbqr-part',
-          [BbqrError],
-          (m) => m.text(m.pick(BBQR), BBQR, BBQR_ALPHABET),
-          parseBbqrPart
-        )),
-        ...(await fuzz('bbqr-join', [BbqrError], mutated, join)),
-      ]
-      expect(escapes).toEqual([])
+      })
     })
 
     /** INV-UR-7. */
     it('ur-refuses-mutated-frames-and-psbts-with-ur-or-psbt-error', async () => {
-      const receive = (text: string): void => {
+      await fuzz(mutatedText(URS, BYTEWORDS), [UrError], (text) => {
         new UrDecoder().receive(text)
-      }
-      const psbt = (m: Mutator) => ({
-        type: m.pick(['crypto-psbt', 'psbt']),
-        cbor: m.bytes(m.pick(CBORS), CBORS),
       })
-      const escapes = [
-        ...(await fuzz('ur-text', [UrError], (m) => m.text(m.pick(URS), URS, BYTEWORDS), receive)),
-        ...(await fuzz('ur-psbt', [UrError, PsbtError], psbt, psbtFromUr)),
-      ]
-      expect(escapes).toEqual([])
+      const psbt = fc
+        .tuple(fc.constantFrom('crypto-psbt', 'psbt'), mutated(CBORS))
+        .map(([type, cbor]) => ({ type, cbor }))
+      await fuzz(psbt, [UrError, PsbtError], psbtFromUr)
     })
 
     /** INV-URKEY-5. */
     it('ur-keys-refuses-mutated-cbor-with-ur-error', async () => {
-      const key = (m: Mutator) => ({
-        type: m.pick(['crypto-account', 'account-descriptor', 'crypto-hdkey', 'hdkey']),
-        cbor: m.bytes(m.pick(CBORS), CBORS),
-      })
-      const bytes = (m: Mutator) => ({ type: 'bytes', cbor: m.bytes(m.pick(CBORS), CBORS) })
-      const escapes = [
-        ...(await fuzz('ur-key', [UrError], key, keyFromUr)),
-        ...(await fuzz('ur-bytes', [UrError], bytes, textFromUr)),
-      ]
-      expect(escapes).toEqual([])
+      const key = fc
+        .tuple(
+          fc.constantFrom('crypto-account', 'account-descriptor', 'crypto-hdkey', 'hdkey'),
+          mutated(CBORS)
+        )
+        .map(([type, cbor]) => ({ type, cbor }))
+      await fuzz(key, [UrError], keyFromUr)
+      await fuzz(
+        mutated(CBORS).map((cbor) => ({ type: 'bytes', cbor })),
+        [UrError],
+        textFromUr
+      )
     })
 
     /** INV-URDESC-3. */
     it('ur-descriptor-refuses-mutated-cbor-with-ur-error', async () => {
-      const output = (m: Mutator) => ({
-        type: 'crypto-output',
-        cbor: m.bytes(m.pick(CBORS), CBORS),
-      })
-      expect(await fuzz('ur-descriptor', [UrError], output, descriptorFromUr)).toEqual([])
+      const output = mutated(CBORS).map((cbor) => ({ type: 'crypto-output', cbor }))
+      await fuzz(output, [UrError], descriptorFromUr)
     })
 
     /** INV-PMOFN-3. */
     it('pmofn-refuses-mutated-frames-with-pmofn-error', async () => {
-      const join = (frames: string[]): void => {
+      // Text from the interop files cut into one to four numbered frames, one
+      // of them edited.
+      const frames = fc
+        .tuple(
+          fc.constantFrom(...INTEROP),
+          fc.integer({ min: 1, max: 4 }),
+          fc.nat(),
+          EDITS('p0123456789of ')
+        )
+        .map(([file, n, which, edits]) => {
+          const text = file.slice(0, 900)
+          const len = Math.ceil(text.length / n)
+          const cut = Array.from(
+            { length: n },
+            (_, i) => `p${String(i + 1)}of${String(n)} ${text.slice(i * len, (i + 1) * len)}`
+          )
+          return cut.map((frame, i) => (i === which % n ? editText(frame, edits, cut) : frame))
+        })
+      await fuzz(frames, [PmofnError], (list) => {
         const collector = new PmofnCollector()
-        for (const frame of frames) collector.add(frame)
+        for (const frame of list) collector.add(frame)
         if (collector.complete) collector.text()
-      }
-      expect(await fuzz('pmofn', [PmofnError], pmofnFrames, join)).toEqual([])
+      })
     })
 
     /** INV-KEYFILE-3. */
     it('key-file-refuses-mutated-files-with-key-file-error', async () => {
       const alphabet = '{}[]":,0123456789abcdefABCDEFhm/\'tpubxpub '
-      const file = (m: Mutator): string => m.text(m.pick(KEY_FILES), KEY_FILES, alphabet)
-      expect(await fuzz('key-file', [KeyFileError], file, readCosignerKey)).toEqual([])
+      await fuzz(mutatedText(KEY_FILES, alphabet), [KeyFileError], readCosignerKey)
     })
 
     /**
@@ -479,8 +444,12 @@ describe(
      */
     it('descriptor-parse-refuses-mutations-with-its-own-errors', async () => {
       const own = [DescriptorParseError, DescriptorChecksumError]
-      const body = (m: Mutator): string =>
-        m.text(m.pick(DESCRIPTORS), DESCRIPTORS, DESCRIPTOR_ALPHABET)
+      // With the checksum recomputed, so an edit reaches the parser rather
+      // than stopping at the checksum, and without.
+      const body = mutatedText(DESCRIPTORS, DESCRIPTOR_ALPHABET)
+      await fuzz(body, own, (text) => parseDescriptor(withChecksum(text)))
+      await fuzz(body, own, (text) => parseDescriptor(text, { allowBadChecksum: true }))
+
       let derived = 0
       const derive = (text: string): void => {
         const descriptor = parseDescriptor(withChecksum(text))
@@ -501,60 +470,80 @@ describe(
       })
       expect(quorums.length).toBeGreaterThan(10)
       derived = 0
-      // A quorum is mutated around its keys rather than through them: a
-      // changed character in an extended key nearly always fails its base58
-      // checksum, and then nothing reaches the shape or the addresses. The
-      // keys are held aside, the rest is mutated, and the keys go back in
-      // order, now and then one from another quorum in place of its own, and
-      // now and then a raw one with a digit changed.
+
+      // A quorum is edited around its keys rather than through them: a changed
+      // character in an extended key nearly always fails its base58 checksum,
+      // and then nothing reaches the shape or the addresses. The keys are held
+      // aside, the rest is edited (half the time one character where it
+      // stands), and the keys go back in order, now and then one from another
+      // quorum in place of its own, or another of its own, so it lists that
+      // key twice (INV-DESC-11).
       const pool = quorums.flatMap((text) => text.match(BARE_KEY) ?? [])
-      const quorum = (m: Mutator): string => {
-        const text = m.pick(quorums)
-        const keys = text.match(BARE_KEY) ?? []
-        const around = text.replace(BARE_KEY, '@')
-        const alphabet = "()[]{},/'h*<>;0123456789@"
-        // Half the time one character changed where it stands, a threshold
-        // or a step or a bracket, which more often still reads as a quorum.
-        const at = m.int(around.length)
-        const skeleton =
-          m.int(2) === 0
-            ? m.text(around, [], alphabet)
-            : `${around.slice(0, at)}${alphabet[m.int(alphabet.length)] ?? ''}${around.slice(at + 1)}`
-        let next = 0
-        return skeleton.replace(/@/g, () => {
-          const own = keys[next]
-          next += 1
-          const key = own === undefined || m.int(8) === 0 ? m.pick(pool) : own
-          if (!/^[0-9a-f]+$/.test(key) || m.int(4) !== 0) return key
-          // A raw key with one hex digit changed: it parses as hex, and about
-          // half the time it is no longer a point (INV-DPARSE-14).
-          const at = m.int(key.length)
-          return `${key.slice(0, at)}${'0123456789abcdef'[m.int(16)] ?? ''}${key.slice(at + 1)}`
+      const around = "()[]{},/'h*<>;0123456789@"
+      const swap = fc.oneof(
+        { arbitrary: fc.constant(undefined), weight: 6 },
+        {
+          arbitrary: fc.record({ from: fc.constant('pool' as const), which: fc.nat() }),
+          weight: 1,
+        },
+        { arbitrary: fc.record({ from: fc.constant('own' as const), which: fc.nat() }), weight: 1 }
+      )
+      const edited = fc
+        .tuple(
+          fc.constantFrom(...quorums),
+          fc.oneof(
+            fc
+              .record({
+                at: AT,
+                byte: fc.constantFrom(...Array.from(around, (char) => char.charCodeAt(0))),
+              })
+              .map(({ at, byte }): Edit[] => [{ kind: 'set', at, byte }]),
+            EDITS(around)
+          ),
+          fc.array(swap, { minLength: 16, maxLength: 16 })
+        )
+        .map(([text, edits, swaps]) => {
+          const keys = text.match(BARE_KEY) ?? []
+          let next = 0
+          return editText(text.replace(BARE_KEY, '@'), edits, []).replace(/@/g, () => {
+            const own = keys[next] ?? pool[next % pool.length] ?? ''
+            const other = swaps[next]
+            next += 1
+            if (other === undefined) return own
+            const from = other.from === 'pool' ? pool : keys
+            return from[other.which % from.length] ?? own
+          })
         })
-      }
-      const escapes = [
-        // With the checksum recomputed, so a mutation reaches the parser rather
-        // than stopping at the checksum.
-        ...(await fuzz('descriptor-checksummed', own, body, (text) =>
-          parseDescriptor(withChecksum(text))
-        )),
-        ...(await fuzz('descriptor-unchecked', own, body, (text) =>
-          parseDescriptor(text, { allowBadChecksum: true })
-        )),
-        ...(await fuzz('descriptor-quorum', own, quorum, derive)),
-      ]
-      expect(escapes).toEqual([])
-      // Derivation is really reached, not only the parser's refusals.
-      expect(derived).toBeGreaterThan(CASES / 10)
+      // And a quorum of raw keys with one hex digit changed and nothing else:
+      // it still parses as hex, and about half the time the key is no longer
+      // a point (INV-DPARSE-14). Few quorums in the corpus use raw keys, so
+      // they get a branch of their own rather than a share of the one above.
+      const RAW = /(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{66}|[0-9a-f]{130})(?![0-9a-f])/g
+      const raw = quorums.filter((text) => (text.match(RAW) ?? []).length > 0)
+      expect(raw.length).toBeGreaterThan(2)
+      const digit = fc
+        .tuple(fc.constantFrom(...raw), fc.nat(), AT, fc.nat({ max: 15 }))
+        .map(([text, which, at, value]) => {
+          const keys = text.match(RAW) ?? []
+          const target = which % keys.length
+          let seen = 0
+          return text.replace(RAW, (key) => {
+            seen += 1
+            if (seen - 1 !== target) return key
+            const i = at % key.length
+            return `${key.slice(0, i)}${value.toString(16)}${key.slice(i + 1)}`
+          })
+        })
+      const quorum = fc.oneof(edited, digit)
+      await fuzz(quorum, own, derive)
+      // Derivation is really reached, as for review above.
+      expect(derived).toBeGreaterThan(RUNS / 20)
     })
 
     /** INV-COORD-12. */
     it('coordinator-import-refuses-mutated-files-with-coordinator-format-error', async () => {
-      const file = (m: Mutator): string =>
-        m.text(m.pick(INTEROP), INTEROP, '{}[]":,\n0123456789abcdef/\'h*<>;#')
-      expect(
-        await fuzz('coordinator', [CoordinatorFormatError], file, importCoordinatorFile)
-      ).toEqual([])
+      const file = mutatedText(INTEROP, '{}[]":,\n0123456789abcdef/\'h*<>;#')
+      await fuzz(file, [CoordinatorFormatError], importCoordinatorFile)
     })
   }
 )

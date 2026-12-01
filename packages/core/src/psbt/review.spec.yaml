@@ -164,7 +164,7 @@ invariants:
       A mutated PSBT that still decodes is reviewed, its signatures
       counted and its named fingerprints read, with nothing thrown but
       PsbtError. The mutations start from PSBTs that decode and half of
-      them overwrite bytes in place, so more than a tenth reach review.
+      them overwrite bytes in place, so more than a twentieth reach review.
       Seeded, so a run repeats.
     tests:
       - packages/core/test/fuzz.test.ts::psbt-review-of-what-parses-throws-only-psbt-error

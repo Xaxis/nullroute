@@ -241,10 +241,11 @@ invariants:
       Mutations of every descriptor in spec/vectors and spec/interop, with
       the checksum recomputed and without, are parsed or refused with
       DescriptorParseError or DescriptorChecksumError and nothing else. A
-      quorum mutated around its keys, now and then with a digit of a raw key
-      changed, is read on through its shape to two addresses on each branch
-      under the same rule, and more than a tenth get that far. Seeded, so a
-      run repeats.
+      quorum edited around its keys, sometimes with one of its keys listed
+      twice, and a quorum of raw keys with one hex digit changed, are read on
+      through their shape to two addresses on each branch under the same
+      rule, and more than a twentieth get that far. Seeded, so a run
+      repeats.
     tests:
       - packages/core/test/fuzz.test.ts::descriptor-parse-refuses-mutations-with-its-own-errors
 

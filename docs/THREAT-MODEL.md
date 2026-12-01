@@ -215,13 +215,15 @@ itself (INV-MULTI-17), and refused the rest with a message nobody wrote. The
 off-curve key got furthest, accepted by the importer before registration
 refused it.
 
-Know its limits. It is a plain mutation fuzzer written for this project,
-because a fuzzing library would be a dependency, not a coverage-guided one
-such as libFuzzer or AFL: it reaches what small changes to real inputs reach,
-and nothing steers it toward code those leave alone. The seed is fixed so a
-failure repeats, which also means CI runs the same 300 cases per target every
-time; wider runs are local (`FUZZ_CASES`, `FUZZ_SEED`). It does not check that
-a refusal is the right one, which the other tests do.
+Know its limits. It is a mutation fuzzer built on fast-check, the
+property-testing library the entropy tests already use, and not a
+coverage-guided one such as libFuzzer or AFL: it reaches what small changes to
+real inputs reach, and nothing steers it toward code those leave alone. A
+failure is shrunk to the fewest edits that still fail. The seed is pinned, as
+for every property test here, so a failure repeats, which also means CI runs
+the same 300 cases per target every time; wider runs are local (`FUZZ_RUNS`,
+`FAST_CHECK_SEED`). It does not check that a refusal is the right one, which
+the other tests do.
 
 It used to credit removable media being mounted `noexec,nosuid,nodev` as well.
 Nothing in this repository mounts removable media for a payload: there is no
