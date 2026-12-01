@@ -278,6 +278,14 @@ export function ScanScreen(props: ScanScreenProps): ReactElement {
       }
 
       if (!isPart) {
+        // Not mid-transfer: a single code, handed on as it is. Mid-transfer
+        // it is another code in shot, as for UR and numbered frames above. It
+        // used to end the scan, so the half-assembled transfer was dropped
+        // and the next screen refused an address as not being a PSBT.
+        if (collectorRef.current.received > 0) {
+          startOver(new Error('That QR code belongs to a different transfer. Start again.'))
+          return
+        }
         doneRef.current = true
         onResult({ kind: 'text', text })
         return

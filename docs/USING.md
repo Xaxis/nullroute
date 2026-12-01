@@ -647,7 +647,8 @@ only by what they join into failing to read.
   that produces signed transactions.
 - **Frames from two transfers are not merged when their headers differ**: a
   second sequence with a different frame count, file type or encoding stops the
-  scanner. BBQr has no transfer id and no whole-payload checksum, so identical
+  scanner, and so does any other code seen before the last frame. BBQr has no
+  transfer id and no whole-payload checksum, so identical
   headers cannot be told apart. For a PSBT or transaction, a full set that does
   not join into exactly one is refused and the count restarts. That checks the
   result is well formed, not that it came from one screen, so show one sequence

@@ -439,10 +439,12 @@ invariants:
   - id: INV-UI-24
     statement: >
       Scanned frames from a second transfer are refused and reported rather than
-      assembled, a payload that is not a sequence is returned directly, and
-      progress names the frames still outstanding.
+      assembled, a payload that is not a sequence is returned directly when no
+      transfer is under way and stops one that is, and progress names the
+      frames still outstanding.
     tests:
       - packages/ui/test/scan-screen.test.tsx::refuses-frames-from-a-second-transfer-and-says-so
+      - packages/ui/test/scan-screen.test.tsx::refuses-another-code-during-a-bbqr-transfer
       - packages/ui/test/scan-screen.test.tsx::returns-a-plain-payload-without-waiting-for-a-sequence
       - packages/ui/test/scan-screen.test.tsx::assembles-a-sequence-arriving-out-of-order
       - packages/ui/test/scan-screen.test.tsx::shows-which-frames-it-is-still-waiting-for

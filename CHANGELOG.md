@@ -15,6 +15,11 @@ status and home pages.
 
 ## November 2026
 
+- **2026-11-30** A code seen in the middle of a BBQr transfer stops it with a
+  message, as it already did for UR and Specter's numbered frames
+  (INV-UI-24). An address glimpsed beside the frames used to end the scan as
+  if it were the payload, dropping the frames already read, and the next
+  screen refused it as not a PSBT.
 - **2026-11-30** The scanner joins Specter's numbered frames: the `p1of2`,
   `p2of2` sequence Specter Desktop shows for a multisig wallet's export to
   Specter DIY, its wallet file or a PSBT is read in any order as the text it

@@ -213,6 +213,23 @@ describe('ScanScreen', () => {
   })
 
   /**
+   * INV-UI-24. A code that is not a BBQr part, seen during a BBQr transfer,
+   * stops it and says so; it is not handed on as if it were the payload.
+   * Here an address beside the frames.
+   */
+  it('refuses-another-code-during-a-bbqr-transfer', async () => {
+    const frames = splitBbqr(new Uint8Array(700).fill(1), 'psbt')
+    const onResult = vi.fn()
+
+    mount([[frames[0]?.text ?? ''], ['bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4']], onResult)
+
+    await waitFor(() => {
+      expect(screen.getByTestId('scan-error').textContent).toContain('different transfer')
+    })
+    expect(onResult).not.toHaveBeenCalled()
+  })
+
+  /**
    * INV-QR-10 at the screen level. A full set of frames that does not join
    * into one PSBT is refused with the reason, and the count starts over.
    *

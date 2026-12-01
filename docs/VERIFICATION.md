@@ -60,14 +60,14 @@ Compute the root hash:
 
 ```console
 $ sha256sum MANIFEST.lock
-95648b820f68d61dd7790755465c8a1668e9f56e41026c2de6a78a13bd20181c  MANIFEST.lock
+4ddc68b331db7f9e98ae04d8c6e6f37afd6761e60e187aa6f671c8046f99e151  MANIFEST.lock
 ```
 
 Regenerate the manifest from scratch and confirm it matches what is committed:
 
 ```console
 $ git ls-files -z package.json package-lock.json packages spec provisioning | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
-95648b820f68d61dd7790755465c8a1668e9f56e41026c2de6a78a13bd20181c  -
+4ddc68b331db7f9e98ae04d8c6e6f37afd6761e60e187aa6f671c8046f99e151  -
 ```
 
 On macOS use `shasum -a 256` in place of `sha256sum`; the values are
