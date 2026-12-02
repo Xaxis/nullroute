@@ -31,6 +31,7 @@ import { type BTC_NETWORK } from '@scure/btc-signer/utils.js'
 import { type HDKey } from '@scure/bip32'
 import { type Network } from '../network/networks.js'
 import { DerivationError } from '../derive/hd.js'
+import { HARDENED_OFFSET } from '../derive/path.js'
 
 /** The script types nullroute derives addresses for. */
 export type ScriptType = 'p2pkh' | 'p2sh-p2wpkh' | 'p2wpkh' | 'p2tr'
@@ -157,8 +158,17 @@ export interface DeriveAddressesOptions {
  */
 export function deriveAddresses(accountKey: HDKey, options: DeriveAddressesOptions): AddressInfo[] {
   const { scriptType, network, change, start, count } = options
-  if (count < 0 || start < 0) {
-    throw new DerivationError('Address range must be non-negative.')
+  // An address is an unhardened child, and BIP-32 numbers those 0 to 2^31 - 1.
+  // Past that the key library refused in its own words, "Invalid index", and
+  // the IPC call passed them to the screen (INV-ADDR-5).
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(count) || start < 0 || count < 0) {
+    throw new DerivationError('Address range must be whole numbers, from 0.')
+  }
+  if (start + count > HARDENED_OFFSET) {
+    throw new DerivationError(
+      `Address indexes run from 0 to ${String(HARDENED_OFFSET - 1)}, the unhardened children ` +
+        `BIP-32 defines, and that range ends at ${String(start + count - 1)}.`
+    )
   }
 
   const out: AddressInfo[] = []

@@ -86,6 +86,18 @@ invariants:
     tests:
       - packages/daemon/test/ipc.test.ts::serves-attestation
 
+  - id: INV-IPC-4
+    statement: >
+      A request to any method name, with any parameters, is answered with a
+      result the socket can send or an error the daemon raised, never a
+      TypeError, RangeError, SyntaxError or ReferenceError, within a few
+      seconds and without the seed or its entropy in the answer. Only the
+      daemon's own methods are dispatched, never a name every object
+      inherits.
+    tests:
+      - packages/daemon/test/ipc.fuzz.test.ts::answers-any-request-in-its-own-words-and-leaks-nothing
+      - packages/daemon/test/ipc.test.ts::reports-errors-without-swallowing-them
+
   # --- Phase 4 surface -------------------------------------------------------
   - id: INV-DAEMON-20
     statement: >

@@ -8,7 +8,7 @@
  * why they are tables rather than one switch.
  */
 
-import { exportLabels, importLabels } from '@nullroute/core'
+import { exportLabels, importLabels, readLabels } from '@nullroute/core'
 import { params, requireString } from '../params.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
@@ -49,7 +49,9 @@ export function labelsMethods(ctx: HandlerContext): MethodTable {
       if (!Array.isArray(raw)) {
         throw new Error('Parameter "labels" is required and must be an array.')
       }
-      return { text: exportLabels(raw as Parameters<typeof exportLabels>[0]) }
+      // Held to the importer's rules, not cast: the caller sent an array and
+      // nothing made it one of labels (INV-LABEL-9).
+      return { text: exportLabels(readLabels(raw)) }
     },
   }
 }

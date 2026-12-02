@@ -251,6 +251,28 @@ inherits, so `constructor` was a network (INV-NET-8). The fuzz test catches
 the first of those if it comes back, but not the ceiling, which a unit test
 holds alone.
 
+A third (`packages/daemon/test/ipc.fuzz.test.ts`) sends every IPC method its
+working request with parameters replaced, removed or added, and names that
+are not methods, to a daemon with a wallet loaded. It asks for a result or
+an error this project raised, within a few seconds of CPU, with no seed or
+entropy in any answer (INV-IPC-4). An error whose stack starts inside
+`node_modules` counts as a library's words reaching the screen. It found
+three faults:
+
+1. The daemon dispatched names every object inherits: `constructor` answered
+   with the request echoed back (INV-IPC-4).
+2. `labels.export` wrote whatever it was sent; a null failed with a
+   `TypeError` and an entry the importer skips went into the file
+   (INV-LABEL-9).
+3. An address index past the unhardened range failed in the key library's
+   words, for single keys and quorums (INV-ADDR-5, INV-DESC-12).
+
+Writing it also showed the requests the INV-KEY-1 search sends carried a
+descriptor with a stale checksum, so that search had never reached a
+multisig method's body. It does now. An error this project raises that
+quotes a library's message, as an undecodable PSBT does, passes this test:
+that wrapping is a choice, not a fault.
+
 Know its limits. It is a mutation fuzzer built on fast-check, the
 property-testing library the entropy tests already use, and not a
 coverage-guided one such as libFuzzer or AFL: it reaches what small changes to

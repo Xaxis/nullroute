@@ -14,6 +14,7 @@ covers:
   - packages/core/src/labels/bip329.ts::importLabels
   - packages/core/src/labels/bip329.ts::exportLabels
   - packages/core/src/labels/bip329.ts::findLabel
+  - packages/core/src/labels/bip329.ts::readLabels
   - packages/core/src/labels/bip329.ts::LabelError
   - packages/core/src/labels/bip329.ts::LABEL_TYPES
   - packages/core/src/labels/bip329.ts::MAX_FILE_BYTES
@@ -101,6 +102,16 @@ invariants:
       they read back as themselves.
     tests:
       - packages/core/test/fuzz.test.ts::label-import-refuses-mutated-files-with-label-error
+
+  - id: INV-LABEL-9
+    statement: >
+      Labels handed in to be written are held to the importer's rules first,
+      and the first that fails is refused with a LabelError naming its
+      position, so an export holds only labels this device reads back as
+      themselves.
+    tests:
+      - packages/core/test/labels.test.ts::writes-only-labels-it-would-read-back
+      - packages/daemon/test/ipc.fuzz.test.ts::answers-any-request-in-its-own-words-and-leaks-nothing
 
 threats:
   - INV-PSBT-2

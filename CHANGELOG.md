@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** The daemon answers only the IPC methods it defines, and
+  every refusal is in this project's words (INV-IPC-4). A fuzz test sends
+  every method requests with parameters changed, removed or added, and names
+  that are not methods. It found `constructor` answered with the request
+  echoed back, a label export that wrote whatever it was sent (INV-LABEL-9),
+  and address indexes past 2^31 refused in the key library's words
+  (INV-ADDR-5, INV-DESC-12). The key-material search over every IPC method
+  had never reached a multisig method's body, because its descriptor's
+  checksum was stale; it does now.
 - **2026-12-01** A backup asks for no more key derivation than this build
   does itself, 64 MiB and three passes (INV-STORE-10). It could ask for
   1 GiB and sixteen, more than a Zero 2 W has. A fuzz test edits backups

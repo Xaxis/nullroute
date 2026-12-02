@@ -189,4 +189,24 @@ describe('core.descriptor multipath tuples a wallet reads', () => {
       }
     }
   })
+
+  /**
+   * INV-DESC-12. The last unhardened child is an address and the next is not,
+   * for both kinds. The key library refused past it as "Could not derive
+   * hardened child key" and below 0 with a RangeError.
+   */
+  it('refuses-an-index-bip32-does-not-number-unhardened', () => {
+    for (const text of [
+      `wsh(sortedmulti(2,${keys().join(',')}))`,
+      `tr(${NUMS},sortedmulti_a(2,${keys().join(',')}))`,
+    ]) {
+      const descriptor = parseDescriptor(withChecksum(text))
+      const at = (start: number, count: number) => () =>
+        deriveQuorumAddresses(descriptor, { network: NETWORK, change: true, start, count })
+      expect(at(2 ** 31 - 1, 1)()).toHaveLength(1)
+      expect(at(2 ** 31 - 1, 2)).toThrow(DescriptorParseError)
+      expect(at(2 ** 31 - 1, 2)).toThrow('Address index 2147483648 is not one BIP-32 numbers')
+      expect(at(-1, 1)).toThrow(DescriptorParseError)
+    }
+  })
 })

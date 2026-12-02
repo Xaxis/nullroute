@@ -81,7 +81,11 @@ export function createHandler(state: DaemonState): IpcHandler {
       session.lock()
     }
 
-    const method = methods[request.method]
+    // Own methods only. The table is an object, and indexing it also found
+    // what every object inherits: "constructor" answered with the request
+    // echoed back, and "valueOf" or "hasOwnProperty" failed with a TypeError
+    // (INV-IPC-4).
+    const method = Object.hasOwn(methods, request.method) ? methods[request.method] : undefined
     if (method === undefined) {
       throw new Error(`Unknown method "${request.method}".`)
     }

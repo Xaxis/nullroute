@@ -346,7 +346,7 @@ export function mergeTables(tables: readonly MethodTable[]): MethodTable {
   const merged: Record<string, (request: IpcRequest) => unknown> = {}
   for (const table of tables) {
     for (const [method, fn] of Object.entries(table)) {
-      if (method in merged) {
+      if (Object.hasOwn(merged, method)) {
         throw new Error(
           `Two IPC tables both define "${method}". One of them would have been ` +
             `unreachable, and nothing else would have said so.`

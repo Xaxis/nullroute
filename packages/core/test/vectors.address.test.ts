@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
-import { rootFromSeed } from '../src/derive/hd.js'
+import { DerivationError, rootFromSeed } from '../src/derive/hd.js'
 import { MAINNET } from '../src/network/networks.js'
 import { accountPath, deriveAddresses } from '../src/address/address.js'
 
@@ -132,6 +132,37 @@ describe('core.address.derive official vectors', () => {
     expect(addresses[1]?.startsWith('3')).toBe(true)
     expect(addresses[2]?.startsWith('bc1q')).toBe(true)
     expect(addresses[3]?.startsWith('bc1p')).toBe(true)
+    root.wipePrivateData()
+  })
+
+  // INV-ADDR-5: an address is an unhardened child. Past 2^31 - 1 the key
+  // library refused as "Invalid index", in its own words, through IPC.
+  it('refuses-an-index-bip32-does-not-number-unhardened', () => {
+    using seed = mnemonicToSeed(V.mnemonic, '')
+    const root = rootFromSeed(seed, MAINNET)
+    const account = root.derive("m/84'/0'/0'")
+    const range = (start: number, count: number) => () =>
+      deriveAddresses(account, {
+        scriptType: 'p2wpkh',
+        network: MAINNET,
+        change: false,
+        start,
+        count,
+      })
+
+    // The last unhardened child is an address.
+    expect(range(2 ** 31 - 1, 1)()).toHaveLength(1)
+    expect(range(2 ** 31 - 1, 2)).toThrow(DerivationError)
+    expect(range(2 ** 31 - 1, 2)).toThrow(/run from 0 to 2147483647.*ends at 2147483648\.$/)
+    for (const [start, count] of [
+      [2 ** 31, 1],
+      [-1, 1],
+      [1.5, 1],
+      [0, -1],
+      [0, 0.5],
+    ] as const) {
+      expect(range(start, count)).toThrow(DerivationError)
+    }
     root.wipePrivateData()
   })
 })

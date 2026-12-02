@@ -52,6 +52,14 @@ invariants:
     tests:
       - packages/core/test/vectors.address.test.ts::script-types-are-distinct
 
+  - id: INV-ADDR-5
+    statement: >
+      Addresses are derived only at the unhardened children BIP-32 numbers, 0
+      to 2^31 - 1; a range outside them, or one that is not whole numbers, is
+      refused with DerivationError before anything is derived.
+    tests:
+      - packages/core/test/vectors.address.test.ts::refuses-an-index-bip32-does-not-number-unhardened
+
   - id: INV-ADDRV-1
     statement: >
       Asked whether an address is its own, the device re-derives the branches

@@ -88,6 +88,58 @@ function isLabelType(value: unknown): value is LabelType {
 }
 
 /**
+ * One record as a label, or the reason it is not one. The importer skips a
+ * line for that reason and an export refuses the entry, so the two keep one
+ * set of rules and a file this device writes is one it reads back whole.
+ */
+function readRecord(value: unknown): Label | string {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return 'not a JSON object'
+  }
+  const record = value as Record<string, unknown>
+  if (!isLabelType(record['type'])) {
+    return `type ${JSON.stringify(record['type'])} is not one BIP-329 defines`
+  }
+  const type = record['type']
+
+  const ref = record['ref']
+  if (typeof ref !== 'string' || ref.length === 0 || ref.length > MAX_REF_LENGTH) {
+    return 'ref is missing, empty or too long'
+  }
+  // The labels screen shows the reference under its label, so the same
+  // characters are refused in it (INV-LABEL-3). A real one is a txid, an
+  // address, an outpoint or a key, and holds none of them.
+  if (hasForgeable(ref)) {
+    return 'ref contains characters that can make it render as something else'
+  }
+
+  // A label MAY be absent, which BIP-329 uses to carry a spendable flag with
+  // no text. Absent is read as empty.
+  const rawLabel = record['label']
+  if (rawLabel !== undefined && typeof rawLabel !== 'string') {
+    return 'label is present but not a string'
+  }
+  const label = rawLabel ?? ''
+
+  if (label.length > MAX_LABEL_LENGTH) {
+    return `label is ${String(label.length)} characters, over the ${String(MAX_LABEL_LENGTH)} limit`
+  }
+  if (hasForgeable(label)) {
+    // Refused rather than stripped. A label that displays differently from
+    // what it contains sits next to an amount on the signing screen, and
+    // quietly repairing it would hide that somebody tried.
+    return 'label contains characters that can make it render as something else'
+  }
+
+  const spendable = record['spendable']
+  if (spendable !== undefined && typeof spendable !== 'boolean') {
+    return 'spendable is present but not a boolean'
+  }
+
+  return { type, ref, label, ...(spendable === undefined ? {} : { spendable }) }
+}
+
+/**
  * Read a BIP-329 file.
  *
  * Never throws on a single bad line. Throws only when the input is not a label
@@ -124,80 +176,18 @@ export function importLabels(text: string): ImportResult {
       skipped.push({ line: number, reason: 'not readable as JSON' })
       return
     }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      skipped.push({ line: number, reason: 'not a JSON object' })
+    const read = readRecord(parsed)
+    if (typeof read === 'string') {
+      skipped.push({ line: number, reason: read })
       return
     }
-
-    const record = parsed as Record<string, unknown>
-    if (!isLabelType(record['type'])) {
-      skipped.push({
-        line: number,
-        reason: `type ${JSON.stringify(record['type'])} is not one BIP-329 defines`,
-      })
-      return
-    }
-    const type = record['type']
-
-    const ref = record['ref']
-    if (typeof ref !== 'string' || ref.length === 0 || ref.length > MAX_REF_LENGTH) {
-      skipped.push({ line: number, reason: 'ref is missing, empty or too long' })
-      return
-    }
-    // The labels screen shows the reference under its label, so the same
-    // characters are refused in it (INV-LABEL-3). A real one is a txid, an
-    // address, an outpoint or a key, and holds none of them.
-    if (hasForgeable(ref)) {
-      skipped.push({
-        line: number,
-        reason: 'ref contains characters that can make it render as something else',
-      })
-      return
-    }
-
-    // A label MAY be absent, which BIP-329 uses to carry a spendable flag with
-    // no text. Absent is not the same as empty and both are kept as written.
-    const rawLabel = record['label']
-    if (rawLabel !== undefined && typeof rawLabel !== 'string') {
-      skipped.push({ line: number, reason: 'label is present but not a string' })
-      return
-    }
-    const label = rawLabel ?? ''
-
-    if (label.length > MAX_LABEL_LENGTH) {
-      skipped.push({
-        line: number,
-        reason: `label is ${String(label.length)} characters, over the ${String(MAX_LABEL_LENGTH)} limit`,
-      })
-      return
-    }
-    if (hasForgeable(label)) {
-      // Refused rather than stripped. A label that displays differently from
-      // what it contains sits next to an amount on the signing screen, and
-      // quietly repairing it would hide that somebody tried.
-      skipped.push({
-        line: number,
-        reason: 'label contains characters that can make it render as something else',
-      })
-      return
-    }
-
-    const spendable = record['spendable']
-    if (spendable !== undefined && typeof spendable !== 'boolean') {
-      skipped.push({ line: number, reason: 'spendable is present but not a boolean' })
-      return
-    }
+    const { type, ref } = read
 
     // Later lines win, which is what appending to a JSON Lines file means. The
     // earlier one is not reported as skipped: it was read, and then replaced.
     const key = `${type}:${ref}`
     labels.delete(key)
-    labels.set(key, {
-      type,
-      ref,
-      label,
-      ...(spendable === undefined ? {} : { spendable }),
-    })
+    labels.set(key, read)
   })
 
   return { labels: [...labels.values()], skipped }
@@ -224,6 +214,24 @@ export function exportLabels(labels: readonly Label[]): string {
   // Trailing newline, because JSON Lines files are appended to and a file
   // without one silently joins its last record to the next thing written.
   return lines.length === 0 ? '' : `${lines.join('\n')}\n`
+}
+
+/**
+ * Labels handed in from outside, as labels, before anything writes them.
+ *
+ * The IPC caller sends an array and nothing made it one of labels: a null in
+ * it reached exportLabels as a TypeError, and an entry the importer would skip
+ * was written into a file. Each entry is held to the importer's rules, and the
+ * first that fails is refused by its position (INV-LABEL-9).
+ */
+export function readLabels(values: readonly unknown[]): Label[] {
+  return values.map((value, index) => {
+    const read = readRecord(value)
+    if (typeof read === 'string') {
+      throw new LabelError(`Label ${String(index + 1)} cannot be written: ${read}.`)
+    }
+    return read
+  })
 }
 
 /**

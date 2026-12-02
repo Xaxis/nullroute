@@ -125,7 +125,9 @@ describe('core.descriptor.parse key expressions', () => {
       ['[deadbeef/0h]', /no key follows/],
       ['notakey', /neither an extended public key nor hex/],
       // A 31-byte key is not a valid length for any script type.
-      ['ab'.repeat(31), /must be 32 bytes/],
+      ['ab'.repeat(31), /is 64 hex characters.*this one is 62\.$/],
+      // An odd count is no number of bytes, and was reported as "got 0.5".
+      ['a', /this one is 1\.$/],
       // A hardened wildcard cannot be derived from a public key at all.
       [`${XPUB}/0/*h`, /hardened wildcard/],
       [`${XPUB}/<0>/*`, /at least two alternatives/],

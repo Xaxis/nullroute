@@ -48,6 +48,15 @@ invariants:
     tests:
       - packages/core/test/descriptor.quorum-addresses.test.ts::refuses-a-quorum-that-lists-one-key-twice
 
+  - id: INV-DESC-12
+    statement: >
+      A quorum's addresses are derived only at the unhardened children BIP-32
+      numbers, 0 to 2^31 - 1, for both kinds; an index outside them is
+      refused with DescriptorParseError, as single-key addresses are
+      (INV-ADDR-5). The key library refused it in its own words.
+    tests:
+      - packages/core/test/descriptor.quorum-addresses.test.ts::refuses-an-index-bip32-does-not-number-unhardened
+
   # This function is the one place the device turns a descriptor into
   # addresses, which is why the published descriptor vectors are bound here.
   - id: INV-DESC-9

@@ -16,6 +16,7 @@ import {
   exportLabels,
   findLabel,
   importLabels,
+  readLabels,
   type Label,
 } from '../src/labels/bip329.js'
 
@@ -243,6 +244,30 @@ describe('core.labels', () => {
     expect(read.labels[0]?.ref).toBe(String(lines.length - 1))
     expect(read.labels.at(-1)?.ref).toBe('0')
     expect(elapsed).toBeLessThan(2000)
+  })
+
+  // INV-LABEL-9
+  it('writes-only-labels-it-would-read-back', () => {
+    const labels = [
+      { type: 'tx', ref: TXID, label: 'Rent' },
+      { type: 'output', ref: `${TXID}:0`, label: '', spendable: false },
+    ]
+    const written = exportLabels(readLabels(labels))
+    expect(importLabels(written)).toEqual({ labels, skipped: [] })
+
+    // A null reached exportLabels as "Cannot read properties of null", and an
+    // entry the importer skips was written into the file.
+    const refused: [unknown, RegExp][] = [
+      [null, /^Label 2 cannot be written: not a JSON object\.$/],
+      [{ type: 'note', ref: TXID, label: 'x' }, /^Label 2 cannot be written: type "note"/],
+      [{ type: 'tx', ref: TXID, label: 'Rent\u202e' }, /render as something else/],
+      [{ type: 'tx', ref: TXID, label: 'x'.repeat(MAX_LABEL_LENGTH + 1) }, /over the 255 limit/],
+      [{ type: 'output', ref: TXID, label: '', spendable: 'no' }, /spendable/],
+    ]
+    for (const [entry, reason] of refused) {
+      expect(() => readLabels([labels[0], entry])).toThrow(LabelError)
+      expect(() => readLabels([labels[0], entry])).toThrow(reason)
+    }
   })
 
   it('finds-nothing-for-a-reference-it-does-not-hold', () => {

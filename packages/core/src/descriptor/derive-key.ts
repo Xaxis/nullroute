@@ -8,6 +8,7 @@
 
 import { HDKey } from '@scure/bip32'
 import { base58 } from '@scure/base'
+import { HARDENED_OFFSET } from '../derive/path.js'
 import { DescriptorParseError, type KeyExpression } from './parse.js'
 
 /**
@@ -77,7 +78,19 @@ export function derivePubkeyAt(key: KeyExpression, index: number, change: boolea
     segments[segments.length - 1] = change ? changeBranch : receive
   }
 
-  if (key.ranged) segments.push(index)
+  if (key.ranged) {
+    // The same bound single-key addresses have (INV-ADDR-5). Past it the key
+    // library refused as "Could not derive hardened child key", or with a
+    // RangeError below 0, and the IPC call passed either to the screen
+    // (INV-DESC-12).
+    if (!Number.isSafeInteger(index) || index < 0 || index >= HARDENED_OFFSET) {
+      throw new DescriptorParseError(
+        `Address index ${String(index)} is not one BIP-32 numbers: an address is an ` +
+          `unhardened child, from 0 to ${String(HARDENED_OFFSET - 1)}.`
+      )
+    }
+    segments.push(index)
+  }
 
   // The version bytes are taken from the key itself, not from the network.
   //

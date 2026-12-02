@@ -523,13 +523,15 @@ export function parseKeyExpression(input: string): KeyExpression {
     )
   }
 
-  const byteLength = rest.length / 2
-  if (![32, 33, 65].includes(byteLength)) {
+  // Counted in hex characters, because an odd count is no number of bytes:
+  // one character was reported as "got 0.5".
+  if (![64, 66, 130].includes(rest.length)) {
     throw new DescriptorParseError(
-      `A raw key must be 32 bytes (x-only), 33 (compressed) or 65 (uncompressed), got ` +
-        `${String(byteLength)}.`
+      `A raw key is 64 hex characters (x-only), 66 (compressed) or 130 (uncompressed), and ` +
+        `this one is ${String(rest.length)}.`
     )
   }
+  const byteLength = rest.length / 2
   // Read to confirm it is a point on the curve, and discarded: the descriptor
   // keeps the canonical lowercase text. Bitcoin Core refuses a key that is
   // not a point ("Pubkey is invalid") and a hybrid one; this parser read only
