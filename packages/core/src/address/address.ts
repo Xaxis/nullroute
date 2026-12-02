@@ -171,12 +171,49 @@ export function deriveAddresses(accountKey: HDKey, options: DeriveAddressesOptio
     )
   }
 
+  // The branch once, then each index below it. Deriving both steps for every
+  // address took twice the elliptic curve work for the same keys, and every
+  // review and every signature runs this hundreds of times.
+  const branch = accountKey.deriveChild(change ? 1 : 0)
   const out: AddressInfo[] = []
   for (let i = 0; i < count; i += 1) {
     const index = start + i
-    const relative = branchPath(change, index)
-    const child = accountKey.derive(`m/${relative}`)
-    out.push(addressFromKey(child, scriptType, network, relative))
+    out.push(
+      addressFromKey(branch.deriveChild(index), scriptType, network, branchPath(change, index))
+    )
   }
   return out
+}
+
+/**
+ * The single-key script type an address can be on a network: P2PKH, P2WPKH,
+ * taproot, or P2SH read as P2SH-P2WPKH, the one single-key form this device
+ * derives under it. Undefined for anything else: a form no single key pays
+ * to, such as P2WSH, or text that is not an address on this network.
+ *
+ * An address of one type never derives from another type's branches, so a
+ * search for it, or an index of what a transaction can ask about, needs that
+ * type alone (INV-ADDR-6).
+ */
+export function singleKeyScriptType(address: string, network: Network): ScriptType | undefined {
+  let decoded: ReturnType<ReturnType<typeof btc.Address>['decode']>
+  try {
+    decoded = btc.Address(toBtcNetwork(network)).decode(address)
+  } catch {
+    // Not an address on this network, which is an answer, not a fault: it
+    // is no single-key address of this wallet's.
+    return undefined
+  }
+  switch (decoded.type) {
+    case 'pkh':
+      return 'p2pkh'
+    case 'sh':
+      return 'p2sh-p2wpkh'
+    case 'wpkh':
+      return 'p2wpkh'
+    case 'tr':
+      return 'p2tr'
+    default:
+      return undefined
+  }
 }

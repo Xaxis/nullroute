@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Reviewing a transaction, signing it and checking an
+  address each take under 0.2 s of CPU on a desktop, where they took 1 to
+  1.5 s. Not yet measured on a Pi. Each
+  derived a hundred addresses on both branches of all four single-key
+  types, though an address of one type never derives from another's. They
+  now derive only the types the transaction or address can be (INV-PSBT-26,
+  INV-ADDRV-2, INV-ADDR-6), and each branch once rather than once per
+  address. The daemon answers nothing else while it derives, and a Zero 2 W
+  does this several times slower than a desktop.
 - **2026-12-01** The daemon answers only the IPC methods it defines, and
   every refusal is in this project's words (INV-IPC-4). A fuzz test sends
   every method requests with parameters changed, removed or added, and names

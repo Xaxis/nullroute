@@ -17,9 +17,10 @@ import {
   normalizePath,
   parseDescriptor,
   rootFromSeed,
+  singleKeyScriptType,
   withChecksum,
 } from '@nullroute/core'
-import { params, requireString, requireNumber, requireScriptType, SCRIPT_TYPES } from '../params.js'
+import { params, requireString, requireNumber, requireScriptType } from '../params.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
 export function walletMethods(ctx: HandlerContext): MethodTable {
@@ -134,30 +135,39 @@ export function walletMethods(ctx: HandlerContext): MethodTable {
       const target = requireString(request, 'address').trim()
       const gapLimit = Math.min(requireNumber(request, 'gapLimit', 100), 1000)
       const account = requireNumber(request, 'account', 0)
+      // Gated on an open wallet before anything is answered, as it always was.
+      const seed = session.requireSeed()
 
-      const root = rootFromSeed(session.requireSeed(), session.network)
+      // Only the type the address can be. An address of one type never
+      // derives from another type's branches, so searching all four cost four
+      // times the work for the same answer, about a second and a half of CPU
+      // on a desktop for an address that is not ours, and much longer on a
+      // Zero 2 W (INV-ADDRV-2). Text that is no single-key address on this
+      // network cannot derive from this wallet's branches at all.
+      const scriptType = singleKeyScriptType(target, session.network)
+      if (scriptType === undefined) return { found: false, address: target, searchedTo: gapLimit }
+
+      const root = rootFromSeed(seed, session.network)
       try {
-        for (const scriptType of SCRIPT_TYPES) {
-          const path = normalizePath(accountPath(scriptType, session.network, account))
-          const accountKey = root.derive(path)
-          for (const change of [false, true]) {
-            const candidates = deriveAddresses(accountKey, {
+        const path = normalizePath(accountPath(scriptType, session.network, account))
+        const accountKey = root.derive(path)
+        for (const change of [false, true]) {
+          const candidates = deriveAddresses(accountKey, {
+            scriptType,
+            network: session.network,
+            change,
+            start: 0,
+            count: gapLimit,
+          })
+          const hit = candidates.find((c) => c.address === target)
+          if (hit !== undefined) {
+            return {
+              found: true,
+              address: target,
+              path: `${path}/${hit.path}`,
               scriptType,
-              network: session.network,
               change,
-              start: 0,
-              count: gapLimit,
-            })
-            const hit = candidates.find((c) => c.address === target)
-            if (hit !== undefined) {
-              return {
-                found: true,
-                address: target,
-                path: `${path}/${hit.path}`,
-                scriptType,
-                change,
-                network: session.network.id,
-              }
+              network: session.network.id,
             }
           }
         }

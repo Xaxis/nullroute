@@ -17,7 +17,7 @@ import {
   reviewTransaction,
   signTransaction,
 } from '@nullroute/core'
-import { inputScript } from '../input-script.js'
+import { inputScript, transactionScripts } from '../input-script.js'
 import { params, requireString, requireNumber } from '../params.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
@@ -44,6 +44,7 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
       const owned = buildOwnedIndex(session.requireSeed(), session.network, {
         gapLimit: requireNumber(request, 'gapLimit', 100),
         registrations: session.registrations,
+        scripts: transactionScripts(tx),
       })
       const index = owned.index
       const review = reviewTransaction(tx, {
@@ -158,6 +159,7 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
       const owned = buildOwnedIndex(seed, session.network, {
         gapLimit: requireNumber(request, 'gapLimit', 100),
         registrations: session.registrations,
+        scripts: transactionScripts(tx),
       })
       const index = owned.index
       const review = reviewTransaction(tx, {

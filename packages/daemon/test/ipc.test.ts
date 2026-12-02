@@ -381,4 +381,39 @@ describe('daemon wallet surface', () => {
     ).result as { found: boolean }
     expect(other.found).toBe(false)
   })
+
+  /*
+   * INV-ADDRV-2. The search derives only the type the address can be, so each
+   * type has to be found on both branches by that route, and text no single
+   * key pays to is answered no without a search.
+   */
+  it('finds-every-type-searching-only-its-own', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC })
+    for (const scriptType of ['p2pkh', 'p2sh-p2wpkh', 'p2wpkh', 'p2tr']) {
+      for (const change of [false, true]) {
+        const { addresses } = (
+          await call('wallet.addresses', { scriptType, change, start: 97, count: 3 })
+        ).result as { addresses: { address: string; path: string }[] }
+        const last = addresses[2]
+        if (last === undefined) throw new Error('no address')
+        const found = (await call('wallet.verifyAddress', { address: last.address })).result as {
+          found: boolean
+          scriptType: string
+          change: boolean
+          path: string
+        }
+        expect(found).toMatchObject({ found: true, scriptType, change })
+        expect(found.path.endsWith(change ? '/1/99' : '/0/99')).toBe(true)
+      }
+    }
+    for (const address of [
+      // BIP-173's P2WSH vector, a signet address on a mainnet wallet, and text.
+      'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3',
+      'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx',
+      'not an address',
+    ]) {
+      const answer = (await call('wallet.verifyAddress', { address })).result
+      expect(answer).toEqual({ found: false, address, searchedTo: 100 })
+    }
+  })
 })

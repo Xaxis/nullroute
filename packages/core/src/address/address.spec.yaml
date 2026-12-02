@@ -12,6 +12,7 @@ purpose: >
 covers:
   - packages/core/src/address/address.ts::addressFromKey
   - packages/core/src/address/address.ts::deriveAddresses
+  - packages/core/src/address/address.ts::singleKeyScriptType
   - packages/core/src/address/address.ts::accountPath
   - packages/core/src/address/address.ts::branchPath
   - packages/core/src/address/address.ts::PURPOSE
@@ -60,6 +61,15 @@ invariants:
     tests:
       - packages/core/test/vectors.address.test.ts::refuses-an-index-bip32-does-not-number-unhardened
 
+  - id: INV-ADDR-6
+    statement: >
+      Each address the four single-key script types derive is read back as
+      its own type on the network it was derived for, and as none on a
+      network that writes addresses differently. Anything no single key pays
+      to, such as P2WSH, or text that is not an address, is read as none.
+    tests:
+      - packages/core/test/vectors.address.test.ts::reads-which-single-key-type-an-address-can-be
+
   - id: INV-ADDRV-1
     statement: >
       Asked whether an address is its own, the device re-derives the branches
@@ -67,6 +77,15 @@ invariants:
       answers no for an address it did not find.
     tests:
       - packages/daemon/test/ipc.test.ts::verifies-an-address-by-re-deriving-it
+
+  - id: INV-ADDRV-2
+    statement: >
+      The search covers only the single-key type the address can be
+      (INV-ADDR-6), on both branches, and finds every type at the last index
+      of the gap limit that way. An address no single key pays to on this
+      network, or text that is not one, is answered not found.
+    tests:
+      - packages/daemon/test/ipc.test.ts::finds-every-type-searching-only-its-own
 
   - id: INV-DIFF-1
     statement: >

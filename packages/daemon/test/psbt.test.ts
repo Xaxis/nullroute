@@ -294,6 +294,68 @@ describe('daemon.psbt', () => {
     expect(new Set([...index.values()].map((o) => o.change))).toEqual(new Set([true, false]))
   })
 
+  /*
+   * INV-PSBT-26. Given the scripts a transaction holds, the index derives only
+   * the single-key types they can be, and every one of those scripts gets the
+   * answer the whole index gives. Review and signing each derived all four
+   * types, about a second and a half of CPU on a desktop, for lookups only one
+   * type could answer.
+   */
+  it('derives-only-the-types-a-transaction-can-ask-about', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    const gapLimit = 5
+    const full = ownedIndex(seed, MAINNET, { gapLimit })
+    const ours = (scriptType: string, change: boolean, at: number): Uint8Array => {
+      const entry = [...full.values()].find(
+        (o) => o.scriptType === scriptType && o.change === change && o.index === at
+      )
+      if (entry === undefined) throw new Error(`no ${scriptType} address`)
+      return scriptFor(entry.address)
+    }
+    const wsh = scriptFor('bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3')
+    const opReturn = btc.Script.encode(['RETURN', new Uint8Array([1, 2, 3])])
+
+    const cases: [readonly (Uint8Array | undefined)[], number][] = [
+      // A spend from one type, its change, and a stranger of the same type.
+      [[ours('p2wpkh', false, 0), scriptFor(STRANGER), ours('p2wpkh', true, 2)], 1],
+      // Taproot change, a legacy stranger, and scripts no single key pays to.
+      [
+        [
+          ours('p2tr', true, 3),
+          scriptFor('1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2'),
+          wsh,
+          opReturn,
+          undefined,
+        ],
+        2,
+      ],
+      // One of every type: the whole index.
+      [
+        [
+          ours('p2pkh', false, 1),
+          ours('p2sh-p2wpkh', true, 4),
+          ours('p2wpkh', false, 0),
+          ours('p2tr', false, 2),
+        ],
+        4,
+      ],
+      // Nothing a single key pays to: nothing derived.
+      [[wsh, opReturn], 0],
+    ]
+    for (const [scripts, types] of cases) {
+      const asked = ownedIndex(seed, MAINNET, { gapLimit, scripts })
+      expect(asked.size).toBe(types * 2 * gapLimit)
+      for (const script of scripts) {
+        const address = script === undefined ? undefined : addressFromScript(script, MAINNET)
+        if (address === undefined) continue
+        expect(asked.get(address)).toEqual(full.get(address))
+      }
+    }
+    const everyType = cases[2]?.[0]
+    if (everyType === undefined) throw new Error('no case')
+    expect(ownedIndex(seed, MAINNET, { gapLimit, scripts: everyType })).toEqual(full)
+  })
+
   // The gap limit is a real bound, and being wrong beyond it must be safe:
   // an unrecognised change address is a payment, never a verified change label.
   it('treats-change-beyond-the-gap-limit-as-a-payment', () => {

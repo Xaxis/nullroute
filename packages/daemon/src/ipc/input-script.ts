@@ -28,3 +28,16 @@ export function inputScript(tx: Transaction, i: number): Uint8Array | undefined 
   }
   return undefined
 }
+
+/**
+ * Every script the owned index is asked about for a transaction: each input's
+ * locking script as inputScript reads it, and each output's, as review reads
+ * it. Passed to buildOwnedIndex so it derives only the types these can be
+ * (INV-PSBT-26).
+ */
+export function transactionScripts(tx: Transaction): (Uint8Array | undefined)[] {
+  const scripts: (Uint8Array | undefined)[] = []
+  for (let i = 0; i < tx.inputsLength; i += 1) scripts.push(inputScript(tx, i))
+  for (let i = 0; i < tx.outputsLength; i += 1) scripts.push(tx.getOutput(i).script)
+  return scripts
+}

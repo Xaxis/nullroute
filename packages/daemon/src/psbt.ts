@@ -31,6 +31,7 @@ import {
   taprootQuorum,
   parseDescriptor,
   rootFromSeed,
+  singleKeyScriptType,
   type SignatureProgress,
 } from '@nullroute/core'
 import { bytesToHex } from '@noble/hashes/utils.js'
@@ -75,6 +76,15 @@ export function buildOwnedIndex(
      * ignore the warning that matters.
      */
     readonly registrations?: readonly string[]
+    /**
+     * The scripts this index will be asked about: a transaction's inputs and
+     * outputs. Given, only the single-key types they can be are derived, so a
+     * spend from one type derives a quarter of what it did (INV-PSBT-26).
+     * Every lookup is the address of one of these scripts, and an address of
+     * one type never derives from another type's branches, so each lookup
+     * gets the answer the whole index gives. Absent, every type is derived.
+     */
+    readonly scripts?: readonly (Uint8Array | undefined)[]
   } = {}
 ): { index: Map<string, OwnedAddress>; unreadable: number } {
   const gapLimit = Math.min(options.gapLimit ?? 100, 1000)
@@ -83,7 +93,9 @@ export function buildOwnedIndex(
 
   const root = rootFromSeed(seed, network)
   try {
-    for (const scriptType of SCRIPT_TYPES) {
+    const types =
+      options.scripts === undefined ? SCRIPT_TYPES : typesAskedAbout(options.scripts, network)
+    for (const scriptType of types) {
       const base = normalizePath(accountPath(scriptType, network, account))
       const accountKey = root.derive(base)
       for (const change of [false, true]) {
@@ -134,6 +146,20 @@ export function buildOwnedIndex(
   }
 
   return { index, unreadable }
+}
+
+/** The single-key script types a set of scripts can be, in SCRIPT_TYPES order. */
+function typesAskedAbout(
+  scripts: readonly (Uint8Array | undefined)[],
+  network: Network
+): ScriptType[] {
+  const asked = new Set<ScriptType>()
+  for (const script of scripts) {
+    const address = script === undefined ? undefined : addressFromScript(script, network)
+    const type = address === undefined ? undefined : singleKeyScriptType(address, network)
+    if (type !== undefined) asked.add(type)
+  }
+  return SCRIPT_TYPES.filter((type) => asked.has(type))
 }
 
 /**

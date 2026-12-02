@@ -49,6 +49,16 @@ invariants:
     tests:
       - packages/daemon/test/psbt.test.ts::does-not-call-a-self-send-change
 
+  - id: INV-PSBT-26
+    statement: >
+      Given the scripts a transaction holds, the owned index derives only the
+      single-key types those scripts can be, and every one of those scripts
+      is answered exactly as the index of every type answers it. Review and
+      signing pass the transaction's input and output scripts.
+    tests:
+      - packages/daemon/test/psbt.test.ts::derives-only-the-types-a-transaction-can-ask-about
+      - packages/daemon/test/psbt.test.ts::covers-every-script-type-and-both-branches
+
   - id: INV-PSBT-16
     statement: >
       Addresses of a registered multisig quorum are part of the wallet's own
