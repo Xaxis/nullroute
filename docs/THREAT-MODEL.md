@@ -235,6 +235,22 @@ calls, found four faults:
 4. A P2WSH quorum's proof, which BIP-322's own vectors give in the simple
    variant, was refused as "a full-variant BIP-322 proof" (INV-MSG-16).
 
+A second fuzz test (`packages/daemon/test/backup.fuzz.test.ts`) does the same
+for encrypted backups, editing them field by field rather than byte by byte
+so its cases get past `JSON.parse`. Edited outside the ciphertext, a restore
+must refuse or return exactly what was sealed; sealed by whoever knows the
+passphrase, it must refuse or return a network this device knows and a seed
+it can derive from (INV-BACKUP-7). It found an unknown sealed network
+escaping as the network table's error, and a one-byte seed that restored and
+failed at its first derivation in the key library's words (INV-STORE-9).
+Reading the reader before fuzzing it found three more: a salt that is not
+base64 escaped as the codec's message, the envelope accepted a key
+derivation of 1 GiB and sixteen passes where this build writes 64 MiB and
+three (INV-STORE-10), and the network table answered to names every object
+inherits, so `constructor` was a network (INV-NET-8). The fuzz test catches
+the first of those if it comes back, but not the ceiling, which a unit test
+holds alone.
+
 Know its limits. It is a mutation fuzzer built on fast-check, the
 property-testing library the entropy tests already use, and not a
 coverage-guided one such as libFuzzer or AFL: it reaches what small changes to

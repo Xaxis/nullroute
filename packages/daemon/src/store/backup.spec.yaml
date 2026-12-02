@@ -89,6 +89,18 @@ invariants:
       - packages/daemon/test/phase4.ipc.test.ts::says-the-descriptors-were-shown-rather-than-loaded
       - packages/daemon/test/phase4.ipc.test.ts::loads-them-into-the-session-when-the-backup-carried-the-seed
 
+  - id: INV-BACKUP-7
+    statement: >
+      A backup is outside input. Edited anywhere outside its ciphertext, it is
+      refused in the store's own error or restores exactly what was sealed.
+      Sealed by whoever knows its passphrase, with anything at all inside, it
+      is refused in the store's own error or restores a network this device
+      knows and a seed it can derive from.
+    tests:
+      - packages/daemon/test/backup.fuzz.test.ts::restores-what-was-sealed-or-refuses-whatever-is-edited-outside
+      - packages/daemon/test/backup.fuzz.test.ts::refuses-or-restores-something-usable-whatever-was-sealed
+      - packages/daemon/test/backup.test.ts::refuses-a-sealed-network-it-does-not-know-in-its-own-words
+
 threats:
   - INV-STORE-1
   - INV-STORE-2

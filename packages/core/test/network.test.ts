@@ -93,4 +93,14 @@ describe('core.network.networks', () => {
     }
     expect(() => networkById('mainnnet')).toThrow(UnknownNetworkError)
   })
+
+  /**
+   * INV-NET-8. A name every object answers to is not a network. Each of these
+   * used to come back as a function or a prototype, with no version bytes.
+   */
+  it('refuses-the-names-every-object-inherits', () => {
+    for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+      expect(() => networkById(id), id).toThrow(UnknownNetworkError)
+    }
+  })
 })

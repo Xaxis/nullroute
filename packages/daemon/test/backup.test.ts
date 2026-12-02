@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { MAINNET, SIGNET, Secret } from '@nullroute/core'
-import { BadPassphraseError, StoreError } from '../src/store/envelope.js'
+import { BadPassphraseError, StoreError, seal } from '../src/store/envelope.js'
 import { createBackup, describeBackup, restoreBackup } from '../src/store/backup.js'
 
 /** Cheap parameters. The plumbing is under test, not the work factor. */
@@ -141,12 +141,40 @@ describe('daemon.store.backup', () => {
   it('refuses-a-file-that-is-not-a-backup', () => {
     expect(() => restoreBackup('not json', PASSPHRASE)).toThrow(StoreError)
     expect(() => restoreBackup('{}', PASSPHRASE)).toThrow(/not a nullroute-backup/)
+    // In words, not "(found undefined)", which is what a missing field said.
+    expect(() => restoreBackup('{}', PASSPHRASE)).toThrow(/names no format\.$/)
+    // Nor the parser's words, which quote what was handed in.
+    for (const read of [
+      () => restoreBackup('legal winner', PASSPHRASE),
+      () => describeBackup('legal winner'),
+    ]) {
+      expect(read).toThrow('That backup file is not readable: it is not JSON.')
+      expect(read).not.toThrow(/legal/)
+    }
     expect(() =>
       restoreBackup(JSON.stringify({ format: 'nullroute-backup', version: 99 }), PASSPHRASE)
     ).toThrow(/version/)
     expect(() =>
       restoreBackup(JSON.stringify({ format: 'nullroute-backup', version: 1 }), PASSPHRASE)
     ).toThrow(/no envelope/)
+  })
+
+  /**
+   * INV-BACKUP-7. Whoever made a backup knows its passphrase and can seal any
+   * network name. One this build does not know, or one every object inherits,
+   * is refused in the store's words; it escaped as the network table's own
+   * error, or for "constructor" came back as a network with no version bytes.
+   */
+  it('refuses-a-sealed-network-it-does-not-know-in-its-own-words', () => {
+    for (const network of ['nope', 'constructor', '__proto__']) {
+      const document = JSON.parse(write(false)) as Record<string, unknown>
+      const payload = { v: 1, network, registrations: [], label: 'x', createdWith: 'v' }
+      using plaintext = Secret.fromBytes(new TextEncoder().encode(JSON.stringify(payload)), 'p')
+      document['envelope'] = seal(plaintext, PASSPHRASE, FAST)
+      expect(() => restoreBackup(JSON.stringify(document), PASSPHRASE), network).toThrow(
+        /names a network this build does not know/
+      )
+    }
   })
 
   /**

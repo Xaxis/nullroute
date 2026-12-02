@@ -115,4 +115,16 @@ describe('what a disposed seed leaves in the Buffer pool', () => {
     }
     expect(seedFromHex(SEED_HEX)).toHaveLength(32)
   })
+
+  /**
+   * INV-STORE-9. A seed BIP-32 will not derive from is refused as it is read,
+   * in the store's words. One byte used to restore, and fail at the first
+   * derivation with the key library's message.
+   */
+  it('refuses-a-seed-of-a-length-bip32-will-not-derive-from', () => {
+    for (const bytes of [1, 15, 65, 100]) {
+      expect(() => seedFromHex('ab'.repeat(bytes)), String(bytes)).toThrow(/16 to 64 bytes/)
+    }
+    for (const bytes of [16, 32, 64]) expect(seedFromHex('ab'.repeat(bytes))).toHaveLength(bytes)
+  })
 })

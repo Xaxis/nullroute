@@ -15,6 +15,16 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** A backup asks for no more key derivation than this build
+  does itself, 64 MiB and three passes (INV-STORE-10). It could ask for
+  1 GiB and sixteen, more than a Zero 2 W has. A fuzz test edits backups
+  field by field and asks that a restore refuse in the store's own words or
+  return what was sealed, or something this device can use (INV-BACKUP-7).
+  It found an unknown sealed network and a one-byte seed escaping in other
+  libraries' words (INV-STORE-9). Reading the reader found a salt that was
+  not base64 doing the same, and the network table answering to names every
+  object inherits, so `constructor` was a network the IPC call that sets one
+  accepted (INV-NET-8).
 - **2026-12-01** A proof of a signed message is checked only when the screen
   can show the message as the bytes it covers: one holding a direction
   override or an invisible character is refused, as signing it already was

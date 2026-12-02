@@ -55,10 +55,20 @@ export class StoreError extends Error {
  * array, which becomes the Secret's buffer and is zeroed with it. It also
  * refuses malformed hex, where Buffer.from silently stopped at the first bad
  * character and returned a shorter seed.
+ *
+ * And a length BIP-32 derives from, 16 to 64 bytes, checked on the hex so no
+ * buffer holds the refused seed. Whoever made a backup knows its passphrase
+ * and can seal any hex; a single byte restored, and the first derivation
+ * failed with the key library's own message (INV-STORE-9).
  */
 export function seedFromHex(hex: string): Uint8Array {
   if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/iu.test(hex)) {
     throw new StoreError('The sealed seed is not hex this build can read.')
+  }
+  if (hex.length < 32 || hex.length > 128) {
+    throw new StoreError(
+      `The sealed seed is ${String(hex.length / 2)} bytes, and a seed is 16 to 64 bytes (BIP-32).`
+    )
   }
   return hexToBytes(hex)
 }
@@ -245,10 +255,11 @@ export function open(envelope: Envelope, passphrase: string): Secret {
 /**
  * Validate the shape of something read off disk before touching it.
  *
- * Parsed from a file that an attacker with the card controls, so every field is
- * checked rather than assumed. The parameter bounds matter most: a file
- * claiming `m: 1` would derive a key in microseconds, and a file claiming
- * `m: 2^31` would let a malformed store exhaust memory on a Pi at boot.
+ * Parsed from a file that an attacker with the card controls, or from a backup
+ * somebody else handed over, so every field is checked rather than assumed.
+ * The parameter bounds matter most: a file claiming `m: 1` would derive a key
+ * in microseconds, and one claiming more than this build ever writes would ask
+ * a small board for memory it does not have.
  */
 export function assertEnvelope(value: unknown): asserts value is Envelope {
   if (typeof value !== 'object' || value === null) {
@@ -260,8 +271,13 @@ export function assertEnvelope(value: unknown): asserts value is Envelope {
   // dead code that looks alive.
   const e = value as Record<string, unknown>
 
-  if (e['format'] !== FORMAT) {
-    throw new StoreError(`The store file is not a ${FORMAT} (found "${String(e['format'])}").`)
+  const format = e['format']
+  if (format !== FORMAT) {
+    throw new StoreError(
+      typeof format === 'string'
+        ? `The store file is not a ${FORMAT}: it says it is ${JSON.stringify(format.slice(0, 40))}.`
+        : `The store file is not a ${FORMAT}: it names no format.`
+    )
   }
   if (e['version'] !== VERSION) {
     throw new StoreError(
@@ -292,17 +308,40 @@ export function assertEnvelope(value: unknown): asserts value is Envelope {
     throw new StoreError('The store file does not name a key derivation this build supports.')
   }
 
-  // Bounds, not just types. Below these a stolen card is cheap to attack;
-  // above them the device cannot open its own store.
+  // Bounds, not just types. Below the floor a stolen card is cheap to attack.
+  // The ceiling is the work this build does itself: nothing it writes asks
+  // for more, and a Zero 2 W has room for 64 MiB beside the browser and not
+  // much else. It was 1 GiB and sixteen passes, so a backup somebody else made
+  // could ask for an unlock this device cannot finish. Raising KDF_DEFAULTS
+  // raises the ceiling with it, so no file written here is orphaned
+  // (INV-STORE-10).
   const inRange = (n: unknown, lo: number, hi: number): boolean =>
     typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi
-  if (!inRange(k['m'], 8192, 1048576) || !inRange(k['t'], 1, 16) || !inRange(k['p'], 1, 4)) {
+  if (
+    !inRange(k['m'], 8192, KDF_DEFAULTS.m) ||
+    !inRange(k['t'], 1, KDF_DEFAULTS.t) ||
+    !inRange(k['p'], 1, 4)
+  ) {
     throw new StoreError(
       'The store file states key derivation parameters outside the range this build accepts. ' +
         'Refusing to use them.'
     )
   }
-  if (base64.decode(k['salt']).length !== SALT_BYTES) {
+
+  // Every byte string is read here, so one that is not base64 is refused in
+  // this module's words before any work. The salt used to be decoded bare, and
+  // a bad one escaped as the codec's "padding: invalid length" (INV-STORE-10).
+  const bytes = (value: unknown, field: string): Uint8Array => {
+    try {
+      return base64.decode(value as string)
+    } catch {
+      throw new StoreError(`The store file's ${field} is not base64 this build can read.`)
+    }
+  }
+  bytes(e['ciphertext'], 'ciphertext')
+  bytes(e['tag'], 'tag')
+  bytes((cipher as Record<string, unknown>)['nonce'], 'nonce')
+  if (bytes(k['salt'], 'salt').length !== SALT_BYTES) {
     throw new StoreError('The store file has a salt of the wrong length.')
   }
 }

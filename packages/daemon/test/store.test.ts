@@ -142,6 +142,50 @@ describe('daemon.store.envelope', () => {
     }
   })
 
+  /**
+   * INV-STORE-10. No file asks for more work than this build does itself.
+   * The shipped cost opens; one more KiB of memory or one more pass does not,
+   * nor does the old ceiling of 1 GiB and sixteen passes.
+   */
+  it('refuses-more-work-than-this-build-does-itself', () => {
+    using seed = seedBytes()
+    const envelope = seal(seed, PASSPHRASE, FAST)
+
+    expect(() => {
+      assertEnvelope({ ...envelope, kdf: { ...envelope.kdf, ...KDF_DEFAULTS } })
+    }).not.toThrow()
+    for (const kdf of [
+      { ...envelope.kdf, m: KDF_DEFAULTS.m + 1 },
+      { ...envelope.kdf, t: KDF_DEFAULTS.t + 1 },
+      { ...envelope.kdf, m: 1048576, t: 16 },
+    ]) {
+      expect(() => {
+        assertEnvelope({ ...envelope, kdf })
+      }, JSON.stringify(kdf)).toThrow(/outside the range/)
+    }
+  })
+
+  /**
+   * INV-STORE-10. Each byte string that is not base64 is refused as the
+   * store's own error, naming the field, before any key is derived. A bad
+   * salt used to escape as the codec's own message.
+   */
+  it('refuses-a-byte-string-that-is-not-base64-in-its-own-words', () => {
+    using seed = seedBytes()
+    const envelope = seal(seed, PASSPHRASE, FAST)
+    const bad = '!!not base64!!'
+
+    for (const [field, edited] of [
+      ['salt', { ...envelope, kdf: { ...envelope.kdf, salt: bad } }],
+      ['nonce', { ...envelope, cipher: { ...envelope.cipher, nonce: bad } }],
+      ['tag', { ...envelope, tag: bad }],
+      ['ciphertext', { ...envelope, ciphertext: bad }],
+    ] as const) {
+      expect(() => open(edited, PASSPHRASE), field).toThrow(StoreError)
+      expect(() => open(edited, PASSPHRASE), field).toThrow(new RegExp(`${field} is not base64`))
+    }
+  })
+
   it('refuses-a-file-that-is-not-a-store', () => {
     expect(() => {
       assertEnvelope(null)

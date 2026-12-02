@@ -126,7 +126,12 @@ export class UnknownNetworkError extends Error {
 }
 
 export function networkById(id: string): Network {
-  const network = (NETWORKS as Record<string, Network | undefined>)[id]
+  // Own keys only. Indexing an object literal also finds what it inherits, so
+  // "constructor" or "toString" came back as a Network: a function with no
+  // version bytes, which the IPC call that sets the network took (INV-NET-8).
+  const network = Object.hasOwn(NETWORKS, id)
+    ? (NETWORKS as Record<string, Network | undefined>)[id]
+    : undefined
   if (network === undefined) throw new UnknownNetworkError(id)
   return network
 }

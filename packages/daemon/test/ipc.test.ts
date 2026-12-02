@@ -372,6 +372,9 @@ describe('daemon.ipc.socket', () => {
     for (const [method, params] of [
       ['nope', undefined],
       ['network.set', { id: 'nope' }],
+      // INV-NET-8: names an object inherits are not networks either.
+      ['network.set', { id: 'constructor' }],
+      ['network.set', { id: '__proto__' }],
       ['wallet.import', { mnemonic: 'invalid' }],
       ['wallet.xpub', { scriptType: 'nonsense' }],
       ['wallet.xpub', {}],

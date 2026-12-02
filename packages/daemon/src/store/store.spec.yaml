@@ -46,11 +46,12 @@ invariants:
       A seed read out of a sealed store or a seeded backup leaves no copy, raw
       or as hex, in Node's shared Buffer pool once its Secret is disposed, and
       seed hex that is malformed is refused rather than truncated into a
-      different seed.
+      different seed, as is a seed of a length BIP-32 will not derive from.
     tests:
       - packages/daemon/test/store.pool.test.ts::leaves-no-copy-of-a-stored-seed-after-dispose
       - packages/daemon/test/store.pool.test.ts::leaves-no-copy-of-a-restored-seed-after-dispose
       - packages/daemon/test/store.pool.test.ts::refuses-seed-hex-it-cannot-read-rather-than-truncating-it
+      - packages/daemon/test/store.pool.test.ts::refuses-a-seed-of-a-length-bip32-will-not-derive-from
 
   - id: INV-STORE-1
     statement: >
@@ -79,6 +80,16 @@ invariants:
       - packages/daemon/test/store.test.ts::refuses-a-file-whose-parameters-were-rewritten
       - packages/daemon/test/store.test.ts::refuses-parameters-outside-the-accepted-range
       - packages/daemon/test/store.test.ts::ships-a-real-work-factor
+
+  - id: INV-STORE-10
+    statement: >
+      No envelope asks for more key-derivation work than this build does
+      itself: memory or passes above KDF_DEFAULTS are refused before any work,
+      as is a salt, nonce, tag or ciphertext that is not base64, each in the
+      store's own words naming the field.
+    tests:
+      - packages/daemon/test/store.test.ts::refuses-more-work-than-this-build-does-itself
+      - packages/daemon/test/store.test.ts::refuses-a-byte-string-that-is-not-base64-in-its-own-words
 
   - id: INV-STORE-4
     statement: >

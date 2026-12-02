@@ -24,7 +24,7 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Secret, type Network, networkById } from '@nullroute/core'
+import { Secret, type Network, UnknownNetworkError, networkById } from '@nullroute/core'
 import { open, seal, seedFromHex, StoreError, type Envelope, type KdfCost } from './envelope.js'
 
 /** Bumped when the payload shape changes in a way a reader must notice. */
@@ -176,21 +176,29 @@ export function createBackup(
  * sealed payload and the outer ones are used only to explain the file before a
  * passphrase is entered.
  */
+const NOT_JSON =
+  'That backup file is not readable: it is not JSON. Check that the whole file was copied.'
+
 export function restoreBackup(text: string, passphrase: string): RestoredBackup {
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
-  } catch (err) {
-    throw new StoreError(`That backup file is not readable. ${(err as Error).message}`)
+  } catch {
+    // In this file's words, not the parser's: V8's message quotes the start of
+    // whatever was handed in, and the daemon logs every refusal.
+    throw new StoreError(NOT_JSON)
   }
   if (typeof parsed !== 'object' || parsed === null) {
     throw new StoreError('That backup file is not an object.')
   }
   const document = parsed as Record<string, unknown>
 
-  if (document['format'] !== FORMAT) {
+  const format = document['format']
+  if (format !== FORMAT) {
     throw new StoreError(
-      `That is not a ${FORMAT} file (found ${JSON.stringify(document['format'])}).`
+      typeof format === 'string'
+        ? `That is not a ${FORMAT} file: it says it is ${JSON.stringify(format.slice(0, 40))}.`
+        : `That is not a ${FORMAT} file: it names no format.`
     )
   }
   if (document['version'] !== BACKUP_VERSION) {
@@ -236,6 +244,18 @@ export function restoreBackup(text: string, passphrase: string): RestoredBackup 
   if (typeof networkId !== 'string') {
     throw new StoreError('The backup does not name a network inside its ciphertext.')
   }
+  // In the store's words, like every other refusal here. Whoever made the
+  // file knows its passphrase and can seal any name, and an unknown one
+  // escaped as the network table's own error (INV-BACKUP-7).
+  let network: Network
+  try {
+    network = networkById(networkId)
+  } catch (err) {
+    if (!(err instanceof UnknownNetworkError)) throw err
+    throw new StoreError(
+      `The backup names a network this build does not know (${JSON.stringify(networkId.slice(0, 24))}).`
+    )
+  }
 
   const seedHex = sealed['seed']
   const hasSeed = typeof seedHex === 'string'
@@ -266,7 +286,7 @@ export function restoreBackup(text: string, passphrase: string): RestoredBackup 
   const createdWith = sealedCreatedWith ?? 'unknown'
 
   return {
-    network: networkById(networkId),
+    network,
     registrations: registrations as readonly string[],
     label,
     hasSeed,
@@ -293,7 +313,7 @@ export function describeBackup(text: string): {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new StoreError('That backup file is not readable.')
+    throw new StoreError(NOT_JSON)
   }
   const document = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<
     string,

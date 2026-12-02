@@ -55,6 +55,15 @@ invariants:
     tests:
       - packages/core/test/network.test.ts::mainnet-is-the-only-mainnet
 
+  - id: INV-NET-8
+    statement: >
+      A network is found by its own id and nothing else: a name every object
+      inherits, such as constructor or __proto__, is an unknown network rather
+      than a value with no version bytes.
+    tests:
+      - packages/core/test/network.test.ts::refuses-the-names-every-object-inherits
+      - packages/daemon/test/ipc.test.ts::reports-errors-without-swallowing-them
+
 security_notes: >
   Because three of the five networks are indistinguishable by address, a user
   who selects the wrong one gets no error and no visible difference: the same
