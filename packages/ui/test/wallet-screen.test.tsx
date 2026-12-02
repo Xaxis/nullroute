@@ -479,3 +479,44 @@ describe('WalletScreen after a failed load', () => {
     expect(screen.queryByTestId('addresses-path')).toBeNull()
   })
 })
+
+/**
+ * INV-UI-118. A check the daemon refuses says why. It had no catch, so the
+ * button went from "Searching" back to "Is this mine?" with nothing under it,
+ * which reads as the device having no answer.
+ */
+describe('WalletScreen address check', () => {
+  it('says-why-an-address-was-not-checked', async () => {
+    const verifyAddress = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('No wallet is loaded.'))
+      .mockResolvedValueOnce({ found: false, searchedTo: 100 })
+    render(
+      <WalletScreen
+        fingerprint="73c5da0a"
+        quorums={[]}
+        onAddresses={vi.fn(async () => Promise.resolve({ addresses: [] }))}
+        onDescriptor={vi.fn(async () => Promise.resolve({ descriptor: 'x', checksum: 'y' }))}
+        onVerifyAddress={verifyAddress}
+      />
+    )
+    fireEvent.click(screen.getByTestId('tab-verify'))
+    fireEvent.change(screen.getByTestId('verify-input'), {
+      target: { value: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4' },
+    })
+
+    fireEvent.click(screen.getByTestId('verify-run'))
+    await waitFor(() => {
+      expect(screen.getByTestId('verify-error').textContent).toContain('No wallet is loaded.')
+    })
+    expect(screen.queryByTestId('verify-not-found')).toBeNull()
+    expect(screen.getByTestId('verify-run').textContent).toBe('Is this mine?')
+
+    // Asked again and answered, the refusal goes and the verdict is shown.
+    fireEvent.click(screen.getByTestId('verify-run'))
+    await waitFor(() => {
+      expect(screen.getByTestId('verify-not-found')).toBeTruthy()
+    })
+    expect(screen.queryByTestId('verify-error')).toBeNull()
+  })
+})

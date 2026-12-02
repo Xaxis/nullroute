@@ -184,4 +184,71 @@ describe('SeedScreen backup verification', () => {
     expect(onConfirm).not.toHaveBeenCalled()
     expect(screen.getByTestId('seed-confirm').textContent).toContain('Cannot check')
   })
+
+  /**
+   * INV-UI-118. A check the daemon refuses says why, whether starting it or
+   * answering a word, and nothing is confirmed. Both ended with the button
+   * back and nothing on screen. A refused word ends the check on the list,
+   * with the warning and the fingerprint leading it.
+   */
+  it('says-why-the-check-did-not-start-or-a-word-was-not-checked', async () => {
+    const started = open({
+      onCheckPositions: vi.fn().mockRejectedValue(new Error('No wallet is loaded.')),
+    })
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => {
+      expect(screen.getByTestId('seed-check-error').textContent).toContain('No wallet is loaded.')
+    })
+    expect(screen.queryByTestId('seed-check')).toBeNull()
+    expect(started.onConfirm).not.toHaveBeenCalled()
+    cleanup()
+
+    const answered = open({
+      onCheckWord: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('The session ended.'))
+        .mockResolvedValue(true),
+    })
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check'))
+    typeWord('ability')
+    fireEvent.click(screen.getByTestId('seed-check-submit'))
+    await waitFor(() => {
+      expect(screen.getByTestId('seed-check-error').textContent).toContain('The session ended.')
+    })
+    expect(screen.queryByTestId('seed-check')).toBeNull()
+    expect(screen.getByTestId('seed-words')).toBeDefined()
+    expect(screen.getByTestId('seed-paper-only').parentElement?.classList.contains('nr-lead')).toBe(
+      true
+    )
+    expect(answered.onConfirm).not.toHaveBeenCalled()
+    // Asked again and answered, the refusal goes.
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check'))
+    expect(screen.queryByTestId('seed-check-error')).toBeNull()
+    cleanup()
+
+    // The usual way to the budget refusal: a word that did not match, then
+    // "Check my backup" again. The refusal replaces that banner rather than
+    // stacking under it.
+    open({
+      onCheckWord: vi.fn().mockResolvedValue(false),
+      onCheckPositions: vi
+        .fn()
+        .mockResolvedValueOnce([1, 4, 9])
+        .mockRejectedValue(new Error('checking is closed for this session')),
+    })
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check'))
+    typeWord('ability')
+    fireEvent.click(screen.getByTestId('seed-check-submit'))
+    await waitFor(() => screen.getByTestId('seed-check-failed'))
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check-error'))
+    expect(screen.queryByTestId('seed-check-failed')).toBeNull()
+  })
 })

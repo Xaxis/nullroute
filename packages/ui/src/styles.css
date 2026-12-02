@@ -3017,6 +3017,13 @@ body {
    is chosen to preserve.
    ========================================================================== */
 
+/* A block a screen marks as leading on every panel, for a state where it has
+   to be on the panel and the content it usually follows has grown. The
+   narrow-only case is `.nr-lead-narrow`, in the media query below. */
+.nr-screen__body > .nr-lead {
+  order: -1;
+}
+
 :root {
   /* Read by check-screen-fit to choose which header limit applies, so the
      breakpoint is written once, here. */

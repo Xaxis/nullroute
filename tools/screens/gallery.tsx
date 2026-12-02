@@ -634,6 +634,50 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       onConfirm={noop}
     />
   ),
+  /*
+   * The check refused as it starts, with the longest thing the daemon says
+   * there that this screen can meet: the word budget spent, which arrives
+   * when "Check my backup" is tapped again after a word that did not match.
+   * Refused mid-check, for a wallet that locked while the keyboard was up,
+   * which ends the check on the list (INV-UI-118). And a word that did not
+   * match. Each puts one banner above the list. The first put the warning
+   * and the fingerprint under the fold at 800x480 before they led under a
+   * verdict.
+   */
+  'seed-check-refused': () => (
+    <SeedScreen
+      identity={DEVICE}
+      words={MNEMONIC.split(' ')}
+      fingerprint="73c5da0a"
+      onCheckPositions={async () =>
+        Promise.reject(
+          new Error('Too many words did not match, so checking is closed for this session.')
+        )
+      }
+      onCheckWord={never}
+      onConfirm={noop}
+    />
+  ),
+  'seed-check-word-refused': () => (
+    <SeedScreen
+      identity={DEVICE}
+      words={MNEMONIC.split(' ')}
+      fingerprint="73c5da0a"
+      onCheckPositions={async () => Promise.resolve([1, 4, 9])}
+      onCheckWord={async () => Promise.reject(new Error('No wallet is loaded.'))}
+      onConfirm={noop}
+    />
+  ),
+  'seed-check-wrong': () => (
+    <SeedScreen
+      identity={DEVICE}
+      words={MNEMONIC.split(' ')}
+      fingerprint="73c5da0a"
+      onCheckPositions={async () => Promise.resolve([1, 4, 9])}
+      onCheckWord={async () => Promise.resolve(false)}
+      onConfirm={noop}
+    />
+  ),
   passphrase: () => (
     <PassphraseScreen
       identity={DEVICE}
@@ -1755,6 +1799,13 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   // The word check, which puts a full word keyboard on the screen that decides
   // whether a backup is real.
   seed: [['seed-ack', 'seed-confirm']],
+  'seed-check-refused': [['seed-ack', 'seed-confirm']],
+  'seed-check-word-refused': [
+    ['seed-ack', 'seed-confirm', 'kb-key-a', 'kb-key-b', 'kb-suggest-abandon', 'seed-check-submit'],
+  ],
+  'seed-check-wrong': [
+    ['seed-ack', 'seed-confirm', 'kb-key-a', 'kb-key-b', 'kb-suggest-abandon', 'seed-check-submit'],
+  ],
   // The preamble for the longest journey: what it needs, its five steps, and
   // what it still does not finish. The most text this screen ever holds.
   // Chosen with no wallet open, which is the state that used to be refused and
@@ -2095,6 +2146,9 @@ const IN_A_JOURNEY = new Set([
   'dice',
   'machine',
   'seed',
+  'seed-check-refused',
+  'seed-check-word-refused',
+  'seed-check-wrong',
   'import',
   'psbt',
   'psbt-idle',

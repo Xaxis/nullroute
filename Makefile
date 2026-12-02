@@ -38,7 +38,7 @@ ADMIN_ORIGIN ?= https://nullroute.diy/admin
         screens screen-fit ui-race ui-constants dev-check verify-image docs-reachable no-dead-ends \
         image-env image-shell image-system image-repro journeys \
         web-isolation web-csp web-responsive web-site-links device-shots device-shots-check brand brand-check \
-        web-check web-root web-live-check deploy image image-boot-test verify-runtime slow-feedback typeable \
+        web-check web-root web-live-check deploy image image-boot-test verify-runtime slow-feedback ui-refusals typeable \
         admin-check admin-deploy admin-live-check
 
 help: ## List available targets
@@ -837,6 +837,14 @@ slow-feedback: ## An operation that derives a key has to say so on the screen
 	# found four paths the hand audit had missed.
 	@node tools/checks/check-slow-feedback.mjs
 
+ui-refusals: ## A screen the daemon refuses says why rather than nothing
+	# Three times on two screens a daemon call sat in try/finally with no
+	# catch, so a refusal put the button back with nothing on screen: the
+	# wallet's address list and descriptor, its address check, and the backup
+	# check. Every test passed, because a handler that resolves never takes
+	# that path. A rethrow to a screen that shows it is marked "Passed on:".
+	@node tools/checks/check-ui-refusals.mjs
+
 ui-roles: screens ## Guidance is an info box, not whichever prose style came to hand
 	# Three roles, on purpose: a banner means something is wrong, an info box says
 	# what the screen is for, a hint is micro-copy beside one control. Before the
@@ -1028,6 +1036,6 @@ admin-live-check: ## Ask the DEPLOYED admin console what a stranger would
 
 # --- aggregates --------------------------------------------------------------
 
-check-fast: lint shell format-check ci-parity ui-race ui-classes ui-constants no-dead-ends header-rule type-check prose links docs-reachable profiles invariant-claims invariant-ids make-targets ipc-reachable slow-feedback typeable device-csp qr-readback test admin-check manifest-check manifest-recipe ## Everything except the slow suites
+check-fast: lint shell format-check ci-parity ui-race ui-classes ui-constants no-dead-ends header-rule type-check prose links docs-reachable profiles invariant-claims invariant-ids make-targets ipc-reachable slow-feedback ui-refusals typeable device-csp qr-readback test admin-check manifest-check manifest-recipe ## Everything except the slow suites
 
 check: check-fast build verify badges test-vectors test-differential conformance repro-check sbom device-ui screen-fit contrast ui-roles journeys dev-check device-shots-check brand-check web-check ## Everything CI runs

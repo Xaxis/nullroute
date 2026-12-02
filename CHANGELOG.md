@@ -15,6 +15,16 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** A refused address check or backup check says why on
+  screen (INV-UI-118). Both ended with the button back and nothing shown.
+  A refused word ends the backup check on the list of words, and the
+  paper-only warning and the fingerprint lead that list whenever a banner
+  is above it, since one pushed both under the fold on the 7 inch panel.
+  A check closed after too many wrong words no longer says to lock and open
+  the wallet again, which never reopened it.
+  `make ui-refusals` now fails on any interface code that waits on the
+  daemon inside try and finally with no catch, the shape all three such
+  faults had.
 - **2026-12-01** Reviewing a transaction, signing it and checking an
   address each take under 0.2 s of CPU on a desktop, where they took 1 to
   1.5 s. Not yet measured on a Pi. Each

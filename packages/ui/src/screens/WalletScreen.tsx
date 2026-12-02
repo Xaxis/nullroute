@@ -206,6 +206,11 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
    */
   const [rowsError, setRowsError] = useState<string | null>(null)
   const [descriptorError, setDescriptorError] = useState<string | null>(null)
+  // Why there is no verdict. The check had a finally and no catch, so a
+  // refusal from the daemon, a wallet that locked, ended "Searching" with
+  // nothing on screen, which reads as the device having no answer
+  // (INV-UI-118).
+  const [verifyError, setVerifyError] = useState<string | null>(null)
 
   const GAP = 10
 
@@ -254,8 +259,11 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
   const verify = useCallback(async () => {
     setBusy(true)
     setVerdict(null)
+    setVerifyError(null)
     try {
       setVerdict(await onVerifyAddress(query.trim()))
+    } catch (err) {
+      setVerifyError((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -724,6 +732,12 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
           >
             {busy ? 'Searching' : 'Is this mine?'}
           </Button>
+
+          {verifyError !== null && (
+            <Refusal title="Not checked" testId="verify-error">
+              {verifyError}
+            </Refusal>
+          )}
 
           {verdict !== null && verdict.found && (
             <div className="nr-card nr-card--tight" data-testid="verify-found">

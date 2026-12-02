@@ -1420,6 +1420,7 @@ export function App() {
         attemptsRemaining={store.attemptsRemaining}
         maxAttempts={store.maxAttempts}
         onSubmit={async (passphrase) => {
+          // Passed on: PassphraseScreen catches a refused unlock and shows it.
           try {
             await call(transport, 'store.unlock', { passphrase })
           } finally {

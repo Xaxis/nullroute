@@ -117,6 +117,7 @@ jobs:
           make make-targets
           make ipc-reachable
           make slow-feedback
+          make ui-refusals
           make typeable
           make device-csp
           make qr-readback

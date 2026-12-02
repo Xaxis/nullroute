@@ -335,6 +335,19 @@ invariants:
       - packages/ui/test/scan-screen.test.tsx::shows-which-numbered-frames-it-is-still-waiting-for
       - packages/ui/test/scan-screen.test.tsx::refuses-a-code-from-another-transfer-during-a-numbered-one
 
+  - id: INV-UI-118
+    statement: >
+      An address check, or a backup check, that the daemon refuses says why
+      and shows no verdict, and a refused backup check confirms nothing; a
+      refused word ends the check on the list of words, since every reason
+      the daemon gives holds for the next word too, and a refusal replaces a
+      word that did not match rather than stacking under it. Asked again and
+      answered, the refusal goes. Each ended with the button back and nothing
+      on screen.
+    tests:
+      - packages/ui/test/wallet-screen.test.tsx::says-why-an-address-was-not-checked
+      - packages/ui/test/seed-check.test.tsx::says-why-the-check-did-not-start-or-a-word-was-not-checked
+
   - id: INV-UI-116
     statement: >
       A quorum's descriptor sent as a UR `crypto-output`, as Sparrow shows a

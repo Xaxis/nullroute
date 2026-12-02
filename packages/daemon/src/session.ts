@@ -605,9 +605,11 @@ export class Session {
       )
     }
     if (wallet.wordChecksLeft <= 0) {
+      // It also said to lock and open the wallet again, which never reopens
+      // this: a wallet opened from the store has no words to check (above),
+      // and one not yet sealed is gone once locked.
       throw new SessionError(
-        'Too many words did not match, so checking is closed for this session. Lock and open ' +
-          'the wallet again, or start over from your written words.'
+        'Too many words did not match, so checking is closed for this session.'
       )
     }
     return wallet.mnemonic.split(' ')

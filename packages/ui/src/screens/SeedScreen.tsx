@@ -3,6 +3,7 @@ import { Screen } from '../components/Screen.js'
 import { Button } from '../components/Button.js'
 import { WordKeyboard } from '../components/WordKeyboard.js'
 import { Info } from '../components/Info.js'
+import { Refusal } from '../components/Refusal.js'
 
 /**
  * The seed, shown once.
@@ -85,6 +86,10 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
   const [typed, setTyped] = useState<readonly string[]>([])
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Why the check did not start or a word was not checked. Both had a finally
+  // and no catch, so a refusal from the daemon, a wallet that locked or a
+  // seed already confirmed, put the button back with nothing said (INV-UI-118).
+  const [checkError, setCheckError] = useState<string | null>(null)
 
   /** Whether this build can check at all. Without it the words are not hidden. */
   const canCheck = onCheckWord !== undefined && onCheckPositions !== undefined
@@ -92,6 +97,7 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
   const begin = async (): Promise<void> => {
     if (onCheckPositions === undefined) return
     setBusy(true)
+    setCheckError(null)
     try {
       const positions = await onCheckPositions(CHECKED_WORDS)
       setAsked(positions)
@@ -99,6 +105,12 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
       setTyped([])
       setWrong(false)
       setChecking(true)
+    } catch (err) {
+      // One verdict at a time, the newest. The usual way here is a word that
+      // did not match and then this, and both banners together left the
+      // reason under the fold on every small panel.
+      setWrong(false)
+      setCheckError((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -110,6 +122,7 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
     if (onCheckWord === undefined || position === undefined || word === undefined) return
 
     setBusy(true)
+    setCheckError(null)
     try {
       const correct = await onCheckWord(position, word)
       if (!correct) {
@@ -128,6 +141,14 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
         return
       }
       setAt(at + 1)
+    } catch (err) {
+      // Back to the words with the reason. Every refusal the daemon has for a
+      // word (no wallet, checks spent, already confirmed) holds for the next
+      // word too, so the keyboard is no use, and above it the reason pushed
+      // the keys under the action bar on every small panel.
+      setWrong(false)
+      setCheckError((err as Error).message)
+      setChecking(false)
     } finally {
       setBusy(false)
     }
@@ -235,6 +256,12 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
         </>
       }
     >
+      {checkError !== null && (
+        <Refusal title="Not checked" testId="seed-check-error">
+          {checkError}
+        </Refusal>
+      )}
+
       {/* Said, not merely returned from. Somebody sent back to this list with
           no explanation would assume they mistyped on the keyboard, look at
           the words for a second, and try again. The point is that their paper
@@ -273,8 +300,16 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
           ON A NARROW PANEL THEY LEAD (nr-lead-narrow). At 360 pixels wide the
           grid is eight rows and the two stack, and no order puts all three on
           a 601 pixel panel. The words are scrolled through while writing them
-          down; the two sentences have to be read before anyone starts. */}
-      <div className="nr-split nr-split--even nr-lead-narrow">
+          down; the two sentences have to be read before anyone starts.
+
+          AND THEY LEAD ON ANY PANEL UNDER A VERDICT (nr-lead). A check the
+          daemon refused adds a banner above the grid, and on the 800x480 panel
+          that put both of these 25 to 31px under the fold, the moment the list
+          is about to be written again. A word that did not match adds a longer
+          one in the same place. */}
+      <div
+        className={`nr-split nr-split--even ${wrong || checkError !== null ? 'nr-lead' : 'nr-lead-narrow'}`}
+      >
         {/* SHORT ENOUGH TO BE ON THE PANEL, which is the only property that
             matters for a sentence like this one. The longer version ran 29px
             under the fold and was cut mid-word, so the part somebody actually
