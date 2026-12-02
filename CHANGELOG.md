@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Signing a transaction right after reviewing it derives no
+  address again: a 2-of-3 spend went from about 1 s of desktop CPU to about
+  10 ms (INV-PSBT-30). Review and signing built the same index of the
+  wallet's addresses twice. The session now keeps each list it derives,
+  keyed by the public data that derives it, an account's extended public key
+  or a quorum's descriptor, so no list can answer for another wallet,
+  network or account, and nothing kept can sign. Locking, or loading
+  another wallet, forgets them. Not
+  yet measured on a Pi.
 - **2026-12-01** Signing a PSBT is checked to hand back exactly what came in
   plus this device's signatures, on inputs spending scripts the wallet
   derives, whatever the PSBT carries (INV-PSBT-28). A fuzz test signs edited

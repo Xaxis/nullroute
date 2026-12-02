@@ -308,8 +308,7 @@ three things the user was told wrongly:
    other refusals quote the library alone (INV-SIG-14).
 
 None led to a signature the review did not show: the key library refused
-each. Each signing call derives the owned index, so this test runs a third
-as many cases as the others, 100 in CI.
+each. It runs 300 cases in CI, as the others do.
 
 Know its limits. It is a mutation fuzzer built on fast-check, the
 property-testing library the entropy tests already use, and not a

@@ -78,6 +78,21 @@ invariants:
       - packages/daemon/test/sign.fuzz.test.ts::signs-a-hostile-psbt-adding-only-its-own-signatures
       - packages/core/test/psbt.sign.test.ts::refuses-to-replace-a-signature-the-input-already-holds
 
+  - id: INV-PSBT-30
+    statement: >
+      The owned index built with the session's cache of derived address
+      lists equals the one built without it, for any wallet, network,
+      account, gap limit and set of registrations in any order, because each
+      list is keyed by the public data it is derived from: an account's
+      extended public key or a quorum's descriptor, with the network, branch
+      and count. A repeat build derives no address and no branch, so signing
+      after a review derives nothing the review did not. Locking the session,
+      or loading a wallet into it, empties the cache.
+    tests:
+      - packages/daemon/test/psbt.test.ts::builds-the-same-index-with-the-session-cache
+      - packages/daemon/test/psbt.test.ts::derives-no-address-again-on-a-repeat-build
+      - packages/daemon/test/phase4.ipc.test.ts::signs-after-a-review-from-the-same-lists-and-forgets-them-at-lock
+
   - id: INV-PSBT-27
     statement: >
       Given the scripts a transaction holds, a registered quorum is derived

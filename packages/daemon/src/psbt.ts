@@ -32,11 +32,13 @@ import {
   taprootQuorum,
   parseDescriptor,
   addressForm,
+  branchPath,
   rootFromSeed,
   type SignatureProgress,
 } from '@nullroute/core'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { multisigAccountPath } from './multisig.js'
+import type { DerivedAddress, DerivedAddresses } from './derived-addresses.js'
 
 /** Every script type the device derives. Order is display order. */
 export const SCRIPT_TYPES: readonly ScriptType[] = ['p2wpkh', 'p2tr', 'p2sh-p2wpkh', 'p2pkh']
@@ -88,6 +90,11 @@ export function buildOwnedIndex(
      * the answer the whole index gives. Absent, everything is derived.
      */
     readonly scripts?: readonly (Uint8Array | undefined)[]
+    /**
+     * Address lists already derived this session, so signing after a review
+     * derives none again (INV-PSBT-30). Absent, every list is derived.
+     */
+    readonly cache?: DerivedAddresses
   } = {}
 ): { index: Map<string, OwnedAddress>; unreadable: number } {
   const gapLimit = Math.min(options.gapLimit ?? 100, 1000)
@@ -102,21 +109,23 @@ export function buildOwnedIndex(
     for (const scriptType of types) {
       const base = normalizePath(accountPath(scriptType, network, account))
       const accountKey = root.derive(base)
+      // Keyed by the account's extended public key, which is what derives
+      // these addresses: another wallet, account or network has another.
+      const xpub = accountKey.publicExtendedKey
       for (const change of [false, true]) {
-        const derived = deriveAddresses(accountKey, {
-          scriptType,
-          network,
-          change,
-          start: 0,
-          count: gapLimit,
-        })
+        const derived = remembered(
+          options.cache,
+          ['single', network.id, scriptType, xpub, change, gapLimit],
+          () =>
+            deriveAddresses(accountKey, { scriptType, network, change, start: 0, count: gapLimit })
+        )
         for (const entry of derived) {
           index.set(entry.address, {
             address: entry.address,
-            path: `${base}/${entry.path}`,
+            path: `${base}/${branchPath(change, entry.index)}`,
             scriptType,
             change,
-            index: Number(entry.path.split('/')[1] ?? 0),
+            index: entry.index,
           })
         }
       }
@@ -144,12 +153,41 @@ export function buildOwnedIndex(
    */
   let unreadable = 0
   for (const body of options.registrations ?? []) {
-    if (addRegistration(index, body, seed, network, gapLimit, account, forms) === 'unreadable') {
-      unreadable += 1
-    }
+    const outcome = addRegistration(
+      index,
+      body,
+      seed,
+      network,
+      gapLimit,
+      account,
+      forms,
+      options.cache
+    )
+    if (outcome === 'unreadable') unreadable += 1
   }
 
   return { index, unreadable }
+}
+
+/**
+ * A list from the cache when there is one, keyed by every value it depends
+ * on, or derived. Only the address and its index are kept.
+ */
+function remembered(
+  cache: DerivedAddresses | undefined,
+  key: readonly (string | number | boolean)[],
+  derive: () => readonly {
+    readonly address: string
+    readonly path?: string
+    readonly index?: number
+  }[]
+): readonly DerivedAddress[] {
+  const slim = (): DerivedAddress[] =>
+    derive().map((entry) => ({
+      address: entry.address,
+      index: entry.index ?? Number(entry.path?.split('/')[1] ?? 0),
+    }))
+  return cache === undefined ? slim() : cache.get(JSON.stringify(key), slim)
 }
 
 /** The form of output each single-key script type pays to. */
@@ -204,7 +242,8 @@ function addRegistration(
   network: Network,
   gapLimit: number,
   account: number,
-  forms: ReadonlySet<AddressForm> | undefined
+  forms: ReadonlySet<AddressForm> | undefined,
+  cache: DerivedAddresses | undefined
 ): RegistrationOutcome {
   let descriptor
   try {
@@ -263,12 +302,12 @@ function addRegistration(
 
     let derived
     try {
-      derived = deriveQuorumAddresses(descriptor, {
-        network,
-        change,
-        start: 0,
-        count: asked ? gapLimit : Math.min(gapLimit, 1),
-      })
+      // Keyed by the descriptor's text: a quorum's addresses depend on
+      // nothing else, whoever holds one of its keys.
+      const count = asked ? gapLimit : Math.min(gapLimit, 1)
+      derived = remembered(cache, ['quorum', network.id, body, change, count], () =>
+        deriveQuorumAddresses(descriptor, { network, change, start: 0, count })
+      )
     } catch {
       return 'unreadable'
     }

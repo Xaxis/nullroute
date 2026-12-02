@@ -44,6 +44,7 @@
  */
 
 import { type Network, type Secret, MAINNET, masterFingerprint } from '@nullroute/core'
+import { DerivedAddresses } from './derived-addresses.js'
 
 /** Where the current seed came from, which decides whether it may be shown. */
 export type SeedProvenance = 'generated' | 'imported' | 'loaded'
@@ -205,6 +206,12 @@ export class Session {
    * this wallet cannot be recovered from the mnemonic alone.
    */
   #bip39Passphrase = false
+  /**
+   * Address lists this session has derived, so signing after a review
+   * derives none of them again (INV-PSBT-30). Keyed by public data only, and
+   * emptied at lock and whenever a wallet is loaded.
+   */
+  readonly derived = new DerivedAddresses()
 
   get network(): Network {
     return this.#network
@@ -254,6 +261,8 @@ export class Session {
     options: { readonly ephemeral?: boolean; readonly bip39Passphrase?: boolean } = {}
   ): void {
     this.#wallet?.seed.dispose()
+    // The lists derived for the wallet this replaces go with its seed.
+    this.derived.clear()
     this.#ephemeral = options.ephemeral === true
     this.#bip39Passphrase = options.bip39Passphrase === true
     this.#wallet = {
@@ -288,6 +297,7 @@ export class Session {
    */
   loadFromStore(seed: Secret, active?: ActiveWallet): void {
     this.#wallet?.seed.dispose()
+    this.derived.clear()
     // A seed that came off the disk is by definition already on the disk.
     this.#ephemeral = false
     // Whether a passphrase was used is a property of the stored wallet and is
@@ -675,5 +685,7 @@ export class Session {
     // wallet from being saved or, worse, let an ephemeral one be saved.
     this.#ephemeral = false
     this.#bip39Passphrase = false
+    // A locked device keeps no list of the wallet's addresses.
+    this.derived.clear()
   }
 }

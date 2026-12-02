@@ -9,7 +9,8 @@
  * happy path.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { HDKey } from '@scure/bip32'
 import * as btc from '@scure/btc-signer'
 import {
   MAINNET,
@@ -31,6 +32,7 @@ import {
 import { reviewTransaction } from '@nullroute/core'
 import { buildOwnedIndex, changeLookup, signingPathsFor, type OwnedAddress } from '../src/psbt.js'
 import { multisigAccountPath } from '../src/multisig.js'
+import { DerivedAddresses } from '../src/derived-addresses.js'
 import { fundedBy } from './fixtures/funding.js'
 
 const MNEMONIC =
@@ -586,6 +588,69 @@ describe('daemon.psbt', () => {
         buildOwnedIndex(seed, MAINNET, { gapLimit, registrations: broken, scripts }).unreadable
       ).toBe(2)
     }
+  })
+
+  /**
+   * INV-PSBT-30. The session's cache of derived address lists changes no
+   * answer. Its keys are public data, an account's extended public key or a
+   * quorum's descriptor with the network, branch and count, so a list cannot
+   * reach a wallet, network, account or gap limit it was not derived for. Two
+   * wallets in one quorum share that quorum's list, and each records its own
+   * path.
+   */
+  it('builds-the-same-index-with-the-session-cache', () => {
+    const cache = new DerivedAddresses()
+    const descriptor = quorum()
+    const builds: [
+      string,
+      Parameters<typeof buildOwnedIndex>[1],
+      Parameters<typeof buildOwnedIndex>[2],
+    ][] = [
+      [MNEMONIC, MAINNET, { gapLimit: 5, registrations: [descriptor] }],
+      [COSIGNER_B, MAINNET, { gapLimit: 5, registrations: [descriptor] }],
+      [MNEMONIC, SIGNET, { gapLimit: 5, registrations: [descriptor] }],
+      [MNEMONIC, MAINNET, { gapLimit: 7, registrations: [descriptor] }],
+      [MNEMONIC, MAINNET, { gapLimit: 5, account: 1, registrations: [descriptor] }],
+      [MNEMONIC, MAINNET, { gapLimit: 5, registrations: [] }],
+      [MNEMONIC, MAINNET, { gapLimit: 5, registrations: ['wsh(sortedmulti(2,#bad', descriptor] }],
+    ]
+    // Each build twice, in two orders, so a list is read back by every other.
+    for (const [mnemonic, network, options] of [...builds, ...builds.reverse()]) {
+      using seed = mnemonicToSeed(mnemonic, '')
+      const fresh = buildOwnedIndex(seed, network, options)
+      expect(buildOwnedIndex(seed, network, { ...options, cache })).toEqual(fresh)
+    }
+    expect(cache.size).toBeGreaterThan(0)
+  })
+
+  /**
+   * INV-PSBT-30. A repeat build derives no address and no branch: its only
+   * child steps are the account keys, three hardened steps for each of the
+   * four single-key accounts and four for the multisig account that finds
+   * this device's key in the quorum. Signing after a review of a 2-of-3
+   * spend took about a second of desktop CPU and takes about 10 ms.
+   */
+  it('derives-no-address-again-on-a-repeat-build', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    const registrations = [quorum()]
+    const steps = (run: () => unknown): number => {
+      const spy = vi.spyOn(HDKey.prototype, 'deriveChild')
+      try {
+        run()
+        return spy.mock.calls.length
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    const cache = new DerivedAddresses()
+    const first = steps(() =>
+      buildOwnedIndex(seed, MAINNET, { gapLimit: 20, registrations, cache })
+    )
+    const repeat = steps(() =>
+      buildOwnedIndex(seed, MAINNET, { gapLimit: 20, registrations, cache })
+    )
+    expect(repeat).toBe(4 * 3 + 4)
+    expect(first).toBeGreaterThan(repeat + 4 * 2 * 20)
   })
 
   // A descriptor that no longer parses must not stop the device reviewing a

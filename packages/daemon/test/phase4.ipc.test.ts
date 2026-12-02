@@ -496,6 +496,55 @@ describe('who still has to sign', () => {
 })
 
 /**
+ * INV-PSBT-30, through the calls the screen makes: signing after a review
+ * derives no address list the review did not, and locking forgets them all,
+ * as loading a wallet does: one wallet's lists do not outlive it.
+ */
+describe('the session cache of derived addresses', () => {
+  it('signs-after-a-review-from-the-same-lists-and-forgets-them-at-lock', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    const listed = (await call('wallet.addresses', { scriptType: 'p2wpkh', count: 1 })) as {
+      addresses: { address: string }[]
+    }
+    const address = listed.addresses[0]?.address ?? ''
+    const btc = await import('@scure/btc-signer')
+    const script = btc.OutScript.encode(btc.Address(btc.NETWORK).decode(address))
+    const tx = new btc.Transaction({ allowUnknownOutputs: true })
+    tx.addInput({ ...fundedBy(script, 50_000n, 2) })
+    tx.addOutputAddress(address, 40_000n, btc.NETWORK)
+    const psbt = Buffer.from(tx.toPSBT()).toString('base64')
+
+    expect(session.derived.size).toBe(0)
+    await call('psbt.review', { psbt, gapLimit: 10 })
+    const reviewed = session.derived.size
+    expect(reviewed).toBeGreaterThan(0)
+    await call('psbt.sign', { psbt, gapLimit: 10, overrideBlockingWarnings: true })
+    expect(session.derived.size).toBe(reviewed)
+
+    session.lock()
+    expect(session.derived.size).toBe(0)
+
+    // Both ways a seed enters the session replace the lists with nothing.
+    const { mnemonicToSeed } = await import('@nullroute/core')
+    for (const load of [
+      () => {
+        session.load(mnemonicToSeed(MNEMONIC, 'another'), MNEMONIC, 'imported')
+      },
+      () => {
+        session.loadFromStore(mnemonicToSeed(MNEMONIC, 'a third'))
+      },
+    ]) {
+      await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+      await call('psbt.review', { psbt, gapLimit: 10 })
+      expect(session.derived.size).toBeGreaterThan(0)
+      load()
+      expect(session.derived.size).toBe(0)
+      session.lock()
+    }
+  })
+})
+
+/**
  * Tests for checking an address against a registered quorum.
  *
  * A SEPARATE METHOD FROM wallet.verifyAddress on purpose. A quorum address does

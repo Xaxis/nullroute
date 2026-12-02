@@ -45,6 +45,7 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
         gapLimit: requireNumber(request, 'gapLimit', 100),
         registrations: session.registrations,
         scripts: transactionScripts(tx),
+        cache: session.derived,
       })
       const index = owned.index
       const review = reviewTransaction(tx, {
@@ -164,6 +165,7 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
         gapLimit: requireNumber(request, 'gapLimit', 100),
         registrations: session.registrations,
         scripts: transactionScripts(tx),
+        cache: session.derived,
       })
       const index = owned.index
       const review = reviewTransaction(tx, {

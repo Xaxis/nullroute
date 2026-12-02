@@ -59,13 +59,9 @@ import { WalletStore } from '../src/store/store.js'
 import type { BootAttestation } from '../src/boot/attestation.js'
 import { fundedBy } from './fixtures/funding.js'
 
-/**
- * A third of the parser fuzz tests' count. Each case is three or four signing
- * calls, each deriving the owned index, about 120 ms of CPU on a desktop.
- */
-const RUNS = Math.ceil(Number(process.env['FUZZ_RUNS'] ?? 300) / 3)
-/** Room for a wide local run on a busy machine, where a case can take seconds. */
-const TIMEOUT = Math.max(300_000, RUNS * 4_000)
+const RUNS = Number(process.env['FUZZ_RUNS'] ?? 300)
+/** 300 cases took 77 s alone on a loaded box; room for make check beside others. */
+const TIMEOUT = Math.max(600_000, RUNS * 2_000)
 const FAST = { m: 8192, t: 1, p: 1 } as const
 const GAP = 10
 
