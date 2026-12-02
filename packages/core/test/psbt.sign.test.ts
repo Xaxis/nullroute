@@ -17,7 +17,7 @@ import { rootFromSeed } from '../src/derive/hd.js'
 import { MAINNET } from '../src/network/networks.js'
 import { deriveAddresses } from '../src/address/address.js'
 import { PsbtError } from '../src/psbt/review.js'
-import { reviewTransaction, SIGHASH_NONE } from '../src/psbt/review.js'
+import { reviewTransaction, SIGHASH_ALL, SIGHASH_NONE } from '../src/psbt/review.js'
 import { AUX_RAND, signTransaction, signVerdict } from '../src/psbt/sign.js'
 import { fundedBy } from './fixtures/funding.js'
 
@@ -200,6 +200,16 @@ describe('core.psbt.sign', () => {
     expect(signVerdict(blocked, 1)).toBe('block-until-override')
     expect(signVerdict(saysSignable, 1)).toBe('block-until-override')
     expect(signVerdict(saysNotSignable, 1)).toBe('block-until-override')
+    // A warning no override lifts refuses, signable or not (INV-PSBT-29).
+    for (const r of [
+      { signable: true, warnings: [{ blocking: true, final: true }] },
+      { signable: false, warnings: [{ blocking: false }, { blocking: true, final: true }] },
+    ]) {
+      expect(signVerdict(r, 1)).toBe('refuse')
+    }
+    expect(signVerdict({ signable: false, warnings: [{ blocking: true, final: false }] }, 1)).toBe(
+      'block-until-override'
+    )
     // Nothing to sign outranks a blocking warning: there is no override for
     // "none of this is yours".
     for (const r of [clean, blocked, saysSignable]) {
@@ -315,7 +325,181 @@ describe('core.psbt.sign', () => {
         inputs: [{ index: 0, path: `${ACCOUNT}/1/47` }],
         review: review(tx),
       })
-    ).toThrow(/different wallet/)
+    ).toThrow(
+      /^Input 0 could not be signed with m\/84'\/0'\/0'\/1\/47: the key library says "Input script doesn't have pubKey: [\d,]+"\. No signature was handed back\.$/
+    )
+  })
+
+  /**
+   * INV-SIG-14. An input asking for a sighash the approval did not cover, or
+   * one Bitcoin does not define, is refused in this device's words before any
+   * input is signed. Each reached the key library, which refused in its own,
+   * under a guess that the transaction belonged to another wallet.
+   */
+  it('refuses-a-sighash-the-approval-did-not-cover-before-signing-any-input', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    const second = (sighashType: number | undefined, first?: number): btc.Transaction => {
+      const tx = fundedTransaction(first)
+      const script = tx.getInput(0).witnessUtxo?.script
+      if (script === undefined) throw new Error('no script')
+      tx.addInput({
+        ...fundedBy(script, 50_000n, 3),
+        ...(sighashType === undefined ? {} : { sighashType }),
+      })
+      return tx
+    }
+    const cases: [btc.Transaction, RegExp][] = [
+      // A mixed set under the override: the approval is the first input's.
+      [
+        second(SIGHASH_NONE, SIGHASH_ALL),
+        /^Input 1 asks for SIGHASH_NONE, and what was approved is SIGHASH_ALL\. Nothing was signed\.$/,
+      ],
+      // Stating none signs as ALL, which an approval of NONE does not cover.
+      [
+        second(undefined, SIGHASH_NONE),
+        /^Input 1 states no sighash type, so it would sign as SIGHASH_ALL .*approved is SIGHASH_NONE\./,
+      ],
+      // Bitcoin Cash's FORKID bit, and a value with no meaning at all, each
+      // in a mixed set under the override: alone, the verdict refuses them
+      // before this check (INV-PSBT-29).
+      [
+        second(0x41, SIGHASH_ALL),
+        /^Input 1 asks for sighash type 0x41\. This is not a sighash type Bitcoin defines\. Taproot rejects .* Nothing was signed\.$/,
+      ],
+      [
+        second(0x1234, SIGHASH_ALL),
+        /^Input 1 asks for sighash type 0x1234\. This is not a sighash type Bitcoin defines, and it does not fit .* Nothing was signed\.$/,
+      ],
+    ]
+    for (const [tx, message] of cases) {
+      expect(() =>
+        signTransaction(tx, seed, {
+          network: MAINNET,
+          inputs: [
+            { index: 0, path: SIGNING_PATH },
+            { index: 1, path: SIGNING_PATH },
+          ],
+          review: review(tx),
+          overrideBlockingWarnings: true,
+        })
+      ).toThrow(message)
+      // Refused before the first input was signed, not part way through.
+      expect(tx.getInput(0).partialSig).toBeUndefined()
+      expect(tx.getInput(1).partialSig).toBeUndefined()
+    }
+  })
+
+  /**
+   * INV-PSBT-29. A transaction whose every input asks for a sighash type
+   * Bitcoin does not define is refused with the review's warning, under the
+   * override too, and the verdict says so, so the screen offers no override.
+   */
+  it('refuses-an-undefined-sighash-whatever-the-override', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    for (const sighashType of [0x41, 0x04, 0x1234]) {
+      const tx = fundedTransaction(sighashType)
+      const reviewed = review(tx)
+      expect(signVerdict(reviewed, 1)).toBe('refuse')
+      for (const overrideBlockingWarnings of [false, true]) {
+        expect(() =>
+          signTransaction(tx, seed, {
+            network: MAINNET,
+            inputs: [{ index: 0, path: SIGNING_PATH }],
+            review: reviewed,
+            overrideBlockingWarnings,
+          })
+        ).toThrow(
+          new RegExp(
+            `^Refusing to sign\\. 0x${sighashType.toString(16)}\\. This is not a sighash type Bitcoin defines.* nullroute does not sign it, and no override changes that\\.$`
+          )
+        )
+        expect(tx.getInput(0).partialSig).toBeUndefined()
+      }
+    }
+  })
+
+  /**
+   * INV-PSBT-28. Signing adds this device's signature and replaces none. The
+   * key library writes the taproot key-path signature over whatever the file
+   * held there, so a PSBT carrying one under this device's key came back
+   * with it silently replaced. A signature this device made itself comes
+   * back unchanged, because its signatures are deterministic.
+   */
+  it('refuses-to-replace-a-signature-the-input-already-holds', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    const root = rootFromSeed(seed, MAINNET)
+    const taprootPath = "m/86'/0'/0'/0/0"
+    const xonly = root.derive(taprootPath).publicKey?.slice(1) ?? new Uint8Array()
+    const segwitKey = root.derive(SIGNING_PATH).publicKey ?? new Uint8Array()
+    const spending = (
+      path: string,
+      extra: Partial<Parameters<btc.Transaction['addInput']>[0]>
+    ): [btc.Transaction, { index: number; path: string }[]] => {
+      const tx = new btc.Transaction()
+      tx.addOutputAddress(STRANGER, 40_000n, btc.NETWORK)
+      const script = path === taprootPath ? btc.p2tr(xonly).script : btc.p2wpkh(segwitKey).script
+      tx.addInput({
+        ...fundedBy(script, 50_000n, 6),
+        ...(path === taprootPath ? { tapInternalKey: xonly } : {}),
+        ...extra,
+      })
+      return [tx, [{ index: 0, path }]]
+    }
+    const sign = (tx: btc.Transaction, inputs: { index: number; path: string }[]) =>
+      signTransaction(tx, seed, {
+        network: MAINNET,
+        inputs,
+        review: review(tx),
+        overrideBlockingWarnings: true,
+      })
+
+    const [planted, taproot] = spending(taprootPath, { tapKeySig: new Uint8Array(64).fill(7) })
+    expect(() => sign(planted, taproot)).toThrow(
+      /^Input 0 already holds a taproot key-path signature, and signing would replace it with a different one\. No signature was handed back\.$/
+    )
+    const [forged, segwit] = spending(SIGNING_PATH, {
+      partialSig: [
+        [segwitKey, Uint8Array.of(0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01, 0x01)],
+      ],
+    })
+    expect(() => sign(forged, segwit)).toThrow(/^Input 0 could not be signed with .*same key/)
+
+    for (const [tx, inputs] of [spending(taprootPath, {}), spending(SIGNING_PATH, {})]) {
+      const once = sign(tx, inputs).psbt
+      const twice = sign(btc.Transaction.fromPSBT(once), inputs).psbt
+      expect(bytesToHex(twice)).toBe(bytesToHex(once))
+    }
+  })
+
+  /**
+   * INV-SIG-14. SIGHASH_SINGLE commits to the output at the input's own
+   * index. With none there it is refused in this device's words before any
+   * input is signed; the key library's refusal reached the user under two
+   * guessed causes, neither of them this one.
+   */
+  it('refuses-sighash-single-without-its-output-before-signing', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    for (const single of [0x03, 0x83]) {
+      const tx = fundedTransaction(single)
+      const script = tx.getInput(0).witnessUtxo?.script ?? new Uint8Array()
+      tx.addInput({ ...fundedBy(script, 50_000n, 7), sighashType: single })
+      expect(tx.outputsLength).toBe(1)
+      expect(() =>
+        signTransaction(tx, seed, {
+          network: MAINNET,
+          inputs: [
+            { index: 0, path: SIGNING_PATH },
+            { index: 1, path: SIGNING_PATH },
+          ],
+          review: review(tx),
+          overrideBlockingWarnings: true,
+        })
+      ).toThrow(
+        /^Input 1 asks for SIGHASH_SINGLE.*, which commits to the output at its own index, and this transaction has no output 1\. Nothing was signed\.$/
+      )
+      expect(tx.getInput(0).partialSig).toBeUndefined()
+      expect(tx.getInput(1).partialSig).toBeUndefined()
+    }
   })
 
   it('rejects-an-empty-path-list', () => {
@@ -348,7 +532,7 @@ describe('core.psbt.sign', () => {
         inputs: [{ index: 0, path: SIGNING_PATH }],
         review: review(txB),
       })
-    ).toThrow(/different wallet/)
+    ).toThrow(/the key library says "Input script doesn't have pubKey/)
 
     expect(a.inputsSigned).toBeGreaterThan(0)
   })

@@ -17,8 +17,9 @@ covers:
 algorithm: >
   The caller passes the review of this exact transaction. `signVerdict` turns
   the review and the number of inputs this device owns into one of three
-  answers: refuse (nothing here is ours), block until override (the review is
-  not signable or carries a blocking warning), or allow. Signing throws on
+  answers: refuse (nothing here is ours, or a warning no override lifts),
+  block until override (the review is not signable or carries a blocking
+  warning), or allow. Signing throws on
   refuse, and on block unless the caller asked to override for this one call,
   which is never persisted. The review screen's Sign button and the
   conformance adapter ask the same function.
@@ -185,7 +186,8 @@ invariants:
     statement: >
       Whether a reviewed transaction may be signed is decided by one function,
       signVerdict, which the signer, the review screen's Sign button and the
-      conformance adapter all call. With no input this device owns it refuses.
+      conformance adapter all call. With no input this device owns it refuses,
+      and with a warning marked final, which no override lifts, it refuses.
       When the review is not signable, or carries any blocking warning even
       while it says signable, it holds the signature until a per-call
       override. Otherwise it allows. A count of owned inputs that is not a
@@ -219,6 +221,22 @@ invariants:
     tests:
       - packages/core/test/psbt.sign.test.ts::signs-only-the-inputs-it-was-told-it-owns
       - packages/core/test/psbt.sign.test.ts::refuses-rather-than-skips-an-owned-input-it-cannot-sign
+
+  - id: INV-SIG-14
+    statement: >
+      Before any input is signed, each named input's sighash is checked
+      against what was approved, an unstated type counting as ALL (DEFAULT on
+      taproot), a type Bitcoin does not define is refused, and so is
+      SIGHASH_SINGLE on an input with no output at its own index; each
+      refusal names the input and the type. An input the key library still
+      cannot sign is refused quoting the library's reason, with no cause
+      guessed beside it. It said the transaction usually belonged to another
+      wallet, which for the screen was nearly always wrong, and then named two
+      causes, neither of which fitted a SINGLE input with no output.
+    tests:
+      - packages/core/test/psbt.sign.test.ts::refuses-a-sighash-the-approval-did-not-cover-before-signing-any-input
+      - packages/core/test/psbt.sign.test.ts::refuses-sighash-single-without-its-output-before-signing
+      - packages/core/test/psbt.sign.test.ts::fails-loudly-when-no-path-matches
 
 vectors:
   - name: BIP-340 test vectors

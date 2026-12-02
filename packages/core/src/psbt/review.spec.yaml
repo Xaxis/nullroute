@@ -54,10 +54,30 @@ invariants:
   - id: INV-PSBT-3
     statement: >
       Any sighash flag other than SIGHASH_ALL or SIGHASH_DEFAULT blocks signing,
-      including every ANYONECANPAY variant and any mixed set across inputs.
+      including every ANYONECANPAY variant and any mixed set across inputs,
+      in whichever order its inputs come. An input stating no type asks for
+      ALL, or DEFAULT on taproot, and is not mixed with one stating ALL.
     tests:
       - packages/core/test/psbt.review.test.ts::refuses-sighash-flags-that-do-not-commit-to-outputs
       - packages/core/test/psbt.review.test.ts::accepts-sighash-all
+      - packages/core/test/psbt.review.test.ts::detects-a-mixed-sighash-set-in-any-input-order
+
+  - id: INV-PSBT-29
+    statement: >
+      A sighash value Bitcoin does not define, anything but 0x00 to 0x03 and
+      0x81 to 0x83, is named as its hex value and described for what a
+      signature with it would be: rejected by taproot and non-standard on
+      older scripts, or, over one byte, no signature at all. When every input
+      asks for it, its warning is final: no override lifts it, the signer
+      refuses it under one, the verdict is refuse, and the screen offers no
+      override. The type was read from its low five bits, so 0x41 was named
+      SIGHASH_ALL, said to commit to every output, and refused in the same
+      sentence; then its warning offered an override the signer refused.
+    tests:
+      - packages/core/test/psbt.review.test.ts::names-a-sighash-type-bitcoin-does-not-define-as-itself
+      - packages/core/test/psbt.sign.test.ts::refuses-an-undefined-sighash-whatever-the-override
+      - packages/daemon/test/phase4.ipc.test.ts::reaches-the-screen-as-a-warning-no-override-lifts
+      - packages/ui/test/psbt-screen.test.tsx::offers-no-override-for-a-warning-the-signer-refuses-regardless
 
   - id: INV-PSBT-4
     statement: >

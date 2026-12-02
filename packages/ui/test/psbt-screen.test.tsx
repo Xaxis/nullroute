@@ -921,6 +921,29 @@ describe('ui.screens.psbt refusal', () => {
     expect(screen.queryByTestId('psbt-refusal')).toBeNull()
   })
 
+  /**
+   * INV-PSBT-29. A warning no override lifts offers none. The sighash
+   * warning for a type Bitcoin does not define was worded as overridable and
+   * held for an override, so this screen showed the tick, and the signer
+   * refused what it released.
+   */
+  it('offers-no-override-for-a-warning-the-signer-refuses-regardless', async () => {
+    const onSign = await reachReview(
+      withWarnings(
+        [{ kind: 'sighash', message: '0x41. Not defined.', blocking: true, final: true }],
+        false
+      )
+    )
+    expect(screen.getByTestId('psbt-refusal').textContent).toContain(
+      'Will not sign: an unusual sighash flag'
+    )
+    expect(screen.queryByTestId('psbt-override')).toBeNull()
+    expect(screen.queryByTestId('psbt-override-note')).toBeNull()
+    expect(screen.getByTestId<HTMLButtonElement>('psbt-sign').disabled).toBe(true)
+    fireEvent.click(screen.getByTestId('psbt-sign'))
+    expect(onSign).not.toHaveBeenCalled()
+  })
+
   it('says-when-no-input-belongs-to-this-device', async () => {
     await reachReview({ ...review(), ownedInputs: 0, warnings: [] })
     expect(screen.getByTestId('psbt-refusal').textContent).toContain('No input here is yours')

@@ -62,7 +62,7 @@ section says which.
 | Key exfiltration through signature nonces | RFC 6979 deterministic ECDSA, BIP-340 Schnorr with `aux_rand` fixed to 32 zero bytes, ECDSA signatures checked byte for byte against libsecp256k1 (`make test-repro`), and ECDSA and Schnorr signatures for six transactions equal to Bitcoin Core's (`sign-deterministic.json`, `make conformance`) | INV-SIG-1, INV-SIG-2 |
 | Change address substitution in a malicious PSBT | Every change output re-derived from a registered descriptor and compared exactly | INV-PSBT-2 |
 | Fee drain | Fee derived from inputs minus outputs and shown in sats, BTC, sat/vB, and as a percentage of spend, with a warning above a threshold (a warning, not a block). A segwit v0 input whose PSBT does not carry the transaction it spends blocks until overridden, because its amount could be understated | INV-PSBT-4, INV-PSBT-5, INV-PSBT-17 |
-| Sighash abuse | Any flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing. The block, like every blocking warning, lifts only for a request that carries an explicit override for that one signature, and nothing stores it | INV-PSBT-3, INV-SIG-3 |
+| Sighash abuse | Any flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing. The block lifts only for a request that carries an explicit override for that one signature, and nothing stores it. A type Bitcoin does not define is refused even then | INV-PSBT-3, INV-PSBT-29, INV-SIG-3 |
 | Hidden timelock or RBF state | BIP-125 replaceability, an `nLockTime` that consensus enforces (and one it ignores, said as ignored), and BIP-68 relative locks on inputs, in human terms on the review screen | INV-PSBT-7, INV-PSBT-20, INV-PSBT-21 |
 | Signing for a script we do not own | Only inputs whose script the wallet derives are signed, one at a time by index. Every other input is left unsigned, and a transaction with none of ours is refused | INV-PSBT-1, INV-SIG-13 |
 | Hostile input parsing (PSBT, QR) | Size limits, parsers that fail closed, published invalid vectors, a memory-safe language, and a seeded mutation fuzz test that checks only that a parser fails with its own error. Not coverage-guided, and no SD card parser exists | INV-PSBT-1, INV-PSBT-24 |
@@ -272,6 +272,44 @@ descriptor with a stale checksum, so that search had never reached a
 multisig method's body. It does now. An error this project raises that
 quotes a library's message, as an undecodable PSBT does, passes this test:
 that wrapping is a choice, not a fault.
+
+A fourth (`packages/daemon/test/sign.fuzz.test.ts`) signs through the call
+the screen makes. Its PSBTs spend every kind of input the wallet owns, a
+registered quorum's among them, beside a stranger's input and this wallet's
+keys under scripts it does not derive. Fields are deleted, copied between
+inputs or added, and amounts, scripts, sequences, the locktime and sighash
+types replaced. It asks that the PSBT handed back hold every key-value pair
+the one sent in held, unchanged, and add only signatures under this
+wallet's keys on inputs that spend a script the wallet derives, read by a
+reader in the test rather than the library that wrote it; that the same
+bytes sign the same way twice; and that nothing the review holds is signed
+without the override (INV-PSBT-28). A signer made to sign whatever holds its
+key, as this one did before INV-SIG-13, or to rewrite a sequence, fails it.
+So does one that writes over a signature the file already held, which this
+one did. A review of the test found that it never planted a signature under
+the wallet's own keys, and that the key library wrote a taproot key-path
+signature over whatever the file held there. The test plants them now, and
+signing refuses rather than replace one (INV-PSBT-28). Its refusals found
+three things the user was told wrongly:
+
+1. A sighash value Bitcoin does not define was named for its low five bits,
+   so 0x41, Bitcoin Cash's FORKID bit on ALL, was called SIGHASH_ALL and said
+   to commit to every output in the warning that refused it, and the
+   warning offered an override the key library then refused. Its warning is
+   now final: no override is offered and none is honoured (INV-PSBT-29).
+2. An input stating no sighash followed by one stating NONE was not a mixed
+   set, and the transaction was described as SIGHASH_NONE; in the other
+   order it was (INV-PSBT-3).
+3. An owned input the key library would not sign was refused in the
+   library's words after a guess that the transaction belonged to another
+   wallet, nearly always wrong for the screen. Its replacement named two
+   causes, and the review found a SIGHASH_SINGLE input with no output of its
+   own fitting neither. That is refused in this device's words now, and
+   other refusals quote the library alone (INV-SIG-14).
+
+None led to a signature the review did not show: the key library refused
+each. Each signing call derives the owned index, so this test runs a third
+as many cases as the others, 100 in CI.
 
 Know its limits. It is a mutation fuzzer built on fast-check, the
 property-testing library the entropy tests already use, and not a
@@ -540,7 +578,7 @@ does not keep.
 | INV-PSBT-1 | The device signs only inputs whose script it derives from its own seed or a registered quorum. Any other input is left unsigned, and a transaction with none of ours is refused. |
 | INV-SIG-13 | Only inputs the daemon names as owned, each with its key's path, are signed, one at a time, and an owned input that key cannot sign is an error. Until 28 October 2026 the signer signed every input whose script contained the key, including one the review had shown as someone else's. |
 | INV-PSBT-2 | Any output not provably derivable from a registered descriptor at a known change path is displayed as an external payment. |
-| INV-PSBT-3 | Any sighash flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing, including every ANYONECANPAY variant and a mixed set. A request may override a blocking warning for that one signature; nothing stores the override (INV-SIG-3). |
+| INV-PSBT-3 | Any sighash flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing, including every ANYONECANPAY variant and a mixed set. A request may override a blocking warning for that one signature; nothing stores the override (INV-SIG-3). A type Bitcoin does not define is refused under the override too (INV-PSBT-29). |
 | INV-BUILD-1 | The daemon starts only on a passing verification report that names the SHA-256 of the `MANIFEST.lock` beside it. The report is produced by `make verify` at build time, not re-run at boot. On failure the daemon exits, and the screen shows that the daemon is not reachable rather than the verification error. |
 | INV-ENT-7 | No file in `packages/core` or `packages/daemon` calls `Math.random()`, and the frontend calls neither it nor `crypto.getRandomValues()`, so the frontend generates no randomness. It does carry the dice rolls to the daemon, which does all hashing and derivation. Enforced by lint. |
 | INV-UI-102 | A verdict field that crossed the IPC boundary is compared to `true` rather than read for truthiness, so a value that is not a boolean reads as no. Enforced by lint on the frontend, where responses are cast to an interface without being checked. |

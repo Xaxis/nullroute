@@ -15,6 +15,18 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Signing a PSBT is checked to hand back exactly what came in
+  plus this device's signatures, on inputs spending scripts the wallet
+  derives, whatever the PSBT carries (INV-PSBT-28). A fuzz test signs edited
+  PSBTs through the call the screen makes and reads the result with its own
+  reader. A review of it found one change beyond signatures: a taproot
+  key-path signature the file held was replaced by this device's. That is
+  refused now, and the test plants such signatures. It found three messages
+  that misled: sighash type 0x41, which Bitcoin does not define, was named
+  SIGHASH_ALL and offered an override the signer refused (INV-PSBT-29); a
+  mixed sighash set went unnoticed when the input stating none came first
+  (INV-PSBT-3); and an owned input the key library would not sign was
+  blamed on another wallet (INV-SIG-14).
 - **2026-12-01** Reviewing or signing a transaction derives a registered
   quorum's addresses only when the transaction holds an output of that
   quorum's form, P2WSH, P2SH or taproot (INV-PSBT-27). A single-key spend

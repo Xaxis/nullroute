@@ -889,3 +889,38 @@ describe('seed.checkPositions', () => {
     expect(chosen.positions).toHaveLength(24)
   })
 })
+
+/**
+ * INV-PSBT-29, through the calls the screen makes. The daemon copies each
+ * warning field by field, and left out the one that says no override lifts
+ * it, so the screen offered an override for a sighash type Bitcoin does not
+ * define and the signer refused what it released.
+ */
+describe('a sighash type Bitcoin does not define', () => {
+  it('reaches-the-screen-as-a-warning-no-override-lifts', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    const listed = (await call('wallet.addresses', { scriptType: 'p2wpkh', count: 1 })) as {
+      addresses: { address: string }[]
+    }
+    const address = listed.addresses[0]?.address ?? ''
+    const btc = await import('@scure/btc-signer')
+    const { signVerdict } = await import('@nullroute/core')
+    const script = btc.OutScript.encode(btc.Address(btc.NETWORK).decode(address))
+    const tx = new btc.Transaction({ allowUnknownOutputs: true, allowUnknownInputs: true })
+    tx.addInput({ ...fundedBy(script, 50_000n, 4), sighashType: 0x41 })
+    tx.addOutputAddress(address, 40_000n, btc.NETWORK)
+    const psbt = Buffer.from(tx.toPSBT()).toString('base64')
+
+    const reviewed = (await call('psbt.review', { psbt })) as {
+      ownedInputs: number
+      signable: boolean
+      warnings: { kind: string; blocking: boolean; final?: boolean }[]
+    }
+    expect(reviewed.ownedInputs).toBe(1)
+    expect(reviewed.warnings.find((w) => w.kind === 'sighash')?.final).toBe(true)
+    expect(signVerdict(reviewed, reviewed.ownedInputs)).toBe('refuse')
+    await expect(call('psbt.sign', { psbt, overrideBlockingWarnings: true })).rejects.toThrow(
+      /^Refusing to sign\. 0x41\. .*no override changes that\.$/
+    )
+  })
+})

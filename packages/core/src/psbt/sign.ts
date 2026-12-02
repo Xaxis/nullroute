@@ -36,15 +36,24 @@ import { type Network } from '../network/networks.js'
 import { rootFromSeed } from '../derive/hd.js'
 import { normalizePath } from '../derive/path.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { PsbtError, SIGHASH_ALL, SIGHASH_DEFAULT, type Review } from './review.js'
+import {
+  PsbtError,
+  SIGHASH_ALL,
+  SIGHASH_DEFAULT,
+  SIGHASH_SINGLE,
+  describeSighash,
+  isDefinedSighash,
+  type Review,
+} from './review.js'
 import { alreadySignedBy, signatureProgress, type SignatureProgress } from './quorum.js'
 
 /** Zero, always. See the note above: this is what closes the covert channel. */
 export const AUX_RAND = new Uint8Array(32)
 
 /**
- * What may happen to a reviewed transaction: refused outright, signed, or held
- * until the user overrides it for one signature.
+ * What may happen to a reviewed transaction: refused outright (nothing here is
+ * ours, or a warning no override lifts), signed, or held until the user
+ * overrides it for one signature.
  */
 export type SignVerdict = 'refuse' | 'allow' | 'block-until-override'
 
@@ -69,16 +78,40 @@ export type SignVerdict = 'refuse' | 'allow' | 'block-until-override'
 export function signVerdict(
   review: {
     readonly signable: unknown
-    readonly warnings: readonly { readonly blocking: boolean }[]
+    readonly warnings: readonly { readonly blocking: boolean; readonly final?: boolean }[]
   },
   ownedInputs: number
 ): SignVerdict {
   // Written as "not more than zero" so a count that is not a number refuses.
   if (!(ownedInputs > 0)) return 'refuse'
+  // The signer refuses this under the override as well, so the screen must
+  // not offer one (INV-PSBT-29).
+  if (review.warnings.some((w) => w.final === true)) return 'refuse'
   if (review.signable !== true || review.warnings.some((w) => w.blocking)) {
     return 'block-until-override'
   }
   return 'allow'
+}
+
+/**
+ * Every signature an input holds, named for a message, with its value as hex.
+ * Compared before and after signing (INV-PSBT-28).
+ */
+function signaturesIn(input: ReturnType<btc.Transaction['getInput']>): Map<string, string> {
+  const held = new Map<string, string>()
+  if (input.tapKeySig !== undefined) {
+    held.set('a taproot key-path signature', bytesToHex(input.tapKeySig))
+  }
+  for (const [pubkey, signature] of input.partialSig ?? []) {
+    held.set(`a signature under key ${bytesToHex(pubkey)}`, bytesToHex(signature))
+  }
+  for (const [{ pubKey, leafHash }, signature] of input.tapScriptSig ?? []) {
+    held.set(
+      `a taproot script signature under key ${bytesToHex(pubKey)} for leaf ${bytesToHex(leafHash)}`,
+      bytesToHex(signature)
+    )
+  }
+  return held
 }
 
 /** An input this device owns, and the derivation path of the key that owns it. */
@@ -167,7 +200,12 @@ export function signTransaction(
   // find in a diff.
   const verdict = signVerdict(review, inputs.length)
   if (verdict === 'refuse') {
-    throw new PsbtError('No owned inputs were given, so there is nothing to sign.')
+    const final = review.warnings.filter((w) => w.final === true).map((w) => w.message)
+    throw new PsbtError(
+      inputs.length > 0 && final.length > 0
+        ? `Refusing to sign. ${final.join(' ')}`
+        : 'No owned inputs were given, so there is nothing to sign.'
+    )
   }
   if (verdict === 'block-until-override' && options.overrideBlockingWarnings !== true) {
     const blocking = review.warnings.filter((w) => w.blocking).map((w) => w.message)
@@ -175,6 +213,62 @@ export function signTransaction(
       `Refusing to sign. ${blocking.join(' ')} ` +
         `If you genuinely intend this, it has to be requested explicitly for this one signature.`
     )
+  }
+
+  // The allowed-sighash list is restricted to what the review accepted,
+  // so what gets signed cannot differ from what was reviewed.
+  //
+  // Both SIGHASH_ALL and SIGHASH_DEFAULT are listed when the review passed,
+  // because they are the same intent expressed differently: taproot encodes
+  // "commits to everything" as 0 and omits the byte, while every other
+  // script type encodes it as 1. Listing only one silently signs nothing
+  // for the other half of the script types.
+  const allowed = review.sighash.acceptable ? [SIGHASH_ALL, SIGHASH_DEFAULT] : [review.sighash.type]
+
+  // Every named input's sighash, before any input is signed. An input asking
+  // for a type the approval did not cover, as one of a mixed set does under
+  // the override, or for a type Bitcoin does not define, reached the key
+  // library and came back in its words under a guess that the transaction
+  // belonged to another wallet (INV-SIG-14).
+  for (const { index } of inputs) {
+    if (index < 0 || index >= tx.inputsLength) {
+      throw new PsbtError(`Input ${String(index)} does not exist in this transaction.`)
+    }
+    const asked = tx.getInput(index).sighashType
+    if (asked === undefined) {
+      // Stating none signs as ALL, or DEFAULT on taproot, which is what an
+      // acceptable review allows and the only types it allows together.
+      if (review.sighash.acceptable) continue
+      throw new PsbtError(
+        `Input ${String(index)} states no sighash type, so it would sign as SIGHASH_ALL ` +
+          `(DEFAULT on taproot), and what was approved is ${review.sighash.name}. ` +
+          `Nothing was signed.`
+      )
+    }
+    if (!isDefinedSighash(asked)) {
+      const described = describeSighash(asked)
+      throw new PsbtError(
+        `Input ${String(index)} asks for sighash type ${described.name}. ${described.meaning} ` +
+          `Nothing was signed.`
+      )
+    }
+    if (!allowed.includes(asked)) {
+      throw new PsbtError(
+        `Input ${String(index)} asks for ${describeSighash(asked).name}, and what was approved ` +
+          `is ${review.sighash.name}. Nothing was signed.`
+      )
+    }
+    // SINGLE commits to the output at the input's own index. With none there,
+    // legacy scripts sign the constant 1, which spends anywhere, and the key
+    // library refuses every kind; its refusal used to reach the user under
+    // two guessed causes, neither of them this one (INV-SIG-14).
+    if ((asked & 0x1f) === SIGHASH_SINGLE && index >= tx.outputsLength) {
+      throw new PsbtError(
+        `Input ${String(index)} asks for ${describeSighash(asked).name}, which commits to the ` +
+          `output at its own index, and this transaction has no output ${String(index)}. ` +
+          `Nothing was signed.`
+      )
+    }
   }
 
   const root = rootFromSeed(seed, network)
@@ -205,32 +299,35 @@ export function signTransaction(
         throw new PsbtError(`Derivation ${canonical} produced no private key.`)
       }
 
-      // The allowed-sighash list is restricted to what the review accepted,
-      // so what gets signed cannot differ from what was reviewed.
-      //
-      // Both SIGHASH_ALL and SIGHASH_DEFAULT are listed when the review passed,
-      // because they are the same intent expressed differently: taproot encodes
-      // "commits to everything" as 0 and omits the byte, while every other
-      // script type encodes it as 1. Listing only one silently signs nothing
-      // for the other half of the script types.
-      const allowed = review.sighash.acceptable
-        ? [SIGHASH_ALL, SIGHASH_DEFAULT]
-        : [review.sighash.type]
-
       // ONE NAMED INPUT AT A TIME, and a failure is the caller's to see. The
       // library's whole-transaction sign also discards every per-input error,
       // so an owned input it could not sign was reported as nothing at all.
       for (const index of indexes) {
-        if (index < 0 || index >= tx.inputsLength) {
-          throw new PsbtError(`Input ${String(index)} does not exist in this transaction.`)
-        }
+        const held = signaturesIn(tx.getInput(index))
         try {
           tx.signIdx(privateKey, index, allowed, AUX_RAND)
         } catch (err) {
+          // The library's reason, and no cause guessed beside it. This named
+          // two, a key not in the script or a file missing what signing
+          // needs, and a SINGLE input with no output of its own reached the
+          // user under both (INV-SIG-14).
           throw new PsbtError(
-            `Input ${String(index)} could not be signed with ${canonical}, which usually means ` +
-              `the transaction belongs to a different wallet. ${(err as Error).message}`
+            `Input ${String(index)} could not be signed with ${canonical}: the key library says ` +
+              `"${(err as Error).message}". No signature was handed back.`
           )
+        }
+        // Signing adds this device's signature and changes nothing else
+        // (INV-PSBT-28). The library refuses a different signature already
+        // under the same key in its keyed fields, but writes the taproot
+        // key-path signature over whatever the file held there.
+        const now = signaturesIn(tx.getInput(index))
+        for (const [field, value] of held) {
+          if (now.get(field) !== value) {
+            throw new PsbtError(
+              `Input ${String(index)} already holds ${field}, and signing would replace it with ` +
+                `a different one. No signature was handed back.`
+            )
+          }
         }
         inputsSigned += 1
       }

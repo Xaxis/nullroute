@@ -25,11 +25,12 @@ import {
   SIGHASH_ANYONECANPAY,
   describeSighash,
   formatBtc,
+  isDefinedSighash,
   reviewTransaction,
 } from '../src/psbt/review.js'
 import { fundedBy } from './fixtures/funding.js'
 import { parsePsbt } from '../src/psbt/parse.js'
-import { signTransaction } from '../src/psbt/sign.js'
+import { signTransaction, signVerdict } from '../src/psbt/sign.js'
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -284,9 +285,110 @@ describe('core.psbt.review', () => {
     // A byte this device genuinely does not know still says so rather than
     // being given a name it does not have.
     expect(describeSighash(0x40).name).toBe('0x40')
-    expect(describeSighash(0x40).meaning).toContain('does not recognise')
+    expect(describeSighash(0x40).meaning).toContain('not a sighash type Bitcoin defines')
     // Taproot's default is encoded as absent and commits to everything.
     expect(describeSighash(undefined).acceptable).toBe(true)
+  })
+
+  /**
+   * INV-PSBT-3, whichever input states its sighash first. Compared by the
+   * stated value, an input stating none followed by one stating NONE was not
+   * a mixed set and the transaction was described as SIGHASH_NONE, while the
+   * same two in the other order were. Stating none and stating ALL are one
+   * intent, and are not a mixed set in either order.
+   */
+  it('detects-a-mixed-sighash-set-in-any-input-order', () => {
+    const reviewed = (first: number | undefined, second: number | undefined) => {
+      const tx = build({
+        outputs: [{ address: STRANGER, amount: 140_000n }],
+        ...(first === undefined ? {} : { sighashType: first }),
+      })
+      const script = tx.getInput(0).witnessUtxo?.script
+      if (script === undefined) throw new Error('no script')
+      tx.addInput({
+        ...fundedBy(script, 50_000n, 5),
+        ...(second === undefined ? {} : { sighashType: second }),
+      })
+      return reviewTransaction(tx, { network: MAINNET, isChange: () => undefined })
+    }
+    const mixed = /do not all use the same sighash flag/
+    for (const [first, second] of [
+      [undefined, SIGHASH_NONE],
+      [SIGHASH_NONE, undefined],
+      [SIGHASH_ALL, SIGHASH_SINGLE],
+      [SIGHASH_ALL | SIGHASH_ANYONECANPAY, SIGHASH_ALL],
+    ] as const) {
+      const sighash = reviewed(first, second).warnings.filter((w) => w.kind === 'sighash')
+      expect(sighash.map((w) => w.message)).toEqual([expect.stringMatching(mixed)])
+      expect(sighash[0]?.blocking).toBe(true)
+    }
+    for (const [first, second] of [
+      [undefined, SIGHASH_ALL],
+      [SIGHASH_ALL, undefined],
+      [SIGHASH_ALL, SIGHASH_ALL],
+    ] as const) {
+      const review = reviewed(first, second)
+      expect(review.warnings.filter((w) => w.kind === 'sighash')).toEqual([])
+      expect(review.sighash.acceptable).toBe(true)
+    }
+  })
+
+  /**
+   * INV-PSBT-29. A sighash value Bitcoin does not define is named as itself,
+   * and described for what a signature with it would be: rejected on taproot
+   * and non-standard elsewhere, or, over one byte, no signature at all. The
+   * base was read from the low five bits, so 0x41, Bitcoin Cash's FORKID bit
+   * on ALL, was named SIGHASH_ALL and described as committing to every
+   * output while the same warning said the device refused it. Then it was
+   * said that no valid signature could be made with any of them, which is
+   * true only of taproot and of values over a byte.
+   */
+  it('names-a-sighash-type-bitcoin-does-not-define-as-itself', () => {
+    for (const value of [0x41, 0xc1, 0x04, 0x80, 0x84, 0x101, 0x181, 0xffffffff]) {
+      const described = describeSighash(value)
+      expect(isDefinedSighash(value)).toBe(false)
+      expect(described.name).toBe(`0x${value.toString(16)}`)
+      expect(described.meaning).toMatch(
+        value > 0xff
+          ? /^This is not a sighash type Bitcoin defines, and it does not fit in the one byte a signature has for its type, so no valid signature can use it\.$/
+          : /^This is not a sighash type Bitcoin defines\. Taproot rejects a signature that uses it, and on older scripts such a signature is non-standard: Bitcoin Core will not relay the transaction\.$/
+      )
+      expect(described.acceptable).toBe(false)
+    }
+    // The seven BIP-143 and BIP-341 define, each still named for what it is.
+    for (const [value, name] of [
+      [0x00, 'SIGHASH_DEFAULT'],
+      [0x01, 'SIGHASH_ALL'],
+      [0x02, 'SIGHASH_NONE'],
+      [0x03, 'SIGHASH_SINGLE'],
+      [0x81, 'SIGHASH_ALL | ANYONECANPAY'],
+      [0x82, 'SIGHASH_NONE | ANYONECANPAY'],
+      [0x83, 'SIGHASH_SINGLE | ANYONECANPAY'],
+    ] as const) {
+      expect(isDefinedSighash(value)).toBe(true)
+      expect(describeSighash(value).name).toBe(name)
+    }
+    // Reviewed, the warning no longer contradicts itself.
+    const forkid = reviewTransaction(
+      build({ outputs: [{ address: STRANGER, amount: 90_000n }], sighashType: 0x41 }),
+      { network: MAINNET, isChange: () => undefined }
+    )
+    const warning = forkid.warnings.find((w) => w.kind === 'sighash')
+    expect(warning?.message).toMatch(/^0x41\. This is not a sighash type Bitcoin defines/)
+    expect(warning?.blocking).toBe(true)
+    // And it does not offer an override the signer would refuse: it was
+    // worded as one any blocking warning has, and the verdict held it for
+    // one, so the screen showed a tick that led only to a refusal.
+    expect(warning?.message).toMatch(/nullroute does not sign it, and no override changes that\.$/)
+    expect(warning?.final).toBe(true)
+    expect(signVerdict(forkid, 1)).toBe('refuse')
+    // A type Bitcoin does define keeps its override.
+    const none = reviewTransaction(
+      build({ outputs: [{ address: STRANGER, amount: 90_000n }], sighashType: SIGHASH_NONE }),
+      { network: MAINNET, isChange: () => undefined }
+    )
+    expect(none.warnings.find((w) => w.kind === 'sighash')?.final).toBeUndefined()
+    expect(signVerdict(none, 1)).toBe('block-until-override')
   })
 
   // INV-PSBT-4: the fee is derived, never taken from the PSBT.

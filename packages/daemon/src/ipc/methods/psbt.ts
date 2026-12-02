@@ -135,6 +135,10 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
           kind: w.kind,
           message: w.message,
           blocking: w.blocking,
+          // Copied field by field, so a field left out never reaches the
+          // screen: without this one it offered an override the signer
+          // refuses (INV-PSBT-29).
+          ...(w.final === true ? { final: true } : {}),
         })),
         /** How many inputs this device can actually sign. Zero is not an error. */
         ownedInputs: ownedInputsFor(

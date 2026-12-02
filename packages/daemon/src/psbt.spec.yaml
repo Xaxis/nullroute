@@ -59,6 +59,25 @@ invariants:
       - packages/daemon/test/psbt.test.ts::derives-only-the-types-a-transaction-can-ask-about
       - packages/daemon/test/psbt.test.ts::covers-every-script-type-and-both-branches
 
+  - id: INV-PSBT-28
+    statement: >
+      Whatever a PSBT carries, signing it through psbt.sign returns every
+      key-value pair it held with the same value, and adds only signatures
+      under this wallet's keys on inputs that spend a script this wallet
+      derives, as read by a reader of its own rather than the library that
+      wrote it. The same bytes sign to the same bytes, nothing the review
+      holds is signed without the override, and a refusal is the daemon's.
+      A signature an input already holds comes back unchanged or signing is
+      refused: the key library wrote a taproot key-path signature over
+      whatever the file held there. Checked by seeded field-level edits of
+      PSBTs spending every kind of input the wallet owns, a registered
+      quorum's among them, beside a stranger's and this wallet's keys under
+      scripts it does not derive, with signatures planted under a stranger's
+      keys and under the wallet's own.
+    tests:
+      - packages/daemon/test/sign.fuzz.test.ts::signs-a-hostile-psbt-adding-only-its-own-signatures
+      - packages/core/test/psbt.sign.test.ts::refuses-to-replace-a-signature-the-input-already-holds
+
   - id: INV-PSBT-27
     statement: >
       Given the scripts a transaction holds, a registered quorum is derived

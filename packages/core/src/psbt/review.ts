@@ -86,6 +86,15 @@ export interface SighashVerdict {
 }
 
 /**
+ * Whether Bitcoin defines a sighash type: DEFAULT (BIP-341, taproot only),
+ * ALL, NONE, SINGLE, and each of the last three with ANYONECANPAY. Any other
+ * value is refused by the key library and by every node's standardness rules.
+ */
+export function isDefinedSighash(value: number): boolean {
+  return value === SIGHASH_DEFAULT || [1, 2, 3].includes(value & ~SIGHASH_ANYONECANPAY)
+}
+
+/**
  * Describe a sighash flag in terms a person can act on.
  *
  * The names are hex constants and mean nothing to most people. What a user
@@ -94,6 +103,35 @@ export interface SighashVerdict {
  */
 export function describeSighash(type: number | undefined): SighashVerdict {
   const value = type ?? SIGHASH_DEFAULT
+  /*
+   * A value Bitcoin does not define is named as itself. The base used to be
+   * read from the low five bits, so 0x41, Bitcoin Cash's FORKID bit on ALL,
+   * was named SIGHASH_ALL and described as committing to every output, and
+   * then refused: the review contradicted itself on the one screen a user is
+   * asked to read before signing (INV-PSBT-29).
+   *
+   * WHAT SUCH A SIGNATURE WOULD BE depends on the script, and the text says
+   * both rather than the worse. Taproot fails it by consensus (BIP-341, and
+   * Bitcoin Core's SignatureHashSchnorr). Older scripts hash it as ALL, NONE
+   * or SINGLE by its low five bits, and refuse it only under STRICTENC, which
+   * is in Core's standard flags and not its mandatory ones: a valid signature,
+   * which default nodes will not relay. A value over one byte fits in no
+   * signature, whose type is its last byte.
+   */
+  if (!isDefinedSighash(value)) {
+    return {
+      type: value,
+      name: `0x${value.toString(16)}`,
+      meaning:
+        value > 0xff
+          ? 'This is not a sighash type Bitcoin defines, and it does not fit in the one byte ' +
+            'a signature has for its type, so no valid signature can use it.'
+          : 'This is not a sighash type Bitcoin defines. Taproot rejects a signature that ' +
+            'uses it, and on older scripts such a signature is non-standard: Bitcoin Core ' +
+            'will not relay the transaction.',
+      acceptable: false,
+    }
+  }
   const anyoneCanPay = (value & SIGHASH_ANYONECANPAY) !== 0
   const base = value & 0x1f
 
@@ -138,12 +176,10 @@ export function describeSighash(type: number | undefined): SighashVerdict {
     parts.push(
       'This signature does NOT commit to the outputs, so where the money goes can be changed after you sign'
     )
-  } else if (base === SIGHASH_SINGLE) {
+  } else {
     parts.push(
       'This signature commits to only ONE output, so the others can be changed after you sign'
     )
-  } else {
-    parts.push('This signature uses a sighash flag nullroute does not recognise')
   }
   if (anyoneCanPay) {
     parts.push('and other inputs can be added')
@@ -152,8 +188,7 @@ export function describeSighash(type: number | undefined): SighashVerdict {
   const names: string[] = []
   if (base === SIGHASH_ALL) names.push('SIGHASH_ALL')
   else if (base === SIGHASH_NONE) names.push('SIGHASH_NONE')
-  else if (base === SIGHASH_SINGLE) names.push('SIGHASH_SINGLE')
-  else names.push(`0x${value.toString(16)}`)
+  else names.push('SIGHASH_SINGLE')
   if (anyoneCanPay) names.push('ANYONECANPAY')
 
   return {
@@ -190,6 +225,12 @@ export interface ReviewWarning {
   readonly message: string
   /** True when the device will refuse to sign rather than merely warn. */
   readonly blocking: boolean
+  /**
+   * True when no override lifts it, so the signer refuses whatever the user
+   * chooses and the screen offers none. Set only for a sighash type Bitcoin
+   * does not define (INV-PSBT-29).
+   */
+  readonly final?: true
 }
 
 /**
@@ -297,6 +338,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
   const inputs: ReviewedInput[] = []
   let totalIn = 0n
   let sighashType: number | undefined
+  let firstIntent: number | undefined
   let mixedSighash = false
   let taprootInputs = 0
   let replaceable = false
@@ -323,8 +365,17 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     // A mixed sighash set is refused outright. It is not a scenario an ordinary
     // signer encounters, and reviewing "some of these commit to the outputs" is
     // not something a screen can convey honestly.
-    if (sighashType === undefined) sighashType = input.sighashType
-    else if (input.sighashType !== sighashType) mixedSighash = true
+    //
+    // Compared by what each input asks for, stated or not: stating none is
+    // ALL, or DEFAULT on taproot, one intent in two encodings. Compared by the
+    // stated value, an input stating none before one stating NONE was not a
+    // mixed set, and the whole transaction was described as SIGHASH_NONE;
+    // in the other order it was (INV-PSBT-3).
+    const intent =
+      input.sighashType === SIGHASH_DEFAULT ? SIGHASH_ALL : (input.sighashType ?? SIGHASH_ALL)
+    if (firstIntent === undefined) firstIntent = intent
+    else if (intent !== firstIntent) mixedSighash = true
+    sighashType ??= input.sighashType
     if (isTaproot(input.witnessUtxo?.script)) taprootInputs += 1
 
     // BIP-125: a transaction signals replaceability when ANY input has a
@@ -454,6 +505,17 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
         'sign it: a screen cannot honestly convey that some of your signatures commit to the ' +
         'outputs and others do not.',
       blocking: true,
+    })
+  } else if (!isDefinedSighash(sighash.type)) {
+    // Not a mixed set, so every input asks for this type, and the signer
+    // refuses each under the override too (INV-SIG-14). Saying the override
+    // lifts it, as this did, offered a tick that led only to a refusal
+    // (INV-PSBT-29).
+    warnings.push({
+      kind: 'sighash',
+      message: `${sighash.name}. ${sighash.meaning} nullroute does not sign it, and no override changes that.`,
+      blocking: true,
+      final: true,
     })
   } else if (!sighash.acceptable) {
     // INV-PSBT-3.

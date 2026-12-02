@@ -122,6 +122,8 @@ export interface PsbtWarningView {
   readonly kind: ReviewWarning['kind']
   readonly message: string
   readonly blocking: boolean
+  /** No override lifts it: the signer refuses it under one too (INV-PSBT-29). */
+  readonly final?: boolean
 }
 
 /**
@@ -331,6 +333,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
   } | null>(null)
 
   const blocking = review?.warnings.filter((w) => w.blocking) ?? []
+  const finalWarning = review?.warnings.find((w) => w.final === true)
   /* Split, because the two go in different places now. A blocking warning is
      this device refusing and belongs above the evidence; an advisory one is
      something to look at while reading it, and belongs beside what it is
@@ -668,7 +671,9 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               {(verdict !== 'allow' || !read) && (
                 <span className="nr-status nr-status--fail" data-testid="psbt-refusal">
                   {verdict === 'refuse'
-                    ? 'No input here is yours'
+                    ? finalWarning !== undefined && review.ownedInputs > 0
+                      ? `Will not sign: ${WARNING_LABELS[finalWarning.kind]}`
+                      : 'No input here is yours'
                     : refused && override
                       ? read
                         ? `Overriding ${String(blocking.length)}`
@@ -697,7 +702,10 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
                   Short label here, full sentence in the body next to the
                   warning it overrides. The bar has room for a phrase and this
                   is a 7 inch panel. */}
-              {blocking.length > 0 && review.ownedInputs > 0 && (
+              {/* Only where the override would be honoured. Under a warning
+                  the signer refuses regardless, the tick led to a refusal
+                  (INV-PSBT-29). */}
+              {blocking.length > 0 && refused && (
                 <label className="nr-check">
                   <input
                     type="checkbox"
@@ -877,7 +885,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               is deliberate: the reasoning belongs with the reason, and the tick
               belongs with the button, and putting both here cost the outputs
               table its place on the panel. */}
-          {blocking.length > 0 && review.ownedInputs > 0 && (
+          {blocking.length > 0 && refused && (
             <Info label="What signing anyway means" testId="psbt-override-note">
               The tick is in the bar below, beside the button it releases. It applies to this
               signature only and is not remembered, so the next transaction refuses again for the
