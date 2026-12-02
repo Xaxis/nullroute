@@ -18,7 +18,7 @@ covers:
 
 algorithm: >
   The format is detected from the content, not from a filename, because the file
-  arrives by camera or on a card and may have no name.
+  arrives by camera and has no name.
 
   A file of bare descriptors passes through, one descriptor per line, skipping
   blank lines and `#` comment lines. JSON is walked for descriptor-shaped strings

@@ -137,7 +137,7 @@ export function joinBranches(imported: CoordinatorImport): CoordinatorImport {
  * Read whatever a coordinator exported.
  *
  * Format is detected from the content rather than from a file extension, since
- * the file arrives by camera or on a card and may have no name at all.
+ * the file arrives by camera and has no name at all.
  */
 export function importCoordinatorFile(input: string): CoordinatorImport {
   if (input.length > MAX_INPUT_BYTES) {

@@ -5,7 +5,8 @@
  *
  * Spec: core.psbt.parse, core.psbt.review, core.qr.bbqr, core.qr.ur,
  * core.qr.ur-keys, core.qr.ur-descriptor, core.qr.pmofn,
- * core.descriptor.key-file, core.descriptor.parse, core.descriptor.coordinator
+ * core.descriptor.key-file, core.descriptor.parse, core.descriptor.coordinator,
+ * core.message.bip322, core.labels
  *
  * WHAT THIS IS. A mutation fuzzer built on fast-check, which the entropy and
  * checksum property tests already use. Its corpus is every string in
@@ -28,6 +29,11 @@
  * what a screen can show; anything else is a crash with a message nobody
  * wrote. It does not ask that a refusal is right, which the other tests do,
  * and it is not coverage-guided: it reaches what edits of real inputs reach.
+ *
+ * Where a parser's answer is itself the security property it asks more. A
+ * proof of a message, edited anywhere, gets a verdict and never passes for a
+ * message or an address it was not made for; a label file, edited anywhere,
+ * yields only labels the screen can show as they are.
  *
  * FUZZ_RUNS and FAST_CHECK_SEED widen a local run. CI runs the default.
  */
@@ -55,6 +61,18 @@ import { multisigShape } from '../src/descriptor/multisig.js'
 import { deriveQuorumAddresses } from '../src/descriptor/quorum-addresses.js'
 import { CoordinatorFormatError, importCoordinatorFile } from '../src/descriptor/coordinator.js'
 import { MAINNET } from '../src/network/networks.js'
+import { signMessageWithKey } from '../src/message/sign.js'
+import { type MessageVerification, verifyMessage } from '../src/message/verify.js'
+import { signLegacyMessageWithKey, verifyLegacyMessage } from '../src/message/legacy.js'
+import { parseSignedMessageBlock } from '../src/message/armor.js'
+import {
+  LABEL_TYPES,
+  LabelError,
+  MAX_LABEL_LENGTH,
+  exportLabels,
+  importLabels,
+} from '../src/labels/bip329.js'
+import { hasForgeable } from '../src/labels/forgeable.js'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const RUNS = Number(process.env['FUZZ_RUNS'] ?? 300)
@@ -121,6 +139,82 @@ const TRANSFERS = Object.values(
     return groups
   }, {})
 ).filter((group) => group.length > 1)
+
+/** A proof as a verifier is handed one. */
+interface Proof {
+  readonly address: string
+  readonly message: string
+  readonly signature: string
+}
+
+/**
+ * BIP-322's published proofs, the quorum's included, and one this device
+ * makes for each scheme and address type it signs.
+ */
+const BIP322 = JSON.parse(readFileSync(join(ROOT, 'spec/vectors/bip322-basic.json'), 'utf8')) as {
+  simple: { address: string; message: string; bip322_signatures: string[] }[]
+}
+const PROOF_KEY = new Uint8Array(32).fill(7)
+const PROOFS: Proof[] = [
+  ...BIP322.simple.flatMap((vector) =>
+    vector.bip322_signatures.map((signature) => ({
+      address: vector.address,
+      message: vector.message,
+      signature,
+    }))
+  ),
+  ...(['p2wpkh', 'p2sh-p2wpkh', 'p2tr'] as const).map((type) => {
+    const { address, signature } = signMessageWithKey(PROOF_KEY, MAINNET, type, 'Fuzzed\nproof')
+    return { address, message: 'Fuzzed\nproof', signature }
+  }),
+  (() => {
+    const { address, signature } = signLegacyMessageWithKey(PROOF_KEY, MAINNET, 'Fuzzed\nproof')
+    return { address, message: 'Fuzzed\nproof', signature }
+  })(),
+]
+
+/** What the daemon does with a proof: BIP-322, or signmessage for a legacy address. */
+function check(proof: Proof): MessageVerification {
+  const verdict = verifyMessage(proof.address, proof.message, proof.signature, MAINNET)
+  if (verdict.scriptType !== 'p2pkh') return verdict
+  return verifyLegacyMessage(proof.address, proof.message, proof.signature, MAINNET)
+}
+
+function armoured(proof: Proof): string {
+  return [
+    '-----BEGIN BITCOIN SIGNED MESSAGE-----',
+    proof.message,
+    '-----BEGIN SIGNATURE-----',
+    proof.address,
+    proof.signature,
+    '-----END BITCOIN SIGNED MESSAGE-----',
+    '',
+  ].join('\n')
+}
+
+/** A line of every type BIP-329 defines, a frozen output, a replaced line and one that is skipped. */
+const TXID = 'f91d0a8a78462bc59398f2c5d7a84fcff491c26ba54c4833478b202796c8aafd'
+const LABEL_FILE = [
+  { type: 'tx', ref: TXID, label: 'Transaction', origin: "wpkh([d34db33f/84'/0'/0'])" },
+  { type: 'addr', ref: 'bc1q34aq5drpuwy3wgl9lhup9892qp6svr8ldzyy7c', label: 'Address' },
+  {
+    type: 'pubkey',
+    ref: '0283409659355b6d1cc3c32decd5d561abaac86c37a353b52895a5e6c196d6f448',
+    label: 'Public key',
+  },
+  { type: 'input', ref: `${TXID}:0`, label: 'Input' },
+  { type: 'output', ref: `${TXID}:1`, label: 'Output', spendable: false },
+  {
+    type: 'xpub',
+    ref: 'xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8',
+    label: 'Extended public key',
+  },
+  { type: 'tx', ref: TXID, label: 'Rent, corrected' },
+  { type: 'addr', ref: 'bc1q34aq5drpuwy3wgl9lhup9892qp6svr8ldzyy7c', label: 'Payé, 测试' },
+  { type: 'unknown', ref: TXID, label: 'Skipped' },
+]
+  .map((line) => JSON.stringify(line))
+  .join('\n')
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/='
 const BBQR_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$'
@@ -544,6 +638,98 @@ describe(
     it('coordinator-import-refuses-mutated-files-with-coordinator-format-error', async () => {
       const file = mutatedText(INTEROP, '{}[]":,\n0123456789abcdef/\'h*<>;#')
       await fuzz(file, [CoordinatorFormatError], importCoordinatorFile)
+    })
+
+    /**
+     * INV-MSG-17. Nothing here may throw at all: a verifier answers. One part
+     * of a real proof is edited (the signature's bytes, its text, the message
+     * or the address), and the verdict is well formed and passes only if the
+     * message and the address are the ones the proof was made for. The same
+     * for an armoured block edited anywhere, read and then checked.
+     */
+    it('message-verify-answers-and-passes-no-other-message-or-address', async () => {
+      // Every seed passes as it is, but the quorum's, which this device does
+      // not check (INV-MSG-16).
+      expect(PROOFS.filter((proof) => !check(proof).valid)).toEqual(
+        PROOFS.filter((proof) => proof.address.startsWith('bc1qp0ahvfh8'))
+      )
+      expect(PROOFS.length).toBeGreaterThan(8)
+
+      const judge = (seed: Proof, edited: Proof): void => {
+        const verdict = check(edited)
+        expect(typeof verdict.valid).toBe('boolean')
+        expect(typeof verdict.reason).toBe(verdict.valid ? 'undefined' : 'string')
+        if (verdict.valid) {
+          expect([edited.address, edited.message]).toEqual([seed.address, seed.message])
+        }
+      }
+
+      const part = fc.constantFrom('signature bytes', 'signature', 'message', 'address')
+      const proof = fc
+        .tuple(fc.constantFrom(...PROOFS), part, EDITS(BASE64))
+        .map(([seed, which, edits]) => {
+          const edited = { ...seed }
+          if (which === 'signature bytes') {
+            const prefix = seed.signature.startsWith('smp') ? 'smp' : ''
+            const bytes = base64.decode(seed.signature.slice(prefix.length))
+            edited.signature = prefix + base64.encode(apply(bytes, edits, []))
+          } else if (which === 'signature') {
+            edited.signature = editText(seed.signature, edits, [])
+          } else if (which === 'message') {
+            edited.message = editText(seed.message, edits, [])
+          } else {
+            edited.address = editText(seed.address, edits, [])
+          }
+          return { seed, edited }
+        })
+      await fuzz(proof, [], ({ seed, edited }) => {
+        judge(seed, edited)
+      })
+
+      for (const seed of PROOFS) expect(parseSignedMessageBlock(armoured(seed))).toEqual(seed)
+      const block = fc
+        .tuple(fc.constantFrom(...PROOFS), EDITS('-\n\r BEGINSATURDOLCM'))
+        .map(([seed, edits]) => ({ seed, text: editText(armoured(seed), edits, []) }))
+      await fuzz(block, [], ({ seed, text }) => {
+        const read = parseSignedMessageBlock(text)
+        if (read !== null) judge(seed, read)
+      })
+    })
+
+    /**
+     * INV-LABEL-8. A label file edited anywhere is read or refused with a
+     * LabelError, and every label it yields is one the screen can show as it
+     * is: a type BIP-329 defines, a reference and a label within bounds and
+     * free of characters that render as something else, and a do-not-spend
+     * flag that is a boolean or absent. What it yields writes out and reads
+     * back as itself.
+     */
+    it('label-import-refuses-mutated-files-with-label-error', async () => {
+      expect(importLabels(LABEL_FILE).labels).toHaveLength(6)
+      const alphabet = '{}[]":,\n\\ tx addr pubkey input output xpub label ref spendable true false'
+      const file = fc.oneof(
+        mutatedText([LABEL_FILE], alphabet),
+        // A character that renders as something else, put anywhere.
+        fc
+          .tuple(AT, fc.constantFrom('\u202e', '\u200b', '\u2028', '\u061c', '\\u202e', '\\u200b'))
+          .map(([at, char]) => {
+            const i = at % (LABEL_FILE.length + 1)
+            return LABEL_FILE.slice(0, i) + char + LABEL_FILE.slice(i)
+          })
+      )
+      await fuzz(file, [LabelError], (text) => {
+        const read = importLabels(text)
+        for (const label of read.labels) {
+          expect(LABEL_TYPES).toContain(label.type)
+          expect(label.ref.length).toBeGreaterThan(0)
+          expect(label.ref.length).toBeLessThanOrEqual(200)
+          expect(label.label.length).toBeLessThanOrEqual(MAX_LABEL_LENGTH)
+          expect(hasForgeable(label.ref) || hasForgeable(label.label)).toBe(false)
+          expect(['undefined', 'boolean']).toContain(typeof label.spendable)
+        }
+        const again = importLabels(exportLabels(read.labels))
+        expect(again).toEqual({ labels: read.labels, skipped: [] })
+      })
     })
   }
 )

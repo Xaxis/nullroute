@@ -1,7 +1,7 @@
 /**
  * Tests for core.labels.
  *
- * A label file arrives on a card from software this device knows nothing about,
+ * A label file arrives by QR code from software this device knows nothing about,
  * and its contents end up rendered beside amounts on the screen a user reads
  * before signing. So the tests are in two halves: does it round-trip in the
  * format other wallets actually read, and can a hostile file make the screen say
@@ -109,6 +109,22 @@ describe('core.labels', () => {
   })
 
   /** INV-LABEL-6. The bidi control every hand-written list missed. */
+  /**
+   * INV-LABEL-3. The labels screen shows the reference under its label, so a
+   * reference that renders as another address is refused the same way, and
+   * no label is filed under it.
+   */
+  it('refuses-a-reference-that-can-render-as-something-else', () => {
+    for (const ref of [`bc1q\u202e${ADDRESS.slice(4)}`, `${ADDRESS}\u200b`, `${TXID}\n:0`]) {
+      const read = importLabels(jsonl({ type: 'addr', ref, label: 'Cold storage' }))
+      expect(read.labels, JSON.stringify(ref)).toEqual([])
+      expect(read.skipped[0]?.reason).toContain('ref contains characters')
+    }
+    expect(
+      importLabels(jsonl({ type: 'addr', ref: ADDRESS, label: 'Cold storage' })).labels
+    ).toHaveLength(1)
+  })
+
   it('refuses-an-arabic-letter-mark-in-a-label', () => {
     const read = importLabels(jsonl({ type: 'tx', ref: TXID, label: 'Rent \u061Cpaid' }))
     expect(read.labels).toHaveLength(0)
@@ -196,6 +212,37 @@ describe('core.labels', () => {
     expect(findLabel(read.labels, 'addr', ADDRESS)?.label).toBe('Unrelated')
     // Replacing is not an error: the file was read as written.
     expect(read.skipped).toEqual([])
+  })
+
+  /**
+   * INV-LABEL-7. Replacing an earlier line costs the same however many labels
+   * came before it. The file is as large as this device reads, and every label
+   * in it is written twice, the second time in reverse order, which made each
+   * replacement search all the labels read so far. It took seconds on a fast
+   * machine, with the daemon answering nothing until it finished.
+   */
+  it('reads-the-largest-file-of-replaced-lines-without-stalling', () => {
+    const lines: string[] = []
+    let bytes = 0
+    for (let index = 0; bytes < MAX_FILE_BYTES / 2 - 64; index += 1) {
+      const line = JSON.stringify({ type: 'tx', ref: String(index) })
+      lines.push(line)
+      bytes += line.length + 1
+    }
+    const text = [...lines, ...lines.toReversed()].join('\n')
+    expect(text.length).toBeLessThanOrEqual(MAX_FILE_BYTES)
+
+    const started = performance.now()
+    const read = importLabels(text)
+    const elapsed = performance.now() - started
+
+    expect(read.skipped).toEqual([])
+    expect(read.labels).toHaveLength(lines.length)
+    // A replaced label sits where its latest line was, so the reversed copy
+    // decides the order.
+    expect(read.labels[0]?.ref).toBe(String(lines.length - 1))
+    expect(read.labels.at(-1)?.ref).toBe('0')
+    expect(elapsed).toBeLessThan(2000)
   })
 
   it('finds-nothing-for-a-reference-it-does-not-hold', () => {

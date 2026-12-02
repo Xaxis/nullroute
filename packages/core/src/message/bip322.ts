@@ -169,6 +169,35 @@ export function reviewMessage(message: string): MessageReview {
 }
 
 /**
+ * Why a proof of this message will not be shown as checked, or undefined.
+ *
+ * A pass says whoever signed agreed to exactly these bytes, and the person
+ * reading the screen takes the message they see as those bytes. A message too
+ * long to read, or one holding characters that display as something other
+ * than what they are, breaks that, so a proof of it is refused before the
+ * signature is looked at, on either scheme. The same characters stop this
+ * device signing such a message (INV-MSG-2); checking one used to pass.
+ */
+export function uncheckableMessage(message: string): string | undefined {
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return (
+      `That message is ${String(message.length)} characters and this device reads up to ` +
+      `${String(MAX_MESSAGE_LENGTH)}. A message nobody read to the end is a message nobody ` +
+      `can check.`
+    )
+  }
+  if (hasForgeable(message, { allowLineBreaks: true })) {
+    return (
+      'That message holds characters that can make it display as something other than the ' +
+      'bytes the signature covers, such as a direction override or an invisible character. ' +
+      'This device does not sign a message like that, and does not show a proof of one as ' +
+      'checked.'
+    )
+  }
+  return undefined
+}
+
+/**
  * Refuse outright rather than returning a review.
  *
  * For callers on the signing path, which must not be able to proceed past a

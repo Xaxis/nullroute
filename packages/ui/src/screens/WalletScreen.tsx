@@ -38,7 +38,7 @@ export interface AddressRow {
    *
    * Never evidence of anything. The device decides an address is its own by
    * deriving it, which is what the path beside it records; a label is text
-   * that arrived on a card. It is here because a column of twenty bech32
+   * that arrived by QR code. It is here because a column of twenty bech32
    * strings is unreadable and one of them saying "Rent" is not.
    */
   readonly label?: string | null

@@ -402,9 +402,10 @@ would tell someone holding the card who your cosigners are.
 - **PSBT version 2 is refused.** The device reads version 0 (BIP-174) only and
   says so when handed version 2 (BIP-370). Export it again as version 0.
 - **Taproot multisig can be registered and its addresses derived, but a message
-  cannot be signed for any multisig address.** That needs BIP-322's full
-  variant, which the device refuses by name; single-key addresses, taproot
-  included, sign messages. See `docs/THREAT-MODEL.md` for the
+  cannot be signed for any multisig address.** A quorum's proof needs a
+  signature from each key that must sign, and the device signs and checks
+  proofs by a single key; single-key addresses, taproot included, sign
+  messages. See `docs/THREAT-MODEL.md` for the
   full list of what is and is not built.
 - **A BSMS file's first address is checked, and a wrong one refuses the file.**
   This device derives the first address from the first path restriction and
@@ -493,8 +494,11 @@ or that the person who handed it to you made it. A failure is usually the
 message: a trailing space, a missing line break, or a smart quote where a
 straight one was signed. Compare it character for character.
 
-**What is not supported.** The BIP-322 full variant, which a multisig quorum
-would produce. It is refused by name rather than approximated.
+**What is not supported.** A proof for a multisig address. BIP-322 proves one
+with a signature from each key that must sign, and this device signs and checks
+proofs by a single key, so for a P2WSH address it says that is what the address
+is rather than calling the proof broken. The BIP-322 full variant, which carries
+a whole transaction, is refused by name rather than approximated.
 
 ### Dark or light
 

@@ -20,7 +20,7 @@
  * seed, and that is the only thing it will ever act on. A label is text shown
  * beside a thing the device already recognises.
  *
- * SO LABELS ARE HOSTILE INPUT. They arrive on a card from software that may
+ * SO LABELS ARE HOSTILE INPUT. They arrive by QR code from software that may
  * have been compromised, and they are rendered on the screen a user reads
  * before signing. Everything here treats them as such: bounded in size, refused
  * if they carry characters that can forge a rendering, and never allowed to
@@ -59,8 +59,8 @@ export interface Label {
  * The largest label file this device will read.
  *
  * A megabyte is tens of thousands of labels, which is more than any human
- * wrote. The bound exists because this is a file from a card and the parser
- * runs on a Pi.
+ * wrote. The bound exists because this is a file from another machine and the
+ * parser runs on a Pi.
  */
 export const MAX_FILE_BYTES = 1_000_000
 
@@ -101,9 +101,14 @@ export function importLabels(text: string): ImportResult {
     )
   }
 
-  const labels: Label[] = []
+  // Keyed by type and reference, in the order lines were read. A Map keeps
+  // insertion order, so deleting a key before setting it again moves the
+  // label to where its latest line is, in constant time. Searching an array
+  // for the earlier line instead made a megabyte file whose repeats come in
+  // reverse order take seconds here and far longer on a Zero 2 W, with the
+  // daemon answering nothing meanwhile (INV-LABEL-7).
+  const labels = new Map<string, Label>()
   const skipped: { line: number; reason: string }[] = []
-  const seen = new Set<string>()
 
   text.split('\n').forEach((raw, index) => {
     const line = raw.trim()
@@ -137,6 +142,16 @@ export function importLabels(text: string): ImportResult {
     const ref = record['ref']
     if (typeof ref !== 'string' || ref.length === 0 || ref.length > MAX_REF_LENGTH) {
       skipped.push({ line: number, reason: 'ref is missing, empty or too long' })
+      return
+    }
+    // The labels screen shows the reference under its label, so the same
+    // characters are refused in it (INV-LABEL-3). A real one is a txid, an
+    // address, an outpoint or a key, and holds none of them.
+    if (hasForgeable(ref)) {
+      skipped.push({
+        line: number,
+        reason: 'ref contains characters that can make it render as something else',
+      })
       return
     }
 
@@ -176,13 +191,8 @@ export function importLabels(text: string): ImportResult {
     // Later lines win, which is what appending to a JSON Lines file means. The
     // earlier one is not reported as skipped: it was read, and then replaced.
     const key = `${type}:${ref}`
-    if (seen.has(key)) {
-      const at = labels.findIndex((existing) => `${existing.type}:${existing.ref}` === key)
-      if (at >= 0) labels.splice(at, 1)
-    }
-    seen.add(key)
-
-    labels.push({
+    labels.delete(key)
+    labels.set(key, {
       type,
       ref,
       label,
@@ -190,7 +200,7 @@ export function importLabels(text: string): ImportResult {
     })
   })
 
-  return { labels, skipped }
+  return { labels: [...labels.values()], skipped }
 }
 
 /**

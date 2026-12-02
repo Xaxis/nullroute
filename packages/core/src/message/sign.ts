@@ -23,9 +23,12 @@
  *
  * `aux_rand` is 32 zero bytes, as it is everywhere else here. See INV-SIG-2.
  *
- * WHAT IS NOT. The full variant, for scripts that cannot be expressed as a
- * witness, which is what a multisig quorum would need; and legacy p2pkh, which
- * BIP-322 allows to use the older signmessage scheme. Legacy lives in
+ * WHAT IS NOT. A proof for an address more than one key controls: a P2WSH
+ * quorum's proof is the simple variant, but its witness holds a signature from
+ * each key that must sign, gathered on one to_sign transaction, a round trip
+ * this device does not run. The full variant, a whole to_sign transaction for
+ * what a witness alone cannot express. And legacy p2pkh, which BIP-322 leaves
+ * to the older signmessage scheme. Legacy lives in
  * packages/core/src/message/legacy.ts because it is a different construction
  * committing to different bytes, and mixing the two in one function is how a
  * caller ends up producing the wrong one. The full variant is refused by name,

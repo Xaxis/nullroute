@@ -82,8 +82,8 @@ section says which.
 | A proof of one scheme being accepted as a proof of the other | The signing scheme is chosen from the script type and the verifying scheme from the address, never from a parameter a caller passes, so no request can ask for one and receive the other. A legacy address presented to the BIP-322 verifier is named as the wrong scheme rather than reported as malformed | INV-MSG-12, INV-DAEMON-23 |
 | A valid signature by the wrong key reading as a proof | The key is checked against the address before the signature is checked. This matters most in the legacy scheme, where recovery ALWAYS produces some valid public key, so the signature verifying means nothing until the recovered key is shown to produce the address being claimed | INV-MSG-9, INV-MSG-12 |
 | An unlocked device being left, with a seed resident in daemon memory | The wallet closes and the seed is zeroized after ten minutes with nobody touching the screen. Only a touch resets the clock: an IPC request does not, because a screen that polls would otherwise hold the seed open indefinitely. See the section on an unlocked device that has been left for the three things this does not do | INV-IDLE-1, INV-IDLE-2 |
-| A message that displays differently from what is signed | Refused rather than signed with a warning, on the review path and on the signing path, before any key is derived | INV-MSG-2, INV-MSG-7 |
-| A label rendering as text it does not contain, beside an amount on the signing screen | Refused rather than repaired, so a file that tried is visible as a skipped line instead of being quietly cleaned up | INV-LABEL-3 |
+| A message that displays differently from what is signed | Refused rather than signed with a warning, on the review path and on the signing path, before any key is derived. A proof of such a message is refused when checked as well, before its signature is read, so no pass is shown beside text that is not the bytes it covers | INV-MSG-2, INV-MSG-7 |
+| A label, or the reference it is filed under, rendering as text it does not contain, beside an amount on the signing screen | Refused rather than repaired, so a file that tried is visible as a skipped line instead of being quietly cleaned up | INV-LABEL-3 |
 | A backup file being a second copy of the money that nobody realised was one | Seedless by default; including the seed changes the action and states what it means beforehand and again on the written file | INV-BACKUP-1 |
 | A backup's outer document lying about what is inside it | The label, network, seed presence and writing version outside the ciphertext are unauthenticated, and are only shown to describe the file before it is opened. A restore reads all four from inside the ciphertext, so editing the outside changes nothing restored. The envelope's own header (format, version, KDF parameters and cipher) is authenticated as AAD | INV-BACKUP-2, INV-BACKUP-3, INV-STORE-3 |
 | A BIP-85 child being treated as independent of its parent | The screen states, beside the words themselves, that anyone holding the parent mnemonic derives every child it has produced, and names rolling dice as the alternative | INV-UI-49 |
@@ -214,6 +214,26 @@ None let a quorum be registered: registration refuses a key listed twice
 itself (INV-MULTI-17), and refused the rest with a message nobody wrote. The
 off-curve key got furthest, accepted by the importer before registration
 refused it.
+
+The same day it was extended to message proofs, armoured signed-message blocks
+and BIP-329 label files, and there it asks more, because the answer is the
+security property: a proof with its signature, message or address edited
+must never pass for a message or an address it was not made for
+(INV-MSG-17), and a label file edited anywhere must yield only labels the
+screen can show as they are (INV-LABEL-8). Its random cases found nothing
+there. Writing it, and running the published BIP-322 vectors through what it
+calls, found four faults:
+
+1. The verifier showed a pass for a proof of a message holding a direction
+   override or an invisible character, a message this device refuses to sign
+   because the screen cannot show its bytes (INV-MSG-2).
+2. A label's reference was shown on the labels screen unchecked for the same
+   characters its label is refused for (INV-LABEL-3).
+3. A label file that repeats its labels in reverse order made each repeat
+   search every label read before it: a megabyte took seconds on a fast
+   machine, with the daemon answering nothing meanwhile (INV-LABEL-7).
+4. A P2WSH quorum's proof, which BIP-322's own vectors give in the simple
+   variant, was refused as "a full-variant BIP-322 proof" (INV-MSG-16).
 
 Know its limits. It is a mutation fuzzer built on fast-check, the
 property-testing library the entropy tests already use, and not a

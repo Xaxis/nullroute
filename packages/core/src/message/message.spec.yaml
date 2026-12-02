@@ -41,12 +41,15 @@ algorithm: >
   that must not be able to proceed by forgetting to read a list.
 
   THE SCOPE IS NARROW AND EVERY EXCLUSION IS REFUSED BY NAME. Implemented: the
-  commitment, the review, to_spend, and simple-variant signing for p2wpkh and
-  p2sh-p2wpkh. Not implemented: taproot, which needs the Schnorr path and a
-  different witness; the full variant, for scripts that cannot be expressed as
-  a witness; and legacy p2pkh, which BIP-322 allows to use the older
-  signmessage scheme, a different construction with a different commitment.
-  Each throws rather than producing something a verifier would reject.
+  commitment, the review, to_spend, simple-variant signing and checking for
+  p2wpkh, p2sh-p2wpkh and taproot's key path, and for p2pkh the older
+  signmessage scheme BIP-322 leaves it to, a different construction with a
+  different commitment, kept in legacy.ts. Not implemented: a proof for an
+  address more than one key controls, such as a P2WSH quorum, whose
+  simple-variant witness holds a signature from each key that must sign; and
+  the full variant, a whole to_sign transaction for what a witness alone cannot
+  express. Signing throws and checking refuses with the reason, rather than
+  producing or passing something another verifier would not.
 
   THE SIGNATURE IS PRODUCED FROM THE DIGEST DIRECTLY. @scure/btc-signer builds
   to_sign and computes the BIP-143 preimage; @noble/curves signs it. The
@@ -77,10 +80,13 @@ invariants:
     statement: >
       A message that could display differently from what would be signed is
       refused rather than repaired, while newlines and tabs are allowed and
-      warned about.
+      warned about. A proof of such a message is refused before its signature
+      is looked at, on both schemes, so the device never shows a pass beside
+      text that is not the bytes it covers.
     tests:
       - packages/core/test/message.test.ts::refuses-a-message-that-can-display-differently-from-what-is-signed
       - packages/core/test/message.test.ts::allows-newlines-and-tabs-and-warns-about-them
+      - packages/core/test/message.verify.test.ts::will-not-show-a-proof-of-an-unreadable-message-as-checked
 
   - id: INV-MSG-3
     statement: >
@@ -220,6 +226,25 @@ invariants:
     tests:
       - packages/daemon/test/phase4.ipc.test.ts::signs-for-an-address-this-wallet-holds-on-a-test-network
 
+  - id: INV-MSG-16
+    statement: >
+      A proof for an address type this device does not check is refused by
+      that type before the signature is read. A P2WSH quorum's proof, which
+      BIP-322's vectors give in the simple variant, is named as a quorum's and
+      never called the full variant; a proof that is the full variant is still
+      refused by that name.
+    tests:
+      - packages/core/test/message.bip322-vectors.test.ts::names-a-quorum-address-rather-than-calling-its-proof-the-full-variant
+
+  - id: INV-MSG-17
+    statement: >
+      A real proof with its signature, message or address edited, or its
+      armoured block edited anywhere, gets a well-formed verdict and no
+      exception, and passes only for the message and the address it was made
+      for.
+    tests:
+      - packages/core/test/fuzz.test.ts::message-verify-answers-and-passes-no-other-message-or-address
+
 threats:
   - INV-SIG-1
 
@@ -282,9 +307,11 @@ security_notes: >
   worse outcome than no check at all.
 
   THE FULL VARIANT IS NOT IMPLEMENTED, and that is a refusal rather than a gap
-  to be filled quietly. It is what a multisig quorum would produce, and a
-  partial implementation would emit proofs that some verifiers accept and
-  others reject. Refused by name.
+  to be filled quietly. A partial implementation would emit proofs that some
+  verifiers accept and others reject. Refused by name. A multisig quorum's
+  P2WSH proof is not the full variant: BIP-322's own vectors prove a 3-of-3 with
+  a simple witness. This device neither makes nor checks one, and the refusal
+  names the address type rather than the variant (INV-MSG-16).
 
   INV-MSG-2 IS THE SHARP EDGE. The signature commits to bytes and the user
   agrees to pixels. A bidi override reverses rendered order and zero-width

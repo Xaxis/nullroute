@@ -15,15 +15,49 @@
 
 import { describe, expect, it } from 'vitest'
 import * as btc from '@scure/btc-signer'
+import { taprootTweakPrivKey } from '@scure/btc-signer/utils.js'
+import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js'
+import { sha256 } from '@noble/hashes/sha2.js'
 import { base64 } from '@scure/base'
 import { MAINNET, TESTNET3 } from '../src/network/networks.js'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
-import { signMessage, signMessageWithKey } from '../src/message/sign.js'
+import { buildToSpend, signMessage, signMessageWithKey } from '../src/message/sign.js'
+import { legacyMessageHash, verifyLegacyMessage } from '../src/message/legacy.js'
 import { verifyMessage } from '../src/message/verify.js'
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 const VECTOR_WIF = 'L3VFeEujGtevx9w18HD1fhRbCH67Az2dpCymeRE1SoPK6XQtaN2k'
+
+/**
+ * A taproot proof made with nothing from the signing module but to_spend, so
+ * it is made for messages that module refuses too.
+ */
+function taprootProofBuiltOutside(
+  key: Uint8Array,
+  message: string
+): { address: string; signature: string } {
+  const payment = btc.p2tr(schnorr.getPublicKey(key), undefined, btc.NETWORK)
+  const toSpend = buildToSpend(message, payment.script)
+  const toSign = new btc.Transaction({ version: 0, allowUnknownOutputs: true })
+  toSign.addInput({
+    txid: Uint8Array.from([...sha256(sha256(toSpend))].reverse()),
+    index: 0,
+    sequence: 0,
+    witnessUtxo: { script: payment.script, amount: 0n },
+  })
+  toSign.addOutput({ script: Uint8Array.from([0x6a]), amount: 0n })
+
+  const signature = schnorr.sign(
+    toSign.preimageWitnessV1(0, [payment.script], 0, [0n]),
+    taprootTweakPrivKey(key),
+    new Uint8Array(32)
+  )
+  return {
+    address: payment.address,
+    signature: base64.encode(Uint8Array.from([0x01, 0x40, ...signature])),
+  }
+}
 
 describe('core.message.bip322 verification', () => {
   /** INV-MSG-9. Every type this device signs, it can also check. */
@@ -47,34 +81,10 @@ describe('core.message.bip322 verification', () => {
    * produced by an independent path, tweaking and signing directly, so this
    * verifier is checked against something other than its own sibling.
    */
-  it('accepts-a-taproot-proof-built-outside-this-module', async () => {
-    const { taprootTweakPrivKey } = await import('@scure/btc-signer/utils.js')
-    const { schnorr } = await import('@noble/curves/secp256k1.js')
-    const { sha256 } = await import('@noble/hashes/sha2.js')
-    const { buildToSpend } = await import('../src/message/sign.js')
-
+  it('accepts-a-taproot-proof-built-outside-this-module', () => {
     const key = btc.WIF(btc.NETWORK).decode(VECTOR_WIF)
-    const payment = btc.p2tr(schnorr.getPublicKey(key), undefined, btc.NETWORK)
-    const message = 'Hello World'
-
-    const toSpend = buildToSpend(message, payment.script)
-    const toSign = new btc.Transaction({ version: 0, allowUnknownOutputs: true })
-    toSign.addInput({
-      txid: Uint8Array.from([...sha256(sha256(toSpend))].reverse()),
-      index: 0,
-      sequence: 0,
-      witnessUtxo: { script: payment.script, amount: 0n },
-    })
-    toSign.addOutput({ script: Uint8Array.from([0x6a]), amount: 0n })
-
-    const signature = schnorr.sign(
-      toSign.preimageWitnessV1(0, [payment.script], 0, [0n]),
-      taprootTweakPrivKey(key),
-      new Uint8Array(32)
-    )
-    const witness = base64.encode(Uint8Array.from([0x01, 0x40, ...signature]))
-
-    expect(verifyMessage(payment.address, message, witness, MAINNET)).toEqual({
+    const proof = taprootProofBuiltOutside(key, 'Hello World')
+    expect(verifyMessage(proof.address, 'Hello World', proof.signature, MAINNET)).toEqual({
       valid: true,
       scriptType: 'p2tr',
     })
@@ -195,5 +205,45 @@ describe('core.message.bip322 verification', () => {
     const checked = verifyMessage(signed.address, 'Hello World', signed.signature, TESTNET3)
     expect(checked.valid).toBe(false)
     expect(checked.reason).toMatch(/not an address on this network/)
+  })
+
+  /**
+   * INV-MSG-2. A proof of a message the screen cannot show as its bytes is
+   * refused before its signature is looked at, on both schemes, although the
+   * signature is good. This device will not sign that message, and a pass
+   * beside it would vouch for text nobody can read. The proofs are built
+   * outside the signing path, which refuses the message; built the same way
+   * for the message without the override, they pass. Text in another script,
+   * on more than one line, still passes.
+   */
+  it('will-not-show-a-proof-of-an-unreadable-message-as-checked', () => {
+    const key = btc.WIF(btc.NETWORK).decode(VECTOR_WIF)
+    const legacy = (message: string): string => {
+      const recovered = secp256k1.sign(legacyMessageHash(message), key, {
+        prehash: false,
+        format: 'recovered',
+      })
+      return base64.encode(Uint8Array.from([31 + (recovered[0] ?? 0), ...recovered.subarray(1)]))
+    }
+    const p2pkh = btc.p2pkh(secp256k1.getPublicKey(key, true)).address
+
+    for (const [message, passes] of [
+      ['I owe Alice \u202e001\u202c sats', false],
+      ['I owe Alice 001 sats', true],
+    ] as const) {
+      const taproot = taprootProofBuiltOutside(key, message)
+      const checked = verifyMessage(taproot.address, message, taproot.signature, MAINNET)
+      expect(checked.valid, message).toBe(passes)
+      const old = verifyLegacyMessage(p2pkh, message, legacy(message), MAINNET)
+      expect(old.valid, message).toBe(passes)
+      if (!passes) {
+        expect(checked.reason).toMatch(/display as something other than the bytes/)
+        expect(old.reason).toMatch(/display as something other than the bytes/)
+      }
+    }
+
+    const ordinary = 'Payé à Alice\nمرحبا\tשלום'
+    const signed = signMessageWithKey(key, MAINNET, 'p2wpkh', ordinary)
+    expect(verifyMessage(signed.address, ordinary, signed.signature, MAINNET).valid).toBe(true)
   })
 })

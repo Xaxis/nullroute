@@ -34,7 +34,7 @@ import { base64 } from '@scure/base'
 import { type Network } from '../network/networks.js'
 import { toBtcNetwork } from '../address/address.js'
 import { buildToSpend, toSpendTxidForBuilder } from './sign.js'
-import { MAX_MESSAGE_LENGTH, SIMPLE_PREFIX } from './bip322.js'
+import { SIMPLE_PREFIX, uncheckableMessage } from './bip322.js'
 
 /** The most a signature may decode to. A witness for these types is under 200 bytes. */
 const MAX_SIGNATURE_BYTES = 512
@@ -143,14 +143,8 @@ export function verifyMessage(
   signature: string,
   network: Network
 ): MessageVerification {
-  if (message.length > MAX_MESSAGE_LENGTH) {
-    return fail(
-      'unknown',
-      `That message is ${String(message.length)} characters and this device reads up to ` +
-        `${String(MAX_MESSAGE_LENGTH)}. A message nobody read to the end is a message nobody ` +
-        `can check.`
-    )
-  }
+  const unreadable = uncheckableMessage(message)
+  if (unreadable !== undefined) return fail('unknown', unreadable)
 
   const script = scriptFor(address, network)
   if (script === null) {
@@ -197,12 +191,33 @@ export function verifyMessage(
     )
   }
 
+  // The address decides what can be checked, so it is asked before the
+  // signature is read. A P2WSH address is usually a quorum's, and its proof is
+  // the simple variant too (BIP-322's own vectors prove a 3-of-3 that way).
+  // Reading the witness first called that proof the full variant, which sent
+  // whoever held it looking for the wrong fault (INV-MSG-16).
+  if (decoded.type === 'wsh') {
+    return fail(
+      'unknown',
+      "That is a P2WSH address, usually a multisig quorum's, and its proof carries a signature " +
+        'from each key that must sign. This device checks proofs by a single key: p2wpkh, ' +
+        'p2sh-p2wpkh and taproot addresses.'
+    )
+  }
+  if (decoded.type !== 'tr' && decoded.type !== 'wpkh' && decoded.type !== 'sh') {
+    return fail(
+      'unknown',
+      'This device checks proofs for p2wpkh, p2sh-p2wpkh and taproot addresses. That address is ' +
+        'none of them.'
+    )
+  }
+
   const stack = decodeWitness(raw)
   if (stack === null) {
     return fail(
       'unknown',
-      'That signature is not a witness stack this device can read. A full-variant BIP-322 proof, ' +
-        'which is what a multisig quorum produces, is not the simple variant and is not supported.'
+      "That signature is not a witness stack this device can read. A single key's proof is a " +
+        'signature, or a signature and a public key; check it was copied whole.'
     )
   }
 
@@ -212,15 +227,7 @@ export function verifyMessage(
   if (decoded.type === 'wpkh') {
     return verifyKeyHash(stack, message, script, script.slice(2), 'p2wpkh')
   }
-  if (decoded.type === 'sh') {
-    return verifyWrapped(stack, message, script, network)
-  }
-
-  return fail(
-    'unknown',
-    'This device checks proofs for p2wpkh, p2sh-p2wpkh and taproot addresses. That address is ' +
-      'none of them.'
-  )
+  return verifyWrapped(stack, message, script, network)
 }
 
 /**

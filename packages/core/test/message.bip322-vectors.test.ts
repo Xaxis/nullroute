@@ -111,4 +111,36 @@ describe('core.message.bip322 published vectors', () => {
       }
     }
   })
+
+  /**
+   * INV-MSG-16. The published 3-of-3 is a simple-variant proof, so the refusal
+   * names the address type it cannot check rather than calling the proof the
+   * full variant, which this one is not. The same witness offered for an
+   * address this device does check is refused as unreadable, again without
+   * the claim.
+   */
+  it('names-a-quorum-address-rather-than-calling-its-proof-the-full-variant', () => {
+    const quorum = VECTORS.simple.filter((v) => v.type.startsWith('p2wsh'))
+    expect(quorum.length).toBeGreaterThan(0)
+    const single = VECTORS.simple.find((v) => v.type === 'p2wpkh')
+    expect(single).toBeDefined()
+    for (const vector of quorum) {
+      for (const signature of vector.bip322_signatures) {
+        const checked = verifyMessage(vector.address, vector.message, signature, MAINNET)
+        expect(checked.reason).toMatch(/P2WSH address/)
+        expect(checked.reason).not.toMatch(/full/i)
+
+        const elsewhere = verifyMessage(single!.address, vector.message, signature, MAINNET)
+        expect(elsewhere.valid).toBe(false)
+        expect(elsewhere.reason).toMatch(/not a witness stack/)
+        expect(elsewhere.reason).not.toMatch(/full/i)
+      }
+    }
+    // A proof that is the full variant is still named as one.
+    const full = VECTORS.error.find((v) => v.signature.startsWith('ful'))
+    expect(full).toBeDefined()
+    expect(verifyMessage(full!.address, full!.message, full!.signature, MAINNET).reason).toMatch(
+      /full or proof of funds/
+    )
+  })
 })

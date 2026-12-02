@@ -40,7 +40,7 @@ import { type Network } from '../network/networks.js'
 import { toBtcNetwork } from '../address/address.js'
 import { rootFromSeed } from '../derive/hd.js'
 import { normalizePath } from '../derive/path.js'
-import { MessageError, assertSignable } from './bip322.js'
+import { MessageError, assertSignable, uncheckableMessage } from './bip322.js'
 import { type MessageVerification } from './verify.js'
 
 /**
@@ -169,6 +169,12 @@ export function verifyLegacyMessage(
   signature: string,
   network: Network
 ): MessageVerification {
+  // The same refusal the BIP-322 verifier makes first. The daemon reaches this
+  // only through it, but a caller that came here directly must not get a pass
+  // for a message the screen cannot show as its bytes.
+  const unreadable = uncheckableMessage(message)
+  if (unreadable !== undefined) return { valid: false, scriptType: 'p2pkh', reason: unreadable }
+
   let raw: Uint8Array
   try {
     raw = base64.decode(signature.trim())

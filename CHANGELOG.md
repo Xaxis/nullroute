@@ -15,9 +15,26 @@ status and home pages.
 
 ## December 2026
 
-- **2026-12-01** Every parser that reads what arrives from outside runs under
-  a seeded mutation fuzz test with the rest of the suite, which asks that each
-  input is read or refused with that parser's own error
+- **2026-12-01** A proof of a signed message is checked only when the screen
+  can show the message as the bytes it covers: one holding a direction
+  override or an invisible character is refused, as signing it already was
+  (INV-MSG-2). The parser fuzz test now covers message proofs, armoured
+  blocks and BIP-329 label files, and asks that an edited proof never passes
+  for a message or address it was not made for (INV-MSG-17) and that a label
+  file yields only labels the screen can show as they are (INV-LABEL-8).
+  Writing those checks and running BIP-322's vectors through them found four
+  faults, all fixed. The verifier used to
+  pass a proof of such a message. A label's reference was shown
+  unchecked for the characters its label is refused for (INV-LABEL-3). A
+  megabyte label file that repeats its labels in reverse order took seconds
+  to read, because each repeat searched every label before it (INV-LABEL-7). And a P2WSH quorum's proof, which BIP-322's vectors give in
+  the simple variant, was refused as the full variant; it is now refused as
+  an address type this device does not check (INV-MSG-16), and USING.md no
+  longer says a quorum needs the full variant.
+- **2026-12-01** The parsers that read PSBTs, QR transfers, descriptors, key
+  files and coordinator exports run under a seeded mutation fuzz test with
+  the rest of the suite, which asks that each input is read or refused with
+  that parser's own error
   (`packages/core/test/fuzz.test.ts`, on fast-check, which shrinks a failure to
   the fewest edits that still fail). It found four faults, and following one
   found a fifth. A raw public key that is not a point on the curve parsed, as

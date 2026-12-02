@@ -177,7 +177,7 @@ export function splitBbqr(
   if (total > MAX_PARTS) {
     throw new BbqrError(
       `That payload needs ${String(total)} QR codes and BBQr allows ${String(MAX_PARTS)}. ` +
-        `Raise maxVersion or send it on a card instead.`
+        `Raise maxVersion; this device has no other way to send it.`
     )
   }
 

@@ -11,7 +11,7 @@ import { Info } from '../components/Info.js'
  * Spec: ui.screens.labels
  *
  * A LABEL DECIDES NOTHING. It is a note somebody wrote about a transaction, an
- * address or an output, and it arrives on a card from software this device
+ * address or an output, and it arrives by QR code from software this device
  * knows nothing about. It ends up rendered beside an amount on the screen a
  * user reads before signing, which makes a hostile label a way to make a
  * payment read as something it is not.
