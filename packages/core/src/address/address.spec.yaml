@@ -13,6 +13,7 @@ covers:
   - packages/core/src/address/address.ts::addressFromKey
   - packages/core/src/address/address.ts::deriveAddresses
   - packages/core/src/address/address.ts::singleKeyScriptType
+  - packages/core/src/address/address.ts::addressForm
   - packages/core/src/address/address.ts::accountPath
   - packages/core/src/address/address.ts::branchPath
   - packages/core/src/address/address.ts::PURPOSE
@@ -67,6 +68,9 @@ invariants:
       its own type on the network it was derived for, and as none on a
       network that writes addresses differently. Anything no single key pays
       to, such as P2WSH, or text that is not an address, is read as none.
+      The form of output an address pays to is read the same way: P2WSH as
+      its own form, and a witness version this device derives nothing for
+      as none.
     tests:
       - packages/core/test/vectors.address.test.ts::reads-which-single-key-type-an-address-can-be
 

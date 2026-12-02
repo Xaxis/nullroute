@@ -59,6 +59,16 @@ invariants:
       - packages/daemon/test/psbt.test.ts::derives-only-the-types-a-transaction-can-ask-about
       - packages/daemon/test/psbt.test.ts::covers-every-script-type-and-both-branches
 
+  - id: INV-PSBT-27
+    statement: >
+      Given the scripts a transaction holds, a registered quorum is derived
+      only when one of them has the quorum's form of output (P2WSH, P2SH or
+      taproot), and is then answered exactly as with no scripts given. A
+      quorum not asked about adds no addresses, and one that fails at its
+      first address is still counted as unreadable.
+    tests:
+      - packages/daemon/test/psbt.test.ts::derives-only-the-quorums-a-transaction-can-ask-about
+
   - id: INV-PSBT-16
     statement: >
       Addresses of a registered multisig quorum are part of the wallet's own

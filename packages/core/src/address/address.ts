@@ -185,33 +185,57 @@ export function deriveAddresses(accountKey: HDKey, options: DeriveAddressesOptio
   return out
 }
 
+/** The script template an output pays to, whoever holds its keys. */
+export type AddressForm = 'p2pkh' | 'p2sh' | 'p2wpkh' | 'p2wsh' | 'p2tr'
+
 /**
- * The single-key script type an address can be on a network: P2PKH, P2WPKH,
- * taproot, or P2SH read as P2SH-P2WPKH, the one single-key form this device
- * derives under it. Undefined for anything else: a form no single key pays
- * to, such as P2WSH, or text that is not an address on this network.
+ * The form of output an address pays to on a network, or undefined for text
+ * that is not an address there or a form this device does not derive, such
+ * as a future witness version.
  *
- * An address of one type never derives from another type's branches, so a
- * search for it, or an index of what a transaction can ask about, needs that
- * type alone (INV-ADDR-6).
+ * An address of one form never derives from a wallet branch of another, so
+ * a search for it, or an index of what a transaction can ask about, needs
+ * branches of that form alone (INV-ADDR-6).
  */
-export function singleKeyScriptType(address: string, network: Network): ScriptType | undefined {
+export function addressForm(address: string, network: Network): AddressForm | undefined {
   let decoded: ReturnType<ReturnType<typeof btc.Address>['decode']>
   try {
     decoded = btc.Address(toBtcNetwork(network)).decode(address)
   } catch {
     // Not an address on this network, which is an answer, not a fault: it
-    // is no single-key address of this wallet's.
+    // is no address of this wallet's.
     return undefined
   }
   switch (decoded.type) {
     case 'pkh':
       return 'p2pkh'
     case 'sh':
-      return 'p2sh-p2wpkh'
+      return 'p2sh'
     case 'wpkh':
       return 'p2wpkh'
+    case 'wsh':
+      return 'p2wsh'
     case 'tr':
+      return 'p2tr'
+    default:
+      return undefined
+  }
+}
+
+/**
+ * The single-key script type an address can be: P2PKH, P2WPKH, taproot, or
+ * P2SH read as P2SH-P2WPKH, the one single-key form this device derives under
+ * it. Undefined for anything else, P2WSH among them (INV-ADDR-6).
+ */
+export function singleKeyScriptType(address: string, network: Network): ScriptType | undefined {
+  switch (addressForm(address, network)) {
+    case 'p2pkh':
+      return 'p2pkh'
+    case 'p2sh':
+      return 'p2sh-p2wpkh'
+    case 'p2wpkh':
+      return 'p2wpkh'
+    case 'p2tr':
       return 'p2tr'
     default:
       return undefined

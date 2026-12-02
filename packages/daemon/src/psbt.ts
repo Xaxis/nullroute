@@ -16,6 +16,7 @@
  */
 
 import {
+  type AddressForm,
   type Network,
   type OwnedInput,
   type ScriptType,
@@ -30,8 +31,8 @@ import {
   normalizePath,
   taprootQuorum,
   parseDescriptor,
+  addressForm,
   rootFromSeed,
-  singleKeyScriptType,
   type SignatureProgress,
 } from '@nullroute/core'
 import { bytesToHex } from '@noble/hashes/utils.js'
@@ -78,11 +79,13 @@ export function buildOwnedIndex(
     readonly registrations?: readonly string[]
     /**
      * The scripts this index will be asked about: a transaction's inputs and
-     * outputs. Given, only the single-key types they can be are derived, so a
-     * spend from one type derives a quarter of what it did (INV-PSBT-26).
+     * outputs. Given, only the single-key types and registered quorums whose
+     * form of output they hold are derived, so a spend from one type derives
+     * a quarter of what it did and a quorum the transaction cannot involve
+     * derives nothing past its first address (INV-PSBT-26, INV-PSBT-27).
      * Every lookup is the address of one of these scripts, and an address of
-     * one type never derives from another type's branches, so each lookup
-     * gets the answer the whole index gives. Absent, every type is derived.
+     * one form never derives from a branch of another, so each lookup gets
+     * the answer the whole index gives. Absent, everything is derived.
      */
     readonly scripts?: readonly (Uint8Array | undefined)[]
   } = {}
@@ -90,11 +93,12 @@ export function buildOwnedIndex(
   const gapLimit = Math.min(options.gapLimit ?? 100, 1000)
   const account = options.account ?? 0
   const index = new Map<string, OwnedAddress>()
+  const forms = options.scripts === undefined ? undefined : formsIn(options.scripts, network)
 
   const root = rootFromSeed(seed, network)
   try {
     const types =
-      options.scripts === undefined ? SCRIPT_TYPES : typesAskedAbout(options.scripts, network)
+      forms === undefined ? SCRIPT_TYPES : SCRIPT_TYPES.filter((type) => forms.has(FORM[type]))
     for (const scriptType of types) {
       const base = normalizePath(accountPath(scriptType, network, account))
       const accountKey = root.derive(base)
@@ -140,7 +144,7 @@ export function buildOwnedIndex(
    */
   let unreadable = 0
   for (const body of options.registrations ?? []) {
-    if (addRegistration(index, body, seed, network, gapLimit, account) === 'unreadable') {
+    if (addRegistration(index, body, seed, network, gapLimit, account, forms) === 'unreadable') {
       unreadable += 1
     }
   }
@@ -148,18 +152,26 @@ export function buildOwnedIndex(
   return { index, unreadable }
 }
 
-/** The single-key script types a set of scripts can be, in SCRIPT_TYPES order. */
-function typesAskedAbout(
+/** The form of output each single-key script type pays to. */
+const FORM: Readonly<Record<ScriptType, AddressForm>> = {
+  p2pkh: 'p2pkh',
+  'p2sh-p2wpkh': 'p2sh',
+  p2wpkh: 'p2wpkh',
+  p2tr: 'p2tr',
+}
+
+/** The forms of output a set of scripts pays to, read as lookups read them. */
+function formsIn(
   scripts: readonly (Uint8Array | undefined)[],
   network: Network
-): ScriptType[] {
-  const asked = new Set<ScriptType>()
+): ReadonlySet<AddressForm> {
+  const forms = new Set<AddressForm>()
   for (const script of scripts) {
     const address = script === undefined ? undefined : addressFromScript(script, network)
-    const type = address === undefined ? undefined : singleKeyScriptType(address, network)
-    if (type !== undefined) asked.add(type)
+    const form = address === undefined ? undefined : addressForm(address, network)
+    if (form !== undefined) forms.add(form)
   }
-  return SCRIPT_TYPES.filter((type) => asked.has(type))
+  return forms
 }
 
 /**
@@ -191,7 +203,8 @@ function addRegistration(
   seed: Secret,
   network: Network,
   gapLimit: number,
-  account: number
+  account: number,
+  forms: ReadonlySet<AddressForm> | undefined
 ): RegistrationOutcome {
   let descriptor
   try {
@@ -214,17 +227,27 @@ function addRegistration(
   // comes from a different place. Everything after this is identical.
   const taproot = descriptor.script.kind === 'tr'
   let keys: readonly import('@nullroute/core').KeyExpression[]
+  let form: AddressForm
   try {
     if (taproot) {
       const quorum = taprootQuorum(descriptor)
       if (quorum === undefined) return 'unreadable'
       keys = quorum.keys
+      form = 'p2tr'
     } else {
-      keys = multisigShape(descriptor).keys
+      const shape = multisigShape(descriptor)
+      keys = shape.keys
+      form = shape.kind === 'wsh' ? 'p2wsh' : 'p2sh'
     }
   } catch {
     return 'unreadable'
   }
+  // A quorum whose form of output the transaction holds none of cannot answer
+  // any lookup, so only its first address is derived, which is where every
+  // way a registration fails to read shows: a repeated key, a leaf this
+  // device does not sign, a key it cannot find. Its addresses are not added
+  // and it is counted as it always was (INV-PSBT-27).
+  const asked = forms === undefined || forms.has(form)
 
   const ourKey = keys[ourPosition]
   if (ourKey?.kind !== 'extended') return 'unreadable'
@@ -240,10 +263,16 @@ function addRegistration(
 
     let derived
     try {
-      derived = deriveQuorumAddresses(descriptor, { network, change, start: 0, count: gapLimit })
+      derived = deriveQuorumAddresses(descriptor, {
+        network,
+        change,
+        start: 0,
+        count: asked ? gapLimit : Math.min(gapLimit, 1),
+      })
     } catch {
       return 'unreadable'
     }
+    if (!asked) continue
 
     for (const entry of derived) {
       // A single-branch descriptor produces the same addresses for both passes.

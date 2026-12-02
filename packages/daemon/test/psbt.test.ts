@@ -24,11 +24,12 @@ import {
 import {
   deriveAccountXpub,
   deriveMultisigAddresses,
+  deriveQuorumAddresses,
   parseDescriptor,
   withChecksum,
 } from '@nullroute/core'
 import { reviewTransaction } from '@nullroute/core'
-import { buildOwnedIndex, changeLookup, signingPathsFor } from '../src/psbt.js'
+import { buildOwnedIndex, changeLookup, signingPathsFor, type OwnedAddress } from '../src/psbt.js'
 import { multisigAccountPath } from '../src/multisig.js'
 import { fundedBy } from './fixtures/funding.js'
 
@@ -511,6 +512,80 @@ describe('daemon.psbt', () => {
       registrations: [foreign],
     })
     expect(withForeign.size).toBe(base.size)
+  })
+
+  /**
+   * INV-PSBT-27. A transaction holding no output of a quorum's form cannot
+   * ask about that quorum's addresses, so they are not derived. Before, a
+   * P2WPKH spend on a device with a P2WSH quorum registered derived the
+   * quorum's two hundred addresses, three keys each, for lookups none of them
+   * could answer. A registration that fails at its first address is still
+   * counted as unreadable either way, because the review screen says how many
+   * it could not read.
+   */
+  it('derives-only-the-quorums-a-transaction-can-ask-about', () => {
+    using seed = mnemonicToSeed(MNEMONIC, '')
+    const gapLimit = 5
+    const keys = [msXpub(MNEMONIC), msXpub(COSIGNER_B), msXpub(COSIGNER_C)]
+    const ranged = keys.map((k) => `${k}/<0;1>/*`).join(',')
+    const wsh = quorum()
+    const tr = withChecksum(
+      `tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,${ranged}))`
+    )
+    const registrations = [wsh, tr]
+    const full = buildOwnedIndex(seed, MAINNET, { gapLimit, registrations }).index
+    const of = (index: Map<string, OwnedAddress>, descriptor: string): OwnedAddress[] =>
+      [...index.values()].filter((o) => o.descriptor === descriptor)
+    expect(of(full, wsh)).toHaveLength(2 * gapLimit)
+    expect(of(full, tr)).toHaveLength(2 * gapLimit)
+
+    const single = (scriptType: string): Uint8Array => {
+      const entry = [...full.values()].find((o) => o.scriptType === scriptType)
+      if (entry === undefined) throw new Error(`no ${scriptType} address`)
+      return scriptFor(entry.address)
+    }
+    const [wshAddress] = deriveQuorumAddresses(parseDescriptor(wsh), {
+      network: MAINNET,
+      change: true,
+      start: 0,
+      count: 1,
+    })
+    if (wshAddress === undefined) throw new Error('no quorum address')
+    const strangerWsh = scriptFor('bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3')
+
+    const cases: [readonly Uint8Array[], readonly string[]][] = [
+      // A single-key spend: neither quorum can be asked about.
+      [[single('p2wpkh'), scriptFor(STRANGER)], []],
+      // The quorum's own change, or any P2WSH output: the P2WSH quorum only.
+      [[single('p2wpkh'), scriptFor(wshAddress.address)], [wsh]],
+      [[strangerWsh], [wsh]],
+      // A taproot output, whoever holds it: the taproot quorum only.
+      [[single('p2tr')], [tr]],
+    ]
+    for (const [scripts, derived] of cases) {
+      const { index, unreadable } = buildOwnedIndex(seed, MAINNET, {
+        gapLimit,
+        registrations,
+        scripts,
+      })
+      expect(unreadable).toBe(0)
+      for (const descriptor of registrations) {
+        expect(of(index, descriptor)).toEqual(
+          derived.includes(descriptor) ? of(full, descriptor) : []
+        )
+      }
+    }
+
+    const broken = [
+      // A hardened step after an xpub, and one key listed twice (INV-MULTI-17).
+      withChecksum(`wsh(sortedmulti(2,${keys[0] ?? ''}/<0;1>/*,${keys[1] ?? ''}/1h/<0;1>/*))`),
+      withChecksum(`wsh(sortedmulti(2,${keys[0] ?? ''}/<0;1>/*,${ranged}))`),
+    ]
+    for (const scripts of [[single('p2wpkh')], [strangerWsh]]) {
+      expect(
+        buildOwnedIndex(seed, MAINNET, { gapLimit, registrations: broken, scripts }).unreadable
+      ).toBe(2)
+    }
   })
 
   // A descriptor that no longer parses must not stop the device reviewing a

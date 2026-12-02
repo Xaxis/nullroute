@@ -32,7 +32,7 @@ import {
   type ScriptNode,
   type TapTree,
 } from './parse.js'
-import { derivePubkeyAt } from './derive-key.js'
+import { keysAt } from './derive-key.js'
 
 export interface TaprootAddress {
   readonly address: string
@@ -85,15 +85,15 @@ function xOnly(pubkey: Uint8Array): Uint8Array {
  * root and therefore the address, so guessing produces a wallet whose addresses
  * are wrong in a way nothing on screen would reveal.
  */
-function leafScript(node: ScriptNode, index: number, change: boolean): TapLeaf {
+function leafScript(node: ScriptNode, index: number, at: KeysAt): TapLeaf {
   switch (node.kind) {
     case 'pk': {
-      const key = xOnly(derivePubkeyAt(node.key, index, change))
+      const key = xOnly(at(node.key, index))
       return btc.p2tr_pk(key)
     }
     case 'multi_a':
     case 'sortedmulti_a': {
-      const keys = node.keys.map((k) => xOnly(derivePubkeyAt(k, index, change)))
+      const keys = node.keys.map((k) => xOnly(at(k, index)))
       // BIP-387: sortedmulti_a sorts the x-only keys lexicographically at each
       // index, exactly as sortedmulti does for its compressed keys. Sorting the
       // parents once would be wrong for the same reason.
@@ -120,12 +120,15 @@ function compareBytes(a: Uint8Array, b: Uint8Array): number {
 }
 
 /** Build the library's tree, preserving the shape the descriptor wrote. */
-function buildTree(tree: TapTree, index: number, change: boolean): TapLeaf | unknown[] {
+/** Public keys by key expression and index, from keysAt. */
+type KeysAt = ReturnType<typeof keysAt>
+
+function buildTree(tree: TapTree, index: number, at: KeysAt): TapLeaf | unknown[] {
   if (Array.isArray(tree)) {
     const [left, right] = tree as readonly [TapTree, TapTree]
-    return [buildTree(left, index, change), buildTree(right, index, change)]
+    return [buildTree(left, index, at), buildTree(right, index, at)]
   }
-  return leafScript((tree as { readonly leaf: ScriptNode }).leaf, index, change)
+  return leafScript((tree as { readonly leaf: ScriptNode }).leaf, index, at)
 }
 
 /**
@@ -165,15 +168,17 @@ export function deriveTaprootAddresses(
     }
   }
 
+  // Each key's branch once, not once per address (INV-DESC-13).
+  const at = keysAt(change)
   const out: TaprootAddress[] = []
   for (let i = 0; i < count; i += 1) {
     const index = start + i
-    const internal = xOnly(derivePubkeyAt(script.key, index, change))
+    const internal = xOnly(at(script.key, index))
 
     const payment =
       script.tree === undefined
         ? btc.p2tr(internal, undefined, network)
-        : btc.p2tr(internal, buildTree(script.tree, index, change) as TapScriptTree, network)
+        : btc.p2tr(internal, buildTree(script.tree, index, at) as TapScriptTree, network)
 
     out.push({
       address: payment.address,

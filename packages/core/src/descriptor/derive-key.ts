@@ -31,9 +31,38 @@ import { DescriptorParseError, type KeyExpression } from './parse.js'
  * the descriptor itself, and applying `change` again would derive `0/1/index`.
  */
 export function derivePubkeyAt(key: KeyExpression, index: number, change: boolean): Uint8Array {
+  return branchOf(key, change)(index)
+}
+
+/**
+ * Public keys for many indexes, each key's branch derived once.
+ *
+ * Derived one address at a time, each key was parsed and its whole path
+ * derived again for every index: a 2-of-3 quorum's two hundred addresses took
+ * six hundred key parses and twelve hundred child steps, where six parses and
+ * six hundred and six steps do. That was about two seconds of CPU on a desktop
+ * at every review and every signature for each registered quorum
+ * (INV-DESC-13). The branch is kept per key expression for the life of the
+ * returned function only: nothing is cached between calls.
+ */
+export function keysAt(change: boolean): (key: KeyExpression, index: number) => Uint8Array {
+  const branches = new Map<KeyExpression, (index: number) => Uint8Array>()
+  return (key, index) => {
+    let at = branches.get(key)
+    if (at === undefined) {
+      at = branchOf(key, change)
+      branches.set(key, at)
+    }
+    return at(index)
+  }
+}
+
+/** Everything about a key that does not depend on the index, done once. */
+function branchOf(key: KeyExpression, change: boolean): (index: number) => Uint8Array {
   if (key.kind === 'raw') {
     // A fixed key. Legal in a descriptor and constant across indexes.
-    return hexToBytes(key.hex)
+    const fixed = hexToBytes(key.hex)
+    return () => fixed
   }
 
   const segments: number[] = []
@@ -78,20 +107,6 @@ export function derivePubkeyAt(key: KeyExpression, index: number, change: boolea
     segments[segments.length - 1] = change ? changeBranch : receive
   }
 
-  if (key.ranged) {
-    // The same bound single-key addresses have (INV-ADDR-5). Past it the key
-    // library refused as "Could not derive hardened child key", or with a
-    // RangeError below 0, and the IPC call passed either to the screen
-    // (INV-DESC-12).
-    if (!Number.isSafeInteger(index) || index < 0 || index >= HARDENED_OFFSET) {
-      throw new DescriptorParseError(
-        `Address index ${String(index)} is not one BIP-32 numbers: an address is an ` +
-          `unhardened child, from 0 to ${String(HARDENED_OFFSET - 1)}.`
-      )
-    }
-    segments.push(index)
-  }
-
   // The version bytes are taken from the key itself, not from the network.
   //
   // Passing the network's versions makes the library reject any key with a
@@ -110,10 +125,30 @@ export function derivePubkeyAt(key: KeyExpression, index: number, change: boolea
   // network's coin type, so a mainnet quorum simply does not contain the key
   // this device holds on signet.
   const versions = { public: readVersion(key.xpub), private: 0 }
-  let derived = HDKey.fromExtendedKey(key.xpub, versions)
-  for (const segment of segments) derived = derived.deriveChild(segment)
+  let branch = HDKey.fromExtendedKey(key.xpub, versions)
+  for (const segment of segments) branch = branch.deriveChild(segment)
 
-  const pubkey = derived.publicKey
+  if (!key.ranged) {
+    const fixed = publicKeyOf(branch)
+    return () => fixed
+  }
+  return (index) => {
+    // The same bound single-key addresses have (INV-ADDR-5). Past it the key
+    // library refused as "Could not derive hardened child key", or with a
+    // RangeError below 0, and the IPC call passed either to the screen
+    // (INV-DESC-12).
+    if (!Number.isSafeInteger(index) || index < 0 || index >= HARDENED_OFFSET) {
+      throw new DescriptorParseError(
+        `Address index ${String(index)} is not one BIP-32 numbers: an address is an ` +
+          `unhardened child, from 0 to ${String(HARDENED_OFFSET - 1)}.`
+      )
+    }
+    return publicKeyOf(branch.deriveChild(index))
+  }
+}
+
+function publicKeyOf(key: HDKey): Uint8Array {
+  const pubkey = key.publicKey
   if (pubkey === null) {
     throw new DescriptorParseError('A descriptor key produced no public key.')
   }

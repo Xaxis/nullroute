@@ -15,6 +15,14 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Reviewing or signing a transaction derives a registered
+  quorum's addresses only when the transaction holds an output of that
+  quorum's form, P2WSH, P2SH or taproot (INV-PSBT-27). A single-key spend
+  derived two hundred addresses for every quorum registered, about 2 s of
+  CPU each on a desktop. A quorum that cannot be read is still counted and
+  shown. Deriving a quorum now takes each key's branch once rather than once
+  per address, which took a 2-of-3 quorum's two hundred addresses from about
+  1.9 s to about 1.1 s on a desktop (INV-DESC-13). Not yet measured on a Pi.
 - **2026-12-01** A refused address check or backup check says why on
   screen (INV-UI-118). Both ended with the button back and nothing shown.
   A refused word ends the backup check on the list of words, and the

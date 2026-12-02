@@ -26,7 +26,7 @@
 import * as btc from '@scure/btc-signer'
 import { base58 } from '@scure/base'
 import { type Network } from '../network/networks.js'
-import { derivePubkeyAt } from './derive-key.js'
+import { keysAt } from './derive-key.js'
 import { taprootQuorum } from './taproot.js'
 import {
   DescriptorParseError,
@@ -232,10 +232,12 @@ export function deriveMultisigAddresses(
     throw new DescriptorParseError(`Refusing to derive ${String(count)} addresses.`)
   }
 
+  // Each key's branch once, not once per address (INV-DESC-13).
+  const at = keysAt(change)
   const out: MultisigAddress[] = []
   for (let i = 0; i < count; i += 1) {
     const index = start + i
-    const derived = shape.keys.map((key) => derivePubkeyAt(key, index, change))
+    const derived = shape.keys.map((key) => at(key, index))
 
     // Sorted per index, on the derived keys. See the note at the top of this
     // file: sorting the parent xpubs once would be wrong.

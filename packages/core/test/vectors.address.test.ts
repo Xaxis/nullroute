@@ -12,7 +12,12 @@ import { join } from 'node:path'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
 import { DerivationError, rootFromSeed } from '../src/derive/hd.js'
 import { MAINNET, SIGNET } from '../src/network/networks.js'
-import { accountPath, deriveAddresses, singleKeyScriptType } from '../src/address/address.js'
+import {
+  accountPath,
+  addressForm,
+  deriveAddresses,
+  singleKeyScriptType,
+} from '../src/address/address.js'
 
 const REPO_ROOT = new URL('../../../', import.meta.url).pathname
 const V = JSON.parse(
@@ -167,8 +172,10 @@ describe('core.address.derive official vectors', () => {
   })
 
   // INV-ADDR-6: the type an address can be, which is all a search for it
-  // needs to derive.
+  // needs to derive, and the form of output it pays to, which is all an
+  // index of what a transaction can ask about needs.
   it('reads-which-single-key-type-an-address-can-be', () => {
+    const form = { p2pkh: 'p2pkh', 'p2sh-p2wpkh': 'p2sh', p2wpkh: 'p2wpkh', p2tr: 'p2tr' } as const
     using seed = mnemonicToSeed(V.mnemonic, '')
     for (const [network, other] of [
       [MAINNET, SIGNET],
@@ -188,16 +195,28 @@ describe('core.address.derive official vectors', () => {
           if (entry === undefined) throw new Error('no address')
           expect(singleKeyScriptType(entry.address, network)).toBe(scriptType)
           expect(singleKeyScriptType(entry.address, other)).toBeUndefined()
+          expect(addressForm(entry.address, network)).toBe(form[scriptType])
+          expect(addressForm(entry.address, other)).toBeUndefined()
         }
       }
       root.wipePrivateData()
     }
     // BIP-173's P2WSH vector: an address, and no single key's.
-    expect(
-      singleKeyScriptType('bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3', MAINNET)
-    ).toBeUndefined()
-    for (const text of ['', 'bc1q', 'notanaddress', V.mnemonic]) {
+    const p2wsh = 'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3'
+    expect(singleKeyScriptType(p2wsh, MAINNET)).toBeUndefined()
+    expect(addressForm(p2wsh, MAINNET)).toBe('p2wsh')
+    // BIP-350's witness version 2 and 16 vectors: addresses of forms this
+    // device derives nothing for.
+    for (const text of [
+      'bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs',
+      'BC1SW50QGDZ25J',
+      '',
+      'bc1q',
+      'notanaddress',
+      V.mnemonic,
+    ]) {
       expect(singleKeyScriptType(text, MAINNET)).toBeUndefined()
+      expect(addressForm(text, MAINNET)).toBeUndefined()
     }
   })
 })

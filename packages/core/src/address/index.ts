@@ -5,5 +5,6 @@ export {
   addressFromKey,
   deriveAddresses,
   singleKeyScriptType,
+  addressForm,
 } from './address.js'
-export type { ScriptType, AddressInfo, DeriveAddressesOptions } from './address.js'
+export type { ScriptType, AddressInfo, AddressForm, DeriveAddressesOptions } from './address.js'

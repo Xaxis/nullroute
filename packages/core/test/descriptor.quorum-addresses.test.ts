@@ -12,7 +12,8 @@
  * places out of five.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { HDKey } from '@scure/bip32'
 import {
   DescriptorParseError,
   deriveAccountXpub,
@@ -207,6 +208,34 @@ describe('core.descriptor multipath tuples a wallet reads', () => {
       expect(at(2 ** 31 - 1, 2)).toThrow(DescriptorParseError)
       expect(at(2 ** 31 - 1, 2)).toThrow('Address index 2147483648 is not one BIP-32 numbers')
       expect(at(-1, 1)).toThrow(DescriptorParseError)
+    }
+  })
+
+  /**
+   * INV-DESC-13. Each key's branch is derived once per call and each address
+   * costs one child step per key. Every address used to re-read each extended
+   * key and re-derive its whole path, twice the steps for a /<0;1>/* key, and
+   * a 2-of-3 quorum's two hundred addresses cost about two seconds of CPU on
+   * every review and every signature. The fixed taproot internal key costs
+   * nothing.
+   */
+  it('derives-each-key-branch-once-per-call', () => {
+    const count = 25
+    for (const text of [
+      `wsh(sortedmulti(2,${keys().join(',')}))`,
+      `tr(${NUMS},sortedmulti_a(2,${keys().join(',')}))`,
+    ]) {
+      const descriptor = parseDescriptor(withChecksum(text))
+      for (const change of [false, true]) {
+        const steps = vi.spyOn(HDKey.prototype, 'deriveChild')
+        try {
+          const options = { network: NETWORK, change, start: 7, count }
+          expect(deriveQuorumAddresses(descriptor, options)).toHaveLength(count)
+          expect(steps).toHaveBeenCalledTimes(MNEMONICS.length * (1 + count))
+        } finally {
+          steps.mockRestore()
+        }
+      }
     }
   })
 })
