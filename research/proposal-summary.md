@@ -92,7 +92,7 @@ Output of `make verify` on this branch:
 | Invariants | 435 invariants bound to 1257 tests, each of which ran and passed; 1576 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 481 files, root `079e95ec8b9168f43c7acdace27eef5d8c12fe8e5fba503ff3033c9eae66a323`, and no tracked file under those paths left out |
+| Integrity | 481 files, root `f709e4d96f8e8e07bd8c6dcae38612659b826d7f7ce8770a4cd7758d081769ea`, and no tracked file under those paths left out |
 
 Totals: 43 specs, 435 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
@@ -149,7 +149,7 @@ model states that trade.
 
 [`spec/signer-profile.md`](../spec/signer-profile.md) is a draft specification
 (version 0.1) for air-gapped signers. It is a proposal. Nobody has adopted it,
-including nullroute, which fails parts of it. It has 64 requirements in seven
+including nullroute, which fails parts of it. It has 66 requirements in seven
 areas: entropy, pre-signing review, signing, attestation, hardware, transport
 and dependencies. No requirement names a board, panel or vendor. Each one names
 its check: a vector file, a nullroute invariant, a manual procedure, or

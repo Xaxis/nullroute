@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-11** The signer profile asks any signer to flag a payment to a
+  witness version no soft fork defines as spendable by anyone today, never as
+  protected from a quantum computer, and to point out coins paid back to a key
+  its own spend puts on chain (SP-REV-16, SP-REV-17). nullroute meets both
+  through INV-PSBT-33 and INV-PSBT-32, and the profile now lists a quantum
+  computer as out of scope.
 - **2026-12-11** The review labels a warning the override lifts Blocked, and
   says Will not sign only where no override exists (INV-UI-123). Both used to
   say Will not sign, beside a tick that signed it anyway.

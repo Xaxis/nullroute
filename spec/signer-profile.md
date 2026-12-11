@@ -435,6 +435,29 @@ signer cannot see how old a coin is, so it MUST display a lock whether or not
 the coin is already old enough to meet it. Check: vector
 `review-relative-locks.json`; nullroute INV-PSBT-21.
 
+**SP-REV-16.** An output paying to a witness program whose version no deployed
+soft fork defines SHOULD carry a warning, naming the output, that under the
+consensus rules in force anyone can spend it. That is version 2 to 16, and
+version 1 with a program of any length but BIP-341's 32 bytes, other than
+BIP-433's pay-to-anchor. BIP-141 leaves these versions uninterpreted ("no
+further interpretation of the witness program or witness stack happens",
+`bip-0141.mediawiki` line 109) and calls them "anyone-can-spend" (line 279).
+The warning SHOULD NOT block signing: a payment to an output type a future soft
+fork may define is not malformed, and the output is still shown with its
+address (SP-REV-5). While no deployed soft fork defines the version, the signer
+MUST NOT describe the output as protected against any attack, a quantum
+computer included, whatever a draft proposal for that version intends. Check:
+nullroute INV-PSBT-33; the MUST NOT, by reading the warning's text for each
+version the signer names.
+
+**SP-REV-17.** An output paying to the script that an input this signer signs
+spends from SHOULD be pointed out, naming the output and the input, without
+blocking signing. Spending puts that input's public key on chain, so coins
+paid back to the same script sit at a key anyone can read, and the reuse links
+the two payments for anyone watching. Change to a fresh address is not reuse,
+and neither is another wallet's input paying back to its own address. Check:
+nullroute INV-PSBT-32.
+
 ### 3.3 When signing MUST stay disabled
 
 **SP-REV-20.** Reviewing MUST NOT sign. Signing MUST be a separate action that
@@ -527,6 +550,8 @@ Reproducing a signature".
 | SP-REV-13 | Met | `review.ts` raises non-blocking warnings above a fee rate and a fee percentage, which is what the requirement asks. `docs/THREAT-MODEL.md` now says so; it used to promise a second confirmation the code never had |
 | SP-REV-14 | Met | INV-PSBT-13 |
 | SP-REV-15 | Met | INV-PSBT-21; all nine cases of `review-relative-locks.json` pass |
+| SP-REV-16 | Met | INV-PSBT-33. For version 2 the warning adds that BIP-360's proposed output type uses that version and was a draft, not active, when the build was made |
+| SP-REV-17 | Met | INV-PSBT-32; shown as a note under the warnings that can cost money (INV-UI-122) |
 | SP-REV-20 | Met | INV-UI-11 |
 | SP-REV-21 | Met in tests; unverified on the panel | INV-UI-103 |
 | SP-REV-22 | Met | INV-UI-13, INV-UI-62, INV-SIG-3; `sign-override.json` checks that the override applies to one signature and is not stored |
@@ -874,9 +899,11 @@ Deployed.
 | BIP-48 | `bip-0048.mediawiki` | Deployed | Multisig account paths | Used |
 | BIP-67 | `bip-0067.mediawiki` | Complete | `sortedmulti` key order | Used |
 | BIP-125 | `bip-0125.mediawiki` | Deployed | Replaceability shown in review | SP-REV-9 |
+| BIP-141 | `bip-0141.mediawiki` | Deployed | Witness programs and their versions | SP-REV-16: versions no soft fork defines. nullroute INV-PSBT-33 |
 | BIP-143 | `bip-0143.mediawiki` | Deployed | Segwit v0 sighash | SP-REV-3 basis. Examples extracted into `spec/vectors/bip143-sighash.json` (bips `d1d2042c`): all 14 sighashes and all 12 keyed signatures reproduced, the p2wpkh, sh(wpkh) and sh(wsh(multi)) ones through the signing call |
 | BIP-173, 350 | `bip-0173`, `bip-0350` | Deployed | Address encoding | SP-HW-2 arithmetic |
 | BIP-174 | `bip-0174.mediawiki` | Deployed (1.4.4) | PSBT | Required. Vectors extracted into `spec/vectors/bip174-psbt.json` (bips `d1d2042c`): all 20 invalid refused, all 10 valid parse, both walk-through signer steps reproduced, and the Input Finalizer's PSBT and the Transaction Extractor's transaction reproduced by the call the signer finalises with (INV-SIG-12) |
+| BIP-433 | `bip-0433.mediawiki` | Draft | Pay-to-anchor, a version 1 program of 2 bytes | Excluded from SP-REV-16, as Bitcoin Core relays it. nullroute INV-PSBT-33 |
 | BIP-370 | `bip-0370.mediawiki` | Deployed | PSBT version 2 | Not supported. This profile requires version 0 only. nullroute refuses every version 2 PSBT the BIP publishes, with a message asking for a version 0 export (INV-PSBT-19, `spec/vectors/bip370-psbt.json`) |
 | BIP-340, 341, 342 | `bip-0340`, `bip-0341`, `bip-0342` | Deployed | Taproot signing and scripts | SP-SIG-1, SP-REV-3. Vectors in `spec/vectors/bip340-test-vectors.csv` and `spec/vectors/bip341-wallet-test-vectors.json` (bips `d1d2042c`); BIP-342 publishes none |
 | BIP-380, 381, 382, 383, 386, 387 | `bip-0380` and the rest | Deployed | Descriptors, including `multi_a` and `sortedmulti_a` | Checksum required unless explicitly overridden (`core.descriptor.parse`); checksum vectors in `spec/vectors/bip380-checksum.json`. Key expressions extracted into `spec/vectors/bip380-key-expressions.json` (bips `93607da0`): the 10 valid ones with no private key or hardened wildcard parse to what they name, the other 11 are refused by design, and all 16 invalid ones are refused, `H` as a hardened marker included (INV-DPARSE-1, INV-DPARSE-3, INV-DPARSE-4). BIP-381 to 386 vectors extracted into `spec/vectors/bip381-descriptors.json` to `bip386-descriptors.json` (INV-DESC-9, INV-DESC-10): of 52 valid descriptors, 3 derive the published script (`sh(wsh(multi()))`, `tr(KEY)`, `tr(KEY,pk(KEY))`), 23 parse and are refused by the evaluator as kinds it does not derive, and 26 hold a private key and are refused; all 32 invalid ones are refused at parse (INV-DPARSE-12). BIP-387 vectors extracted into `spec/vectors/bip387-descriptors.json` (bips `5aadddb5`, INV-DESC-9, INV-DESC-10): of 6 valid descriptors, 2 derive the published script (`tr(KEY,multi_a())`, and `tr(KEY,sortedmulti_a())` at children 0 to 2) and 4 hold a private key and are refused, though 2 of those, run with each `xprv` replaced by its public half, derive the published script too; all 7 invalid ones are refused at parse. No BIP-387 case failed |
@@ -943,6 +970,11 @@ scope", restated without the nullroute specifics.
   extended public key reveals every address the wallet will use.
 - **Two implementations wrong the same way.** Differential tests catch
   disagreement, not shared error.
+- **A quantum computer** large enough to derive a private key from a public
+  one. Every key this profile covers is secp256k1, and no output type that
+  resists one is active on Bitcoin. SP-REV-16 and SP-REV-17 keep a signer from
+  hiding when a payment is to an undefined output type or leaves coins at a
+  key already on chain; neither protects a coin.
 - **The user's own operational security.**
 
 ## 9. Change log
@@ -961,3 +993,4 @@ scope", restated without the nullroute specifics.
 | 0.1 | 23 November 2026 | Check lines name every vector file that checks the requirement. SP-ENT-7, SP-REV-3, SP-REV-14, SP-REV-23 and SP-REV-25 were checked by vectors their text did not mention; `make conformance` now fails when a Check line or the kit's coverage table leaves one out |
 | 0.1 | 29 November 2026 | SP-REV-15 added: a BIP-68 relative lock that consensus enforces MUST be shown for each input that sets one, and none shown where consensus applies none. SP-REV-9 covered `nLockTime` and replaceability only, so a signer could meet every requirement and show a transaction that cannot confirm for a year as merely replaceable, as nullroute did until INV-PSBT-21. Vector file `review-relative-locks.json` added, each case checked against Bitcoin Core's mempool, which refuses exactly the ones whose lock the coin has not yet met |
 | 0.1 | 1 December 2026 | One case added to `review-sighash.json` for SP-REV-23: sighash type 0x41, ALL with Bitcoin Cash's FORKID bit, which Bitcoin does not define. Its low five bits read as ALL, and nullroute named it SIGHASH_ALL in the warning that refused it until INV-PSBT-29. SeedSigner and Krux compare the whole value and sign nothing. No requirement changed |
+| 0.1 | 11 December 2026 | SP-REV-16 and SP-REV-17 added. A payment to a witness version no soft fork defines SHOULD be flagged as spendable by anyone under today's rules, and MUST NOT be called protected, by a quantum computer or otherwise, while nothing defines it; a coordinator can build one for a draft output type before it activates. An output paying back to a script an input spends from SHOULD be pointed out, since spending put its key on chain. Both are checked by nullroute invariants for now, and out of scope gains a quantum computer |
