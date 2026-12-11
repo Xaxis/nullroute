@@ -1,5 +1,6 @@
 /**
- * Tests for the attempt counter reaching the card before the attempt does.
+ * Tests for the attempt counter reaching the card before the attempt does,
+ * and for what the store retires being overwritten before it is let go.
  *
  * node:fs is wrapped so a test can fail one rename, the way a full or
  * read-only card fails it, and see every fsync and the path it was for; the
@@ -7,22 +8,33 @@
  * way a power cut stops it. A review found the counter written only after a
  * wrong passphrase, unsynced: a card that refused the write gave every guess
  * free and told the right one apart, and pulling the plug after "wrong" could
- * undo the count (INV-STORE-4, INV-STORE-5, INV-STORE-8).
+ * undo the count (INV-STORE-4, INV-STORE-5, INV-STORE-8). And a write in
+ * place, on a descriptor opened `r+`, is recorded with its range, so a test
+ * can see a retired blob overwritten and when (INV-STORE-12).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { SIGNET, Secret } from '@nullroute/core'
 import { BadPassphraseError } from '../src/store/envelope.js'
 import { MAX_ATTEMPTS, WalletStore } from '../src/store/store.js'
 
+type Seen =
+  | { op: 'fsync' | 'rename' | 'remove'; path: string }
+  | { op: 'overwrite'; path: string; from: number; length: number }
+
 const watch = vi.hoisted(() => ({
-  /** What the wrapped fs did, in order: fsyncs by the path opened, renames by target. */
-  seen: [] as { op: 'fsync' | 'rename'; path: string }[],
+  /**
+   * What the wrapped fs did, in order: fsyncs and in-place writes by the path
+   * opened, renames by target, removals by path.
+   */
+  seen: [] as Seen[],
   /** A rename target to fail, after letting `after` renames to it through. */
   fail: undefined as { target: string; after: number } | undefined,
+  /** Fail every write in place, the way a card failing with EIO would. */
+  failOverwrite: false,
   /** Throw from the next `open`, as if the power went while the key was derived. */
   cut: false,
 }))
@@ -30,12 +42,35 @@ const watch = vi.hoisted(() => ({
 vi.mock('node:fs', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs')>()
   const opened = new Map<number, string>()
+  const inPlace = new Set<number>()
   return {
     ...real,
     openSync: (...args: Parameters<typeof real.openSync>) => {
       const descriptor = real.openSync(...args)
       opened.set(descriptor, String(args[0]))
+      if (args[1] === 'r+') inPlace.add(descriptor)
+      else inPlace.delete(descriptor)
       return descriptor
+    },
+    writeSync: (
+      descriptor: number,
+      buffer: Uint8Array,
+      offset: number,
+      length: number,
+      position: number
+    ) => {
+      if (inPlace.has(descriptor)) {
+        if (watch.failOverwrite) {
+          throw Object.assign(new Error('EIO: i/o error, write'), { code: 'EIO' })
+        }
+        const path = opened.get(descriptor) ?? ''
+        watch.seen.push({ op: 'overwrite', path, from: position, length })
+      }
+      return real.writeSync(descriptor, buffer, offset, length, position)
+    },
+    rmSync: (...args: Parameters<typeof real.rmSync>) => {
+      watch.seen.push({ op: 'remove', path: String(args[0]) })
+      real.rmSync(...args)
     },
     fsyncSync: (descriptor: number) => {
       watch.seen.push({ op: 'fsync', path: opened.get(descriptor) ?? '' })
@@ -119,6 +154,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'nullroute-store-durable-'))
   watch.seen.length = 0
   watch.fail = undefined
+  watch.failOverwrite = false
   watch.cut = false
 })
 afterEach(() => {
@@ -164,14 +200,94 @@ describe('daemon.store: the attempt counter reaches the card first', () => {
   })
 
   /**
-   * INV-MW-6. Removing a migrated store's old files is synced as well, so a
-   * power cut cannot bring them back to be migrated again.
+   * INV-MW-6, INV-STORE-12. Removing a migrated store's old files is synced
+   * as well, so a power cut cannot bring them back to be migrated again, and
+   * the old blob's bytes are overwritten once its name is gone.
    */
   it('syncs-the-folder-after-removing-a-migrated-stores-files', () => {
     const store = created()
+    const size = statSync(store.path).size
     store.unlink()
     expect(store.exists()).toBe(false)
-    expect(watch.seen).toEqual([{ op: 'fsync', path: dir }])
+    expect(watch.seen).toEqual([
+      { op: 'remove', path: store.path },
+      { op: 'remove', path: store.sidecarPath },
+      { op: 'fsync', path: dir },
+      { op: 'overwrite', path: store.path, from: 0, length: size },
+      { op: 'fsync', path: store.path },
+    ])
+  })
+
+  /**
+   * INV-STORE-12. Erasing removes the name and syncs the folder, then
+   * rewrites the bytes it named where they lie, over their whole length,
+   * through a descriptor held open, and syncs them. It wrote the path with a
+   * truncating write and never synced it, so the blocks holding the
+   * ciphertext were freed untouched. And in this order a power cut leaves the
+   * wallet whole or its name gone, never a name holding noise.
+   */
+  it('removes-the-name-then-overwrites-the-bytes-it-held', () => {
+    const store = created()
+    const size = statSync(store.path).size
+    store.destroy()
+    expect(store.exists()).toBe(false)
+    expect(watch.seen).toEqual([
+      { op: 'remove', path: store.path },
+      { op: 'fsync', path: dir },
+      { op: 'overwrite', path: store.path, from: 0, length: size },
+      { op: 'fsync', path: store.path },
+    ])
+  })
+
+  /**
+   * INV-STORE-12. A write that replaces the blob overwrites the one it
+   * replaced, and only once the new one and its name are on the card, so a
+   * power cut in between leaves a wallet that opens.
+   */
+  it('overwrites-the-blob-a-reseal-replaced-once-the-new-one-is-on-the-card', () => {
+    const store = created()
+    const size = statSync(store.path).size
+    using seed = seedBytes()
+    store.resealVerified(seed, SIGNET, PASSPHRASE, ['wsh(sortedmulti(2,a,b))'])
+    expect(watch.seen.slice(-4)).toEqual([
+      { op: 'rename', path: store.path },
+      { op: 'fsync', path: dir },
+      { op: 'overwrite', path: store.path, from: 0, length: size },
+      { op: 'fsync', path: store.path },
+    ])
+  })
+
+  /**
+   * INV-STORE-12. The copy a passphrase change replaces opens with the old
+   * passphrase, so a card that will not let it be overwritten is reported,
+   * returned rather than thrown because the change stands: the new
+   * passphrase opens the wallet, the old one does not.
+   */
+  it('says-the-change-stands-when-the-old-copy-cannot-be-overwritten', () => {
+    const store = created()
+    using seed = seedBytes()
+    watch.failOverwrite = true
+    const oldCopy = store.rekey(seed, SIGNET, PASSPHRASE, 'a new passphrase', [])
+    watch.failOverwrite = false
+    expect(oldCopy).toEqual({ overwritten: false, reason: expect.stringMatching(/^EIO: /) })
+    expect(attempt(store, 'a new passphrase')).toBe('')
+    expect(() => store.unlock(PASSPHRASE)).toThrow(BadPassphraseError)
+  })
+
+  /**
+   * INV-STORE-12. A reseal's old copy opens with the passphrase the new one
+   * does, and every caller updates the session once the reseal returns, so a
+   * refused overwrite there keeps the reseal rather than failing it.
+   */
+  it('keeps-a-reseal-whose-old-copy-cannot-be-overwritten', () => {
+    const store = created()
+    using seed = seedBytes()
+    watch.failOverwrite = true
+    store.resealVerified(seed, SIGNET, PASSPHRASE, ['wsh(sortedmulti(2,a,b))'])
+    watch.failOverwrite = false
+    const wallet = store.unlock(PASSPHRASE)
+    wallet.seed.dispose()
+    expect(wallet.registrations).toEqual(['wsh(sortedmulti(2,a,b))'])
   })
 
   /**

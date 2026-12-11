@@ -153,6 +153,32 @@ invariants:
       - packages/daemon/test/passphrase-change.ipc.test.ts::refuses-a-new-passphrase-identical-to-the-old-one
       - packages/daemon/test/passphrase-change.ipc.test.ts::refuses-when-no-stored-wallet-is-open
 
+  - id: INV-STORE-12
+    statement: >
+      What the store retires is overwritten where it lies. Erasing, and
+      removing a store moved elsewhere, remove the blob's name and sync the
+      folder, then rewrite the bytes it named in place over their whole
+      length, through a descriptor held open, and sync them, so a power cut
+      leaves the wallet whole or its name gone and never a name holding noise.
+      A write that replaces the blob, a passphrase change or a reseal,
+      overwrites the one it replaced once the new one is on the card.
+      A passphrase change whose old copy cannot be overwritten stands, and its
+      answer says the copy was left and why. Erasing wrote the path with a truncating write, so the noise went
+      to new blocks and the ciphertext's own were freed as they were, and a
+      reseal left the copy it replaced, which still opened with the passphrase
+      it was sealed under after that passphrase changed. This reaches the
+      blocks the filesystem keeps, not flash the card's controller remaps.
+    tests:
+      - packages/daemon/test/store.erasure.test.ts::overwrites-the-blocks-an-erased-wallet-was-in
+      - packages/daemon/test/store.erasure.test.ts::overwrites-the-blocks-of-each-blob-a-write-replaced
+      - packages/daemon/test/store.erasure.test.ts::overwrites-the-blocks-of-a-store-moved-elsewhere
+      - packages/daemon/test/store.durable.test.ts::removes-the-name-then-overwrites-the-bytes-it-held
+      - packages/daemon/test/store.durable.test.ts::syncs-the-folder-after-removing-a-migrated-stores-files
+      - packages/daemon/test/store.durable.test.ts::overwrites-the-blob-a-reseal-replaced-once-the-new-one-is-on-the-card
+      - packages/daemon/test/store.durable.test.ts::says-the-change-stands-when-the-old-copy-cannot-be-overwritten
+      - packages/daemon/test/store.durable.test.ts::keeps-a-reseal-whose-old-copy-cannot-be-overwritten
+      - packages/daemon/test/passphrase-change.ipc.test.ts::says-when-the-copy-under-the-old-passphrase-was-left-on-the-card
+
   - id: INV-STORE-8
     statement: >
       A failure after the payload has been decrypted disposes the seed rather

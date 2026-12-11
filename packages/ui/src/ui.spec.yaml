@@ -1266,9 +1266,13 @@ invariants:
       Changing a passphrase says that it changes no address, refuses until the
       new one is typed twice identically, refuses one identical to the old,
       states what cannot be recovered before the change rather than after, and
-      reports a refusal rather than claiming the change went through. All three
-      fields are filled from one on-screen keyboard, because the panel holds
-      one, and the keys go to the field that was tapped and to no other.
+      reports a refusal rather than claiming the change went through. A change
+      that went through says a copy of the card taken before it still opens
+      with the old passphrase, and, when the copy it replaced could not be
+      overwritten, that the copy is still on the card and why, never as a
+      refusal. All three fields are filled from one on-screen keyboard, because
+      the panel holds one, and the keys go to the field that was tapped and to
+      no other.
     tests:
       - packages/ui/test/manage-passphrase.test.tsx::says-first-that-this-does-not-change-any-address
       - packages/ui/test/manage-passphrase.test.tsx::will-not-change-anything-until-the-new-one-is-typed-twice-the-same
@@ -1278,6 +1282,7 @@ invariants:
       - packages/ui/test/manage-passphrase.test.tsx::says-what-cannot-be-recovered-before-the-change-happens
       - packages/ui/test/manage-passphrase.test.tsx::reports-a-refusal-rather-than-claiming-it-changed
       - packages/ui/test/manage-passphrase.test.tsx::confirms-the-change-rather-than-returning-silently
+      - packages/ui/test/manage-passphrase.test.tsx::says-the-old-copy-is-still-on-the-card-when-it-could-not-be-overwritten
 
   - id: INV-UI-88
     statement: >

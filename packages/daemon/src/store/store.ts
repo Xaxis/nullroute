@@ -19,16 +19,22 @@
  *
  * DESTRUCTION IS REAL. Passing the limit erases the wallet from this device.
  * The mnemonic on paper is the recovery path, which is why the seed screen
- * gates on confirming it was written down. Overwriting the file before
- * unlinking is best effort and nothing more: on flash storage with wear
- * levelling the old blocks are still there, so the property being relied on is
- * that the blob was encrypted in the first place, not that it was erased.
+ * gates on confirming it was written down.
+ *
+ * WHAT IS RETIRED IS OVERWRITTEN WHERE IT LIES (INV-STORE-12). Erasing
+ * removes the blob and then rewrites the bytes it held in place, and a write
+ * that replaces the blob overwrites the one it replaced. That reaches the blocks the
+ * filesystem keeps and no further: an SD card's controller remaps writes and
+ * can keep the old data in flash it has not reused. So the property relied on
+ * is still that the blob was encrypted before it reached the card, not that
+ * it was destroyed afterwards.
  */
 
 import {
   chmodSync,
   closeSync,
   existsSync,
+  fstatSync,
   fsyncSync,
   mkdirSync,
   openSync,
@@ -36,6 +42,7 @@ import {
   renameSync,
   rmSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -173,6 +180,15 @@ export interface StoredWallet {
   readonly colour?: string
 }
 
+/**
+ * What became of the copy a passphrase change replaced (INV-STORE-12).
+ *
+ * Returned rather than thrown when it was left: the change is made and
+ * stands, and an error would read as a change that did not happen.
+ */
+export type OldCopy =
+  { readonly overwritten: true } | { readonly overwritten: false; readonly reason: string }
+
 export interface StoreStatus {
   readonly exists: boolean
   readonly failedAttempts: number
@@ -216,6 +232,24 @@ function sealedPayload(
     fingerprint: identity.fingerprint,
     ...(cosigners.length > 0 ? { cosigners } : {}),
   }
+}
+
+/**
+ * Overwrite a file's bytes where they lie, then put the overwrite on the card.
+ *
+ * Through a descriptor opened `r+`, from offset 0 over the whole length
+ * (INV-STORE-12). Erasing used to write the path with writeFileSync, which
+ * truncates first: ext4 freed the blocks holding the ciphertext and put the
+ * noise in new ones, and the unlink straight after dropped even that unwritten.
+ * Measured with FIEMAP, the ciphertext's own block was never touched.
+ */
+function overwriteInPlace(descriptor: number): void {
+  const size = fstatSync(descriptor).size
+  const noise = randomBytes(size)
+  for (let written = 0; written < size;) {
+    written += writeSync(descriptor, noise, written, size - written, written)
+  }
+  fsyncSync(descriptor)
 }
 
 /** Commit a folder's entries, the names in it, to the card. */
@@ -479,7 +513,7 @@ export class WalletStore {
     registrations: readonly string[],
     identity?: WalletIdentity,
     cosigners: readonly CosignerLabel[] = []
-  ): void {
+  ): OldCopy {
     if (!this.exists()) {
       throw new StoreError('There is no wallet here to change the passphrase of.')
     }
@@ -489,9 +523,37 @@ export class WalletStore {
     this.verifyPassphrase(oldPassphrase)
     // Write-then-rename, so a failure part way through leaves the wallet
     // openable under the OLD passphrase rather than under neither.
-    this.#writeSealed(seed, network, newPassphrase, registrations, identity, cosigners)
+    const replaced = this.#replaceSealed(
+      seed,
+      network,
+      newPassphrase,
+      registrations,
+      identity,
+      cosigners
+    )
+    // The copy just replaced opens with the passphrase being moved away from,
+    // so a failure to overwrite it goes back to the caller to be said, not
+    // swallowed (INV-STORE-12).
+    try {
+      overwriteInPlace(replaced)
+      return { overwritten: true }
+    } catch (err) {
+      return { overwritten: false, reason: err instanceof Error ? err.message : String(err) }
+    } finally {
+      closeSync(replaced)
+    }
   }
 
+  /**
+   * Re-seal, and overwrite the blob this replaced once the new one is on the
+   * card (INV-STORE-12).
+   *
+   * Best effort, unlike `rekey`. The copy replaced here opens with the same
+   * passphrase as the new one, so leaving it exposes nothing the live file
+   * does not, until the passphrase changes. And every caller updates the
+   * session only once this returns, so throwing after the new blob is written
+   * would leave the session behind what the card holds.
+   */
   #writeSealed(
     seed: Secret,
     network: Network,
@@ -500,12 +562,51 @@ export class WalletStore {
     identity?: WalletIdentity,
     cosigners: readonly CosignerLabel[] = []
   ): void {
-    using plaintext = seedJson(
-      (slot) => sealedPayload(slot, network, registrations, identity, cosigners),
+    const replaced = this.#replaceSealed(
       seed,
-      'store-payload'
+      network,
+      passphrase,
+      registrations,
+      identity,
+      cosigners
     )
-    this.#writeAtomic(this.#blob, JSON.stringify(seal(plaintext, passphrase, this.#kdf), null, 2))
+    try {
+      overwriteInPlace(replaced)
+    } catch {
+      // See above: the write this follows has succeeded and must stand.
+    } finally {
+      closeSync(replaced)
+    }
+  }
+
+  /**
+   * Replace the sealed blob, and return a descriptor of the one replaced.
+   *
+   * Opened `r+` before the write, because once the rename lands the old blob
+   * has no name left to open it by. The caller overwrites and closes it. A
+   * write that fails closes it here and leaves the old blob as it was.
+   */
+  #replaceSealed(
+    seed: Secret,
+    network: Network,
+    passphrase: string,
+    registrations: readonly string[],
+    identity: WalletIdentity | undefined,
+    cosigners: readonly CosignerLabel[]
+  ): number {
+    const replaced = openSync(this.#blob, 'r+')
+    try {
+      using plaintext = seedJson(
+        (slot) => sealedPayload(slot, network, registrations, identity, cosigners),
+        seed,
+        'store-payload'
+      )
+      this.#writeAtomic(this.#blob, JSON.stringify(seal(plaintext, passphrase, this.#kdf), null, 2))
+    } catch (err) {
+      closeSync(replaced)
+      throw err
+    }
+    return replaced
   }
 
   /**
@@ -542,35 +643,58 @@ export class WalletStore {
   /**
    * Remove the blob and its counter, after they have been copied elsewhere.
    *
-   * Distinct from `destroy`, which overwrites first because it is erasing the
-   * only copy. Here another copy exists and has been verified, so scribbling on
-   * these bytes protects nothing that the encryption did not already protect.
-   * The folder is synced after, so a power cut cannot bring them back to be
-   * migrated again (INV-MW-6).
+   * The copy is verified and opens with the same passphrase, but only until
+   * that passphrase changes, so the old bytes are overwritten all the same,
+   * the way a reseal's are (INV-STORE-12). The folder is synced, so a power
+   * cut cannot bring them back to be migrated again (INV-MW-6).
    */
   unlink(): void {
-    rmSync(this.#blob, { force: true })
-    rmSync(this.#sidecar, { force: true })
-    syncFolder(dirname(this.#blob))
+    this.#removeThenOverwrite([this.#blob, this.#sidecar])
   }
 
   /**
    * Erase the wallet from this device.
    *
-   * The overwrite before unlinking is best effort and is not the property being
-   * relied on: flash storage with wear levelling keeps the old blocks. What
-   * makes this safe is that the blob was encrypted before it was ever written.
+   * The overwrite reaches the filesystem's blocks, not flash the card's
+   * controller has remapped, so what makes this safe is still that the blob
+   * was encrypted before it was ever written (INV-STORE-12).
    */
   destroy(): void {
-    if (existsSync(this.#blob)) {
-      try {
-        const size = readFileSync(this.#blob).length
-        writeFileSync(this.#blob, randomBytes(size))
-      } catch {
-        // An unreadable or unwritable file still gets unlinked below. Failing
-        // to scribble on it must not prevent removing it.
+    if (!existsSync(this.#blob)) return
+    this.#removeThenOverwrite([this.#blob])
+  }
+
+  /**
+   * Remove the blob's name, then overwrite the bytes it named (INV-STORE-12).
+   *
+   * IN THAT ORDER, through a descriptor opened first. Overwritten first, a
+   * power cut before the removal left a name holding noise: the next start
+   * lists it as a wallet nobody can open, which the registry will not erase
+   * without opening, and a migration copies it as a wallet. This way a cut
+   * leaves the blob whole or its name gone.
+   *
+   * Best effort past the removal, which is what the caller asked for and
+   * happens whether or not the card lets the old bytes be overwritten.
+   */
+  #removeThenOverwrite(names: readonly string[]): void {
+    let retired: number | undefined
+    try {
+      retired = openSync(this.#blob, 'r+')
+    } catch {
+      // Unreadable or already gone: still removed below, with nothing held.
+    }
+    try {
+      for (const name of names) rmSync(name, { force: true })
+      syncFolder(dirname(this.#blob))
+      if (retired !== undefined) {
+        try {
+          overwriteInPlace(retired)
+        } catch {
+          // The removal stands. What is left is ciphertext, as it always was.
+        }
       }
-      rmSync(this.#blob, { force: true })
+    } finally {
+      if (retired !== undefined) closeSync(retired)
     }
   }
 

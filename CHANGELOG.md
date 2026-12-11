@@ -15,6 +15,18 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Erasing a wallet overwrites its sealed file in the blocks that
+  held it, and changing the passphrase, saving a quorum or renaming a wallet
+  overwrites the copy each one replaced (INV-STORE-12). Erasing wrote the file
+  through a truncating write it never synced, so the noise went to new blocks
+  and the ciphertext's own were freed as they were, and each reseal left the
+  copy before it in free space, where it still opened with the passphrase it
+  was sealed under after that passphrase changed. A test reads the physical
+  blocks through FIEMAP and failed on the old code. After a change, the screen
+  says a copy of the card taken before it still opens with the old passphrase,
+  and says so of the card itself if the overwrite was refused. This reaches the
+  filesystem's blocks, not flash the card's controller keeps, and the threat
+  model says so. Found by an outside review of the store.
 - **2026-12-01** The seed no longer passes through a JavaScript string when a
   wallet is sealed, opened or backed up (INV-STORE-11). Its hex is written
   into and read from the payload's bytes, which are zeroed, and the stored

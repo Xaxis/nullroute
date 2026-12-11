@@ -84,9 +84,12 @@ export interface ManageWalletScreenProps {
    * who thought theirs had been observed had to erase the wallet and restore
    * from the mnemonic, which means typing twenty four words on a touchscreen
    * and loses every registration and cosigner name sealed with it.
+   *
+   * Resolves to why the copy sealed under the old passphrase could not be
+   * overwritten, or to undefined when it was (INV-STORE-12).
    */
   readonly onChangePassphrase?:
-    ((oldPassphrase: string, newPassphrase: string) => Promise<void>) | undefined
+    ((oldPassphrase: string, newPassphrase: string) => Promise<string | undefined>) | undefined
   readonly onDestroy: () => Promise<void>
   readonly onBack: () => void
   /** Who this device is and which wallet it has open. See `Identity`. */
@@ -172,6 +175,8 @@ export function ManageWalletScreen(props: ManageWalletScreenProps): ReactElement
   const [nextPassphrase, setNextPassphrase] = useState('')
   const [confirmPassphrase, setConfirmPassphrase] = useState('')
   const [changed, setChanged] = useState(false)
+  // Why the copy under the old passphrase is still on the card, when it is.
+  const [oldCopyLeft, setOldCopyLeft] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -274,7 +279,7 @@ export function ManageWalletScreen(props: ManageWalletScreenProps): ReactElement
               onClick={() =>
                 void run(async () => {
                   if (onChangePassphrase === undefined) return
-                  await onChangePassphrase(passphrase, nextPassphrase)
+                  setOldCopyLeft(await onChangePassphrase(passphrase, nextPassphrase))
                   setChanged(true)
                   setMode('menu')
                   setPassphrase('')
@@ -766,12 +771,26 @@ export function ManageWalletScreen(props: ManageWalletScreenProps): ReactElement
         </Info>
       )}
 
-      {changed && (
+      {/* A COPY OF THE CARD IS SAID EVERY TIME, because the reason to change a
+          passphrase is that someone may have seen it, and the change cannot
+          reach a copy taken before it (INV-UI-87). */}
+      {changed && oldCopyLeft === undefined && (
         <div className="nr-banner nr-banner--ok" data-testid="manage-passphrase-done">
           <strong>The passphrase is changed</strong>
           <span>
             This wallet opens under the new one from now on, including after a reboot. The old one
-            no longer works and nothing on this device remembers it.
+            no longer opens it here, but it still opens any copy of this card taken before now.
+          </span>
+        </div>
+      )}
+      {changed && oldCopyLeft !== undefined && (
+        <div className="nr-banner nr-banner--caution" data-testid="manage-passphrase-old-copy">
+          <strong>The passphrase is changed, and the old copy is still on the card</strong>
+          <span>
+            This wallet opens under the new one from now on. The file sealed under the old one could
+            not be overwritten ({oldCopyLeft}), so it stays on the card until something reuses that
+            space, and the old passphrase opens it. It also opens any copy of this card taken before
+            now.
           </span>
         </div>
       )}
@@ -812,6 +831,7 @@ export function ManageWalletScreen(props: ManageWalletScreenProps): ReactElement
             setConfirmPassphrase('')
             setChangeField('old')
             setChanged(false)
+            setOldCopyLeft(undefined)
             setError(null)
           }}
           testId="manage-choose-passphrase"

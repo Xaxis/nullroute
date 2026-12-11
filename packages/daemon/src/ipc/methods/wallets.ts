@@ -231,7 +231,7 @@ export function walletsMethods(ctx: HandlerContext): MethodTable {
         throw new Error('No stored wallet is open, so there is nothing to change.')
       }
 
-      registry.changePassphrase(active.id, {
+      const oldCopy = registry.changePassphrase(active.id, {
         seed: session.requireSeed(),
         network: session.network,
         oldPassphrase: requireString(request, 'oldPassphrase'),
@@ -255,7 +255,14 @@ export function walletsMethods(ctx: HandlerContext): MethodTable {
         cosigners: session.sealedCosigners,
       })
 
-      return { changed: true, active: activeWallet() }
+      return {
+        changed: true,
+        active: activeWallet(),
+        // Present when the copy under the old passphrase could not be
+        // overwritten, so the screen says it is still on the card rather than
+        // that the old passphrase no longer opens anything (INV-STORE-12).
+        ...(oldCopy.overwritten ? {} : { oldCopyLeft: oldCopy.reason }),
+      }
     },
 
     /**

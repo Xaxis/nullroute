@@ -1734,6 +1734,20 @@ const SCREENS: Record<string, () => React.ReactElement> = {
    */
   'manage-passphrase-working': () => variant('manage', { onChangePassphrase: pending }),
   /*
+   * Changed. The banner now says what a change cannot reach, a copy of the
+   * card taken before it, so it is measured rather than assumed to fit.
+   */
+  'manage-passphrase-done': () =>
+    variant('manage', { onChangePassphrase: async () => Promise.resolve(undefined) }),
+  /*
+   * Changed, with the copy under the old passphrase left on the card because
+   * it could not be overwritten. The longest banner this screen shows.
+   */
+  'manage-passphrase-old-copy': () =>
+    variant('manage', {
+      onChangePassphrase: async () => Promise.resolve('EIO: i/o error, write'),
+    }),
+  /*
    * The longest wallet name the daemon will seal, in the header.
    *
    * ONE STATE CARRIES THE BOUNDARY and it is this screen because this screen's
@@ -2064,6 +2078,30 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
     ],
   ],
   'manage-passphrase-working': [
+    [
+      'manage-choose-passphrase',
+      'manage-passphrase-old',
+      'keys:old one',
+      'manage-passphrase-new',
+      'keys:new one',
+      'manage-passphrase-confirm',
+      'keys:new one',
+      'manage-passphrase-submit',
+    ],
+  ],
+  'manage-passphrase-done': [
+    [
+      'manage-choose-passphrase',
+      'manage-passphrase-old',
+      'keys:old one',
+      'manage-passphrase-new',
+      'keys:new one',
+      'manage-passphrase-confirm',
+      'keys:new one',
+      'manage-passphrase-submit',
+    ],
+  ],
+  'manage-passphrase-old-copy': [
     [
       'manage-choose-passphrase',
       'manage-passphrase-old',

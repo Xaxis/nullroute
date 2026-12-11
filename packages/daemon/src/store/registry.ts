@@ -36,7 +36,7 @@ import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { type Network, type Secret, masterFingerprint, stripForgeable } from '@nullroute/core'
 import { StoreError, type KdfCost, KDF_DEFAULTS } from './envelope.js'
-import { WalletStore, type StoredWallet } from './store.js'
+import { WalletStore, type OldCopy, type StoredWallet } from './store.js'
 
 /**
  * How many wallets one device holds.
@@ -675,11 +675,11 @@ export class WalletRegistry {
       /** False to leave a placeholder name unsealed. See `rename`. */
       readonly sealLabel?: boolean
     }
-  ): void {
+  ): OldCopy {
     // The fingerprint is recomputed from the seed rather than carried, the same
     // way renaming does it, so the sealed identity always describes the sealed
     // seed (INV-MW-7) even if the caller is confused about which wallet it has.
-    this.store(id).rekey(
+    return this.store(id).rekey(
       options.seed,
       options.network,
       options.oldPassphrase,

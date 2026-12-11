@@ -180,7 +180,10 @@ describe('ManageWalletScreen passphrase change', () => {
     expect(screen.queryByTestId('manage-passphrase-done')).toBeNull()
   })
 
-  /** INV-UI-87. And a success is stated, since nothing else on the device would. */
+  /**
+   * INV-UI-87. And a success is stated, since nothing else on the device would,
+   * with the one thing it cannot reach: a copy of the card taken before it.
+   */
   it('confirms-the-change-rather-than-returning-silently', async () => {
     const { onChange } = open()
     type('manage-passphrase-old', 'the old one')
@@ -190,8 +193,30 @@ describe('ManageWalletScreen passphrase change', () => {
 
     await waitFor(() => screen.getByTestId('manage-passphrase-done'))
     expect(onChange).toHaveBeenCalledWith('the old one', 'a new one')
-    expect(screen.getByTestId('manage-passphrase-done').textContent).toContain(
-      'The old one no longer works'
-    )
+    const done = screen.getByTestId('manage-passphrase-done').textContent
+    expect(done).toContain('The old one no longer opens it here')
+    expect(done).toContain('still opens any copy of this card taken before now')
+    expect(screen.queryByTestId('manage-passphrase-old-copy')).toBeNull()
+  })
+
+  /**
+   * INV-UI-87, INV-STORE-12. A change whose old copy could not be overwritten
+   * went through, so it is not shown as refused, and the copy left on the card
+   * is said, with why.
+   */
+  it('says-the-old-copy-is-still-on-the-card-when-it-could-not-be-overwritten', async () => {
+    open(vi.fn().mockResolvedValue('EIO: i/o error, write'))
+    type('manage-passphrase-old', 'the old one')
+    type('manage-passphrase-new', 'a new one')
+    type('manage-passphrase-confirm', 'a new one')
+    fireEvent.click(screen.getByTestId('manage-passphrase-submit'))
+
+    await waitFor(() => screen.getByTestId('manage-passphrase-old-copy'))
+    const left = screen.getByTestId('manage-passphrase-old-copy').textContent
+    expect(left).toContain('The passphrase is changed, and the old copy is still on the card')
+    expect(left).toContain('(EIO: i/o error, write)')
+    expect(left).toContain('the old passphrase opens it')
+    expect(screen.queryByTestId('manage-passphrase-done')).toBeNull()
+    expect(screen.queryByTestId('manage-passphrase-error')).toBeNull()
   })
 })

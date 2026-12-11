@@ -11,9 +11,13 @@
  * different wallet, with a different fingerprint and different addresses, and
  * nothing about the screen would say so until the user looked for coins that
  * were no longer anywhere they could reach.
+ *
+ * node:fs passes through, except that a test can fail every write in place,
+ * the way a card failing with EIO would, to see the answer say the copy under
+ * the old passphrase was left (INV-STORE-12).
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,6 +26,34 @@ import { Session } from '../src/session.js'
 import { WalletRegistry } from '../src/store/registry.js'
 import { WalletStore } from '../src/store/store.js'
 import type { BootAttestation } from '../src/boot/attestation.js'
+
+const card = vi.hoisted(() => ({ failOverwrite: false }))
+
+vi.mock('node:fs', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:fs')>()
+  const inPlace = new Set<number>()
+  return {
+    ...real,
+    openSync: (...args: Parameters<typeof real.openSync>) => {
+      const descriptor = real.openSync(...args)
+      if (args[1] === 'r+') inPlace.add(descriptor)
+      else inPlace.delete(descriptor)
+      return descriptor
+    },
+    writeSync: (
+      descriptor: number,
+      buffer: Uint8Array,
+      offset: number,
+      length: number,
+      position: number
+    ) => {
+      if (card.failOverwrite && inPlace.has(descriptor)) {
+        throw Object.assign(new Error('EIO: i/o error, write'), { code: 'EIO' })
+      }
+      return real.writeSync(descriptor, buffer, offset, length, position)
+    },
+  }
+})
 
 const FAST = { m: 8192, t: 1, p: 1 } as const
 const MNEMONIC =
@@ -70,6 +102,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  card.failOverwrite = false
   session.lock()
   rmSync(dir, { recursive: true, force: true })
 })
@@ -238,5 +271,33 @@ describe('wallets.passphrase', () => {
     await expect(
       call('wallets.passphrase', { oldPassphrase: OLD, newPassphrase: NEW })
     ).rejects.toThrow(/nothing to change/)
+  })
+
+  /**
+   * INV-STORE-12. The answer says when the copy under the old passphrase was
+   * left on the card, and why, and says nothing of it when it was
+   * overwritten. The change stands either way.
+   */
+  it('says-when-the-copy-under-the-old-passphrase-was-left-on-the-card', async () => {
+    const { id } = await makeWallet()
+    const overwritten = (await call('wallets.passphrase', {
+      oldPassphrase: OLD,
+      newPassphrase: NEW,
+    })) as { changed: boolean }
+    expect(overwritten.changed).toBe(true)
+    expect(overwritten).not.toHaveProperty('oldCopyLeft')
+
+    card.failOverwrite = true
+    const left = (await call('wallets.passphrase', {
+      oldPassphrase: NEW,
+      newPassphrase: OLD,
+    })) as { changed: boolean; oldCopyLeft?: string }
+    card.failOverwrite = false
+    expect(left.changed).toBe(true)
+    expect(left.oldCopyLeft).toMatch(/^EIO: /)
+
+    await call('session.lock')
+    await expect(call('wallets.unlock', { id, passphrase: NEW })).rejects.toThrow()
+    await call('wallets.unlock', { id, passphrase: OLD })
   })
 })

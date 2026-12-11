@@ -563,11 +563,22 @@ mnemonic restores the seed but not the quorums registered here or your cosigner
 names. A wrong old passphrase changes nothing and does not count toward the ten
 attempts that erase the wallet.
 
+Once the new one is saved, the copy sealed under the old one is overwritten. If
+the card refuses that, the device says so, and the change has still been made.
+**A copy of the card taken before the change still opens with the old
+passphrase**, so if you are changing it because someone saw it, treat any such
+copy as theirs.
+
 ### Erasing a wallet
 
 Type the wallet's name on the on-screen keyboard; a second tap is not enough.
 What you type shows in place of the keyboard's row of dots, to compare with the
 name in the header. Capitals and extra spaces are ignored.
+
+Erasing removes the sealed file and overwrites what it held where it lies. An
+SD card's controller can still keep old data out of reach of the device, so
+what protects anything left there is the passphrase, as before. The threat model
+says what erasing does not reach.
 
 Renaming requires the passphrase, because the name is sealed in the ciphertext.
 **A wrong passphrase there costs nothing** and does not count toward the

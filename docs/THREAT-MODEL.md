@@ -367,10 +367,19 @@ after a wrong answer, or a card too full to take the count, buys no guess
 (INV-STORE-4). Treat the ten attempts as protection against a passer-by, and
 the passphrase as protection against everyone else.
 
-**Erasure is not secure erasure.** The sealed blob is overwritten before it is
-unlinked, and on flash storage with wear levelling the old blocks survive that.
-The property being relied on is that what was written was encrypted before it
-reached the card, not that it was destroyed afterwards.
+**Erasure is not secure erasure.** Erasing a wallet removes its sealed blob and
+then overwrites the bytes it held in place, and syncs them. Every write that
+replaces the blob, a passphrase change included, overwrites the copy it
+replaced, and so does moving a wallet out of the single-wallet layout
+(INV-STORE-12). That reaches the blocks the filesystem keeps: read through the
+filesystem, or the partition block by block, the card has noise where the
+ciphertext was. It does not reach the card's own flash. An SD card's controller
+puts each write somewhere new and can keep the old data until it reuses that
+space, and only a direct flash read, out of scope below, gets at it. Copies an
+earlier build replaced are not reached either, and a copy of the card made
+before a passphrase change still opens with the old passphrase. The property
+being relied on is that what was written was encrypted before it reached the
+card, not that it was destroyed afterwards.
 
 **Sophisticated physical attack on the SD card or the SoC.** Chip decapping,
 glitching, cold boot attacks, and direct flash reads are all out of scope.
