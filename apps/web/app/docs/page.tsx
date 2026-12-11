@@ -43,7 +43,7 @@ export default async function DocsHome() {
   return (
     <DocsShell book={book} here="/docs">
       <header className="max-w-[46rem]">
-        <h1 className="font-display text-[2.25rem] leading-[1.1] tracking-[-0.015em] text-ink sm:text-[2.75rem]">
+        <h1 className="font-semibold text-[2.25rem] leading-[1.1] tracking-[-0.022em] text-ink sm:text-[2.75rem]">
           Documentation
         </h1>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">
@@ -57,7 +57,7 @@ export default async function DocsHome() {
         <h2 id="tasks" className="label">
           Start with a task
         </h2>
-        <ul className="mt-3 border-t border-line">
+        <ul className="mt-3 border-t-[1.5px] border-ink">
           {tasks.map((task) => (
             <li key={task.href} className="border-b border-line">
               <Link
@@ -81,7 +81,7 @@ export default async function DocsHome() {
       {book.groups.map((group) => (
         <section key={group.name} aria-label={group.name} className="mt-12">
           <h2 className="label">{group.name}</h2>
-          <ul className="mt-3 border-t border-line">
+          <ul className="mt-3 border-t-[1.5px] border-ink">
             {group.chapters.map((chapter) => (
               <li key={chapter.href} className="border-b border-line">
                 <Link

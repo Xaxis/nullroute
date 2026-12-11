@@ -21,7 +21,7 @@ export function PhaseTable({ phases }: { phases: readonly Phase[] }) {
     <div className="table-scroll">
       <table className="w-full border-collapse font-sans text-[0.875rem] leading-snug max-sm:block">
         <thead className="max-sm:hidden">
-          <tr className="bg-sunk text-left">
+          <tr className="text-left">
             <th scope="col" className="px-3.5 py-2.5 font-semibold text-ink w-12">
               Phase
             </th>

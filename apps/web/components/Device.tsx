@@ -8,10 +8,10 @@
  * which gen-device-shots passes in; its dm-verity root is a sample from the
  * gallery's fixtures, and every caption that shows it says so.
  *
- * ON A BLACK PLATE, NOT IN A DRAWN BEZEL. The panel is a flat 7 inch rectangle,
- * and a rendered plastic case would be the one dishonest pixel on a page about
- * not being lied to. The plate is the report's convention for a photographed
- * object, and it stays black in both themes because the panel does.
+ * IN THE PANEL'S OWN BLACK GLASS, NOT A DRAWN CASE. The panel is a flat 7 inch
+ * rectangle, and a rendered plastic case would be the one dishonest pixel on a
+ * page about not being lied to. The border is the drawing's line colour, so a
+ * screen reads as part of the same drawing set as the build.
  */
 
 export interface Screen {
@@ -85,7 +85,7 @@ export const SCREENS: readonly Screen[] = [
   },
 ]
 
-/** One screen on its plate, linking to the full-size overlay. */
+/** One screen in its glass, linking to the full-size overlay. */
 export function Shot({
   screen,
   eager = false,
@@ -106,13 +106,12 @@ export function Shot({
       className="block w-full h-auto rounded-[2px]"
     />
   )
-  const plate = 'block rounded-[6px] bg-plate p-2 sm:p-2.5 ring-1 ring-plate-line'
   return link ? (
-    <a href={`#shot-${screen.file}`} className={`${plate} transition-shadow hover:ring-signal`}>
+    <a href={`#shot-${screen.file}`} className="panel panel--link">
       {image}
     </a>
   ) : (
-    <div className={plate}>{image}</div>
+    <div className="panel">{image}</div>
   )
 }
 

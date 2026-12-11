@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { Mark } from '@/components/Mark'
 import { NavLinks } from '@/components/NavLinks'
-import { RevealObserver } from '@/components/stage/RevealObserver'
 import { Search } from '@/components/Search'
 import { ShortHash } from '@/components/report'
 import { readFacts } from '@/lib/facts'
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
     template: '%s | nullroute',
   },
   description:
-    'An air-gapped Bitcoin signer you build from a Raspberry Pi. A seed from dice rolls you can recompute by hand, transactions by QR code, deterministic signatures, and one hash over every file it runs. A draft signer profile and conformance kit any signer can run. Pre-release, unaudited, hardware bring-up next.',
+    'An air-gapped Bitcoin signer you build from a Raspberry Pi. A seed from dice rolls you can recompute by hand, transactions by QR code, deterministic signatures, and one hash over all of its own code. A draft signer profile and conformance kit any signer can run. Pre-release, unaudited, hardware bring-up next.',
   openGraph: {
     title: 'nullroute',
     description: 'An air-gapped Bitcoin signer you build from a Raspberry Pi.',
@@ -105,22 +104,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* The header wraps rather than scrolls. A horizontal scroller with no
             visible affordance had the last links off the right edge of a 320px
             screen, reachable only by a swipe nobody knew to try. */}
-        <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-[8px]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 min-h-14 py-2.5 flex flex-wrap items-center gap-x-7 gap-y-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 font-mono font-medium text-[0.9375rem] text-ink tracking-tight shrink-0"
-            >
+        <header className="site-header">
+          <div className="frame">
+            <Link href="/" className="brand">
               <Mark className="size-[1.125rem] shrink-0 text-signal" />
               nullroute
             </Link>
-            <nav
-              aria-label="Site"
-              className="order-2 basis-full sm:order-none sm:basis-auto flex flex-wrap items-center gap-x-6 gap-y-0 font-sans text-[0.875rem]"
-            >
+            <nav aria-label="Site" className="site-nav">
               <NavLinks />
             </nav>
-            <div className="ml-auto flex items-center gap-4 shrink-0">
+            <div className="site-tools">
               <Search />
               {/* Below lg the header has room for one row only if this goes;
                   the hero and the footer both link the source. */}
@@ -128,7 +121,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden lg:inline font-sans text-[0.875rem] text-body hover:text-ink transition-colors"
+                className="hidden lg:inline text-body hover:text-ink transition-colors"
               >
                 GitHub <span aria-hidden="true">&#8599;</span>
               </a>
@@ -142,68 +135,53 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="flex-1">
           {children}
         </main>
-        <RevealObserver />
 
-        <footer className="on-plate mt-12 border-t border-line">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
-            <div className="min-w-0 space-y-4">
-              <span className="inline-flex items-center gap-2 font-mono font-medium text-ink">
+        <footer className="site-footer">
+          <div className="frame">
+            <div className="min-w-0 space-y-3">
+              <span className="brand">
                 <Mark className="size-4 shrink-0 text-signal" />
                 nullroute
               </span>
-              <p className="font-sans text-[0.875rem] leading-relaxed text-body max-w-sm">
+              <p className="max-w-sm">
                 An open source, air-gapped Bitcoin signer for the Raspberry Pi. Pre-release and
                 unaudited: keep real money off it until hardware bring-up and an outside review are
                 both done.
               </p>
-              <p className="font-sans text-[0.8125rem] leading-relaxed text-muted max-w-sm">
+              <p className="max-w-sm text-[0.8125rem] text-muted">
                 Built from manifest root <ShortHash value={facts.rootHash} /> after a verification
                 run that {facts.passed ? 'passed' : 'FAILED'}. Every figure on this site is read
                 from the repository at build time.
               </p>
-              <p className="font-sans text-[0.8125rem] text-muted">
+              <p className="text-[0.8125rem] text-muted">
                 <a href={ADMIN_SIGNIN_URL} className="hover:text-ink transition-colors">
                   Maintainer sign-in
                 </a>
               </p>
             </div>
-            <div className="min-w-0 grid grid-cols-2 gap-x-8 gap-y-8 font-sans text-[0.875rem] sm:grid-cols-3">
-              {FOOTER.map((column) => (
-                <div key={column.title}>
-                  <div className="label mb-3">{column.title}</div>
-                  <ul className="space-y-2">
-                    {column.links.map((link) => (
-                      <li key={link.href}>
-                        {link.href.startsWith('http') ? (
-                          <a
-                            href={link.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-body hover:text-ink transition-colors"
-                          >
-                            {link.label} <span aria-hidden="true">&#8599;</span>
-                          </a>
-                        ) : (
-                          <Link
-                            href={link.href}
-                            className="text-body hover:text-ink transition-colors"
-                          >
-                            {link.label}
-                          </Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* SAY WHAT THE COUNTER DOES, on every page it runs on. The site
-              is the one part of this project that counts anything, and a
-              reader of a threat model is owed the boundary between the two
-              stated plainly rather than inferred from a policy header. */}
-          <div className="border-t border-line">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-2 font-sans text-[0.75rem] leading-relaxed text-muted">
+            {FOOTER.map((column) => (
+              <div key={column.title} className="min-w-0">
+                <h2>{column.title}</h2>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      {link.href.startsWith('http') ? (
+                        <a href={link.href} target="_blank" rel="noopener noreferrer">
+                          {link.label} <span aria-hidden="true">&#8599;</span>
+                        </a>
+                      ) : (
+                        <Link href={link.href}>{link.label}</Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {/* SAY WHAT THE COUNTER DOES, on every page it runs on. The site
+                is the one part of this project that counts anything, and a
+                reader of a threat model is owed the boundary between the two
+                stated plainly rather than inferred from a policy header. */}
+            <div className="site-footer-note space-y-2">
               <p className="max-w-[88ch]">
                 This website counts visits, without cookies: each page view sends the page, the
                 referring site, your browser and device type, and how long and how far the page was
@@ -212,7 +190,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 counting this browser. The device has no analytics: its frontend can reach nothing
                 but its own daemon (<span className="whitespace-nowrap">INV-NET-3</span>).
               </p>
-              <p>Type is Source Serif 4, IBM Plex and DejaVu Sans Mono, served from this domain.</p>
+              <p>
+                Type is IBM Plex and DejaVu Sans Mono, served from this domain. The drawings are
+                made from Raspberry Pi&rsquo;s published mechanical drawings.
+              </p>
             </div>
           </div>
         </footer>

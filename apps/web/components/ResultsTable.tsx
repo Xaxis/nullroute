@@ -67,7 +67,7 @@ export function ResultsTable({
     <div className="max-w-4xl overflow-hidden rounded-[4px] border border-line bg-surface">
       <table className="w-full border-collapse font-sans text-[0.8125rem] leading-snug sm:text-[0.875rem]">
         <thead>
-          <tr className="bg-sunk text-left">
+          <tr className="text-left">
             <th scope="col" className="px-3 py-2.5 font-semibold text-ink sm:px-3.5">
               Vector file and requirements
             </th>
@@ -133,7 +133,7 @@ export function ResultsTable({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t border-border bg-sunk">
+          <tr className="border-t-[1.5px] border-ink">
             <th scope="row" className="px-3 py-2.5 text-left font-semibold text-ink sm:px-3.5">
               {profile.caseCount} cases in {profile.vectors.length} files
             </th>

@@ -82,7 +82,7 @@ export default async function SectionPage({ params }: Props) {
         />
         <h1
           id={page.id}
-          className="font-display text-[2rem] leading-[1.12] tracking-[-0.015em] text-ink sm:text-[2.5rem]"
+          className="font-semibold text-[2rem] leading-[1.12] tracking-[-0.022em] text-ink sm:text-[2.5rem]"
         >
           {page.title}
         </h1>

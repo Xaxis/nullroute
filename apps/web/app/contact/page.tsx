@@ -1,4 +1,4 @@
-import { PageStage } from '../../components/stage/PageStage'
+import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import { ContactForm } from '../../components/ContactForm'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <PageStage title="Write to the maintainer">
+      <PageHead title="Write to the maintainer">
         <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed text-body">
           Questions about the device or the signer profile, feedback on the docs, an offer to review
           or contribute, funding, and press. A security flaw goes privately through the{' '}
@@ -30,8 +30,8 @@ export default function ContactPage() {
           </a>{' '}
           instead.
         </p>
-      </PageStage>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-14 sm:pt-16">
+      </PageHead>
+      <div className="frame pt-14 sm:pt-16">
         <div className="grid gap-12 pb-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
           <section aria-label="Message" className="min-w-0">
             <ContactForm />
@@ -39,7 +39,7 @@ export default function ContactPage() {
 
           <aside className="space-y-8 text-[0.9375rem] leading-relaxed text-body">
             <div>
-              <h2 className="font-display text-[1.25rem] leading-snug text-ink">
+              <h2 className="font-semibold text-[1.25rem] leading-snug text-ink">
                 A security flaw?
               </h2>
               <p className="mt-2">
@@ -51,7 +51,7 @@ export default function ContactPage() {
               </p>
             </div>
             <div>
-              <h2 className="font-display text-[1.25rem] leading-snug text-ink">
+              <h2 className="font-semibold text-[1.25rem] leading-snug text-ink">
                 A bug or an idea?
               </h2>
               <p className="mt-2">
@@ -63,7 +63,7 @@ export default function ContactPage() {
               </p>
             </div>
             <div>
-              <h2 className="font-display text-[1.25rem] leading-snug text-ink">
+              <h2 className="font-semibold text-[1.25rem] leading-snug text-ink">
                 What this form keeps
               </h2>
               <p className="mt-2">

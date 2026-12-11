@@ -1,0 +1,162 @@
+/**
+ * The two drawings the site shows, as functions of the one number that moves
+ * each: the hero's turn, and the parts drawing's assembly.
+ *
+ * Shared by the page (the static frame, rendered at build time) and the
+ * client (the same drawing in motion), so the frame a reader without
+ * JavaScript sees is the moving drawing at rest.
+ */
+
+import {
+  anchor,
+  assemble,
+  bounds,
+  dimension,
+  prims,
+  project,
+  type Camera,
+  type Prim,
+} from './model'
+import { BOARD_EDGES, CALLOUTS, GLASS_EDGES, LABELLED, die, referenceBuild } from './device'
+
+export const LOCK_SCREEN = { href: '/device/lock.png', w: 1600, h: 960 } as const
+
+export interface Frame {
+  readonly prims: readonly Prim[]
+}
+
+export type ViewBox = readonly [number, number, number, number]
+
+/** The hero's turn, in degrees of yaw, either side of rest. */
+export const HERO_YAW = { rest: -26, swing: 9 } as const
+const HERO_PITCH = 10
+const HERO_SCALE = 3.1
+
+const build = referenceBuild(LOCK_SCREEN)
+const heroParts = [...build, ...die([-112, -76, 30], 18)]
+
+/** The assembled build at a yaw, with the glass dimensioned. */
+export function heroFrame(yaw: number): Frame {
+  const cam: Camera = { yaw, pitch: HERO_PITCH, scale: HERO_SCALE }
+  const drawn = project(assemble(heroParts, 0), cam)
+  const g = LABELLED.glass
+  return {
+    prims: [
+      ...prims(drawn),
+      ...dimension(
+        GLASS_EDGES.bottomLeft,
+        GLASS_EDGES.bottomRight,
+        [0, -1, 0],
+        13,
+        String(g.w),
+        cam
+      ),
+      ...dimension(GLASS_EDGES.bottomLeft, GLASS_EDGES.topLeft, [-1, 0, 0], 13, String(g.h), cam),
+    ],
+  }
+}
+
+/** A view box that holds every frame of a motion, so nothing jumps. */
+function union(boxes: readonly ViewBox[], pad: number): ViewBox {
+  const x0 = Math.min(...boxes.map((b) => b[0]))
+  const y0 = Math.min(...boxes.map((b) => b[1]))
+  const x1 = Math.max(...boxes.map((b) => b[0] + b[2]))
+  const y1 = Math.max(...boxes.map((b) => b[1] + b[3]))
+  return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad]
+}
+
+function boxOf(cam: Camera, t: number, parts = heroParts): ViewBox {
+  const b = bounds(project(assemble(parts, t), cam))
+  return [b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0]
+}
+
+export const HERO_VIEWBOX: ViewBox = union(
+  [-1, -0.5, 0, 0.5, 1].map((k) =>
+    boxOf({ yaw: HERO_YAW.rest + k * HERO_YAW.swing, pitch: HERO_PITCH, scale: HERO_SCALE }, 0)
+  ),
+  48
+)
+
+const PARTS_CAM: Camera = { yaw: 142, pitch: 18, scale: 2.7 }
+const partsBuild = [...build, ...die([-118, -64, -44], 16, [0, 0, 0])]
+/** Balloon columns sit this far outside the fully exploded drawing. */
+const COLUMN_GAP = 34
+
+const exploded = boxOf(PARTS_CAM, 1, partsBuild)
+const COLUMNS = { left: exploded[0] - COLUMN_GAP, right: exploded[0] + exploded[2] + COLUMN_GAP }
+
+/**
+ * The build exploded by `t` (0 assembled, 1 apart), seen from behind, with
+ * numbered balloons in two columns and the board dimensioned. The balloons
+ * keep their columns as the parts move, so the numbers stay where the table
+ * beside them can be read against them.
+ */
+export function partsFrame(t: number): Frame {
+  const parts = assemble(partsBuild, t)
+  const drawn = project(parts, PARTS_CAM)
+  const offsetOf = (name: string): readonly [number, number, number] =>
+    parts.find((p) => p.name === name)?.offset ?? [0, 0, 0]
+  const mid = COLUMNS.left + (COLUMNS.right - COLUMNS.left) / 2
+  const points = [
+    ...CALLOUTS.map((c) => ({ n: c.n, xy: anchor(c.at, offsetOf(c.part), PARTS_CAM) })),
+    { n: 5, xy: anchor([-118, -56, -44], offsetOf('die'), PARTS_CAM) },
+  ]
+  const balloons: Prim[] = []
+  for (const side of ['left', 'right'] as const) {
+    const mine = points
+      .filter((p) => p.xy[0] < mid === (side === 'left'))
+      .sort((a, b) => a.xy[1] - b.xy[1])
+    let last = -Infinity
+    for (const p of mine) {
+      const y = Math.max(p.xy[1], last + 34)
+      last = y
+      const x = COLUMNS[side]
+      const shoulder = side === 'left' ? x + 25 : x - 25
+      const edge = side === 'left' ? x + 11 : x - 11
+      balloons.push(
+        {
+          k: 'path',
+          cls: 'leader',
+          d: `M${String(p.xy[0])} ${String(p.xy[1])}L${String(shoulder)} ${String(y)}L${String(edge)} ${String(y)}`,
+        },
+        { k: 'circle', cls: 'leader-dot', x: p.xy[0], y: p.xy[1], r: 2.2 },
+        { k: 'circle', cls: 'balloon', x, y, r: 11 },
+        { k: 'text', cls: 'balloon-text', x, y, angle: 0, text: String(p.n) }
+      )
+    }
+  }
+  const b = LABELLED.board
+  const off = offsetOf('board')
+  return {
+    prims: [
+      ...prims(drawn),
+      ...dimension(
+        BOARD_EDGES.bottomLeft,
+        BOARD_EDGES.bottomRight,
+        [0, -1, 0],
+        10,
+        String(b.w),
+        PARTS_CAM,
+        off
+      ),
+      ...dimension(
+        BOARD_EDGES.bottomLeft,
+        BOARD_EDGES.topLeft,
+        [-1, 0, 0],
+        10,
+        String(b.h),
+        PARTS_CAM,
+        off
+      ),
+      ...balloons,
+    ],
+  }
+}
+
+export const PARTS_VIEWBOX: ViewBox = union(
+  [
+    [COLUMNS.left - 12, exploded[1], COLUMNS.right - COLUMNS.left + 24, exploded[3]],
+    boxOf(PARTS_CAM, 0, partsBuild),
+  ],
+  20
+)

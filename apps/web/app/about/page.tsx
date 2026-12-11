@@ -1,5 +1,4 @@
-import { ExitScene } from '../../components/stage/ExitScene'
-import { PageStage } from '../../components/stage/PageStage'
+import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -76,15 +75,14 @@ const FACTS: readonly (readonly [string, ReactNode])[] = [
 export default function AboutPage() {
   return (
     <>
-      <PageStage title="About nullroute" scene={<ExitScene />}>
+      <PageHead title="About nullroute">
         <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed text-body">
           nullroute is written in public by one maintainer under the MIT licence. This page says who
           that is, what happens to your funds if the project stops, and where help would make the
           most difference.
         </p>
-      </PageStage>
-      {/* The stage's edge is the first rule, so nothing under it draws another. */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      </PageHead>
+      <div className="frame">
         <div className="grid gap-x-16 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <aside
             aria-label="The project at a glance"
@@ -101,7 +99,7 @@ export default function AboutPage() {
               ))}
             </dl>
           </aside>
-          <div className="min-w-0 [&>section:first-child]:border-t-0">
+          <div className="min-w-0">
             <Section title="Who maintains it" id="who">
               <Prose>
                 <p>
@@ -164,9 +162,9 @@ export default function AboutPage() {
                   The repository is MIT licensed. The official BIP test vectors in it are copies,
                   and keep the terms of the BIPs they come from, and the wallet exports in{' '}
                   <A href="/docs/interop">spec/interop</A> stay under Sparrow&rsquo;s Apache 2.0,
-                  its licence beside them. The typefaces on this site are Source Serif 4 and IBM
-                  Plex under the SIL Open Font Licence and DejaVu Sans Mono under its own free
-                  licence, self-hosted, with the licence texts beside the files.{' '}
+                  its licence beside them. The typefaces on this site are IBM Plex under the SIL
+                  Open Font Licence and DejaVu Sans Mono under its own free licence, self-hosted,
+                  with the licence texts beside the files.{' '}
                   <Link href="/docs/contributing" className="link">
                     How to contribute
                   </Link>

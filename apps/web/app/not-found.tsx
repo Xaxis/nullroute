@@ -30,7 +30,7 @@ const PLACES: readonly (readonly [string, string, string])[] = [
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-16 pb-24 sm:px-6 sm:pt-24">
-      <h1 className="font-display text-[2.25rem] leading-[1.08] tracking-[-0.02em] text-ink sm:text-[3rem]">
+      <h1 className="font-semibold text-[2.25rem] leading-[1.08] tracking-[-0.02em] text-ink sm:text-[3rem]">
         Page not found
       </h1>
       <p className="mt-5 max-w-[34rem] text-[1.0625rem] leading-relaxed text-body">

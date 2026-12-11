@@ -1,5 +1,4 @@
-import { PageStage } from '../../components/stage/PageStage'
-import { PhaseStack } from '../../components/stage/PhaseStack'
+import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { readLog, readPhases } from '../../lib/status'
@@ -90,7 +89,7 @@ export default function StatusPage() {
 
   return (
     <>
-      <PageStage title="Status and roadmap" scene={<PhaseStack phases={phases} />}>
+      <PageHead title="Status and roadmap">
         <Prose className="mt-6 text-[1.125rem]">
           <p>
             The signer is phases 1 to 4. The wallet layer, phase 5, is a lower assurance tier, and
@@ -99,9 +98,8 @@ export default function StatusPage() {
             until then.
           </p>
         </Prose>
-      </PageStage>
-      {/* The stage's own edge is the first rule; a section rule 24px under it doubled it. */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 [&>section:first-child]:border-t-0">
+      </PageHead>
+      <div className="frame">
         <Section title="What is built" id="phases">
           <Figure
             title="Phases, as the README states them"
@@ -130,12 +128,12 @@ export default function StatusPage() {
         </Section>
 
         <Section title="What comes next" id="next">
-          <ol className="space-y-px overflow-hidden rounded-[4px] border border-line bg-line">
+          <ol className="border-t-[1.5px] border-ink">
             {/* One header for the column, rather than the same label in every
                 row; each row keeps it for a screen reader. */}
             <li
               aria-hidden="true"
-              className="hidden bg-surface px-5 py-3 md:grid md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
+              className="hidden border-b border-ink py-2.5 md:grid md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
             >
               <span />
               <span className="label">Milestone</span>
@@ -144,11 +142,11 @@ export default function StatusPage() {
             {NEXT.map((step, i) => (
               <li
                 key={step.title}
-                className="grid gap-4 bg-surface px-5 py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
+                className="grid gap-4 border-b border-line py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
               >
                 <span className="font-mono text-sm text-signal tabular-nums">{String(i + 1)}</span>
                 <div className="min-w-0">
-                  <h3 className="font-display text-[1.25rem] leading-snug text-ink">
+                  <h3 className="font-semibold text-[1.25rem] leading-snug text-ink">
                     {step.title}
                   </h3>
                   <p className="mt-2 text-[1rem] leading-relaxed text-body">{step.proves}</p>

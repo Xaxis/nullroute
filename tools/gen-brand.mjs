@@ -11,7 +11,7 @@
  * rather than restated, for the same reason.
  *
  * WHY A BROWSER. The PNGs need text in the site's own type, which is the
- * self-hosted Source Serif 4 and IBM Plex under apps/web/public/fonts. The card
+ * self-hosted IBM Plex under apps/web/public/fonts. The card
  * page embeds those exact files, so the preview a link shows is set in the
  * faces the site is set in. The images are committed, because Vercel builds
  * without a browser.
@@ -77,7 +77,8 @@ function token(name, theme = 'light') {
   return match[1].replace(/\s+/g, ' ').trim()
 }
 const T = {
-  tile: token('plate'),
+  // The dark paper: the tile the device's own mark sits on.
+  tile: token('paper', 'dark'),
   mark: token('signal', 'dark'),
   paper: token('paper'),
   surface: token('surface'),
@@ -93,7 +94,6 @@ const FONT_DIR = join(WEB, 'public/fonts')
 const font = (family, file, weight) =>
   `@font-face { font-family: '${family}'; font-weight: ${String(weight)}; src: url(data:font/woff2;base64,${readFileSync(join(FONT_DIR, file)).toString('base64')}) format('woff2'); }`
 const FONTS = [
-  font('Card Display', 'SourceSerif4Display-Semibold.woff2', 600),
   font('Card Sans', 'IBMPlexSans-Regular-Latin1.woff2', 400),
   font('Card Sans', 'IBMPlexSans-SemiBold-Latin1.woff2', 600),
   font('Card Mono', 'IBMPlexMono-Medium-Latin1.woff2', 500),
@@ -137,13 +137,13 @@ function iconPage(square) {
 }
 
 /**
- * The social card, as the site's first screen: the report header, the
- * headline, and what the thing is.
+ * The social card, as the site's first screen: the name, the headline, and a
+ * title block saying what the thing is.
  *
  * The same words the home page opens with and nothing added, because a link
  * preview is the site speaking about itself where the threat model is not
  * beside it to qualify anything. Paper and ink, the site's light theme, set in
- * the site's own faces.
+ * the site's own faces and ruled like its sheets.
  */
 function cardPage() {
   const { ring, slash, stroke } = MARK
@@ -157,39 +157,42 @@ function cardPage() {
     html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
     body {
       box-sizing: border-box;
-      padding: 64px 80px 68px;
+      padding: 60px 72px 64px;
       display: flex; flex-direction: column; justify-content: space-between;
       background: ${T.paper};
       color: ${T.ink};
       font-family: 'Card Sans', sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    .top { display: flex; align-items: center; justify-content: space-between; }
+    .top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 22px; border-bottom: 2px solid ${T.ink};
+    }
     .name { display: flex; align-items: center; gap: 14px; }
     .word { font-family: 'Card Mono', monospace; font-size: 32px; font-weight: 500; letter-spacing: -0.01em; }
     .host { font-family: 'Card Mono', monospace; font-size: 22px; color: ${T.muted}; }
     h1 {
-      margin: 0; font-family: 'Card Display', serif; font-weight: 600;
-      font-size: 78px; line-height: 1.04; letter-spacing: -0.02em;
+      margin: 0; max-width: 15em; font-weight: 600;
+      font-size: 72px; line-height: 1.04; letter-spacing: -0.03em;
     }
-    h1 span { display: block; color: ${T.muted}; }
-    .head {
-      display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 1px;
-      background: ${T.line}; border: 1px solid ${T.line}; border-radius: 6px; overflow: hidden;
+    .block {
+      display: grid; grid-template-columns: 1.5fr 1fr 1fr;
+      border-top: 2px solid ${T.ink}; border-bottom: 2px solid ${T.ink};
     }
-    .head > div { background: ${T.surface}; padding: 16px 20px 18px; }
+    .block > div { padding: 16px 20px 18px; border-left: 1px solid ${T.line}; }
+    .block > div:first-child { border-left: 0; padding-left: 0; }
     .k {
-      font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-      color: ${T.muted};
+      font-family: 'Card Mono', monospace; font-size: 15px; font-weight: 500;
+      letter-spacing: 0.08em; text-transform: uppercase; color: ${T.muted};
     }
-    .v { margin-top: 6px; font-size: 22px; color: ${T.ink}; }
+    .v { margin-top: 6px; font-size: 23px; color: ${T.ink}; }
   </style></head><body>
     <div class="top">
       <div class="name">${glyph}<span class="word">nullroute</span></div>
       <span class="host">nullroute.diy</span>
     </div>
-    <h1>An air-gapped Bitcoin signer<span>you build from a Raspberry Pi.</span></h1>
-    <div class="head">
+    <h1>An air-gapped Bitcoin signer you build from a Raspberry Pi</h1>
+    <div class="block">
       <div><div class="k">Seed</div><div class="v">SHA-256 of a hundred dice rolls</div></div>
       <div><div class="k">Transport</div><div class="v">QR codes, both ways</div></div>
       <div><div class="k">Licence</div><div class="v">MIT, open source</div></div>

@@ -74,47 +74,8 @@ export function Source({ children }: { children: ReactNode }) {
 }
 
 /**
- * A shell transcript: commands and their real output.
- *
- * Commands are selectable in one tap and the prompt is not, so what lands on
- * the clipboard is exactly what to run.
- */
-export function Transcript({
-  lines,
-  label,
-  className = '',
-}: {
-  lines: readonly { cmd?: string; out?: ReactNode }[]
-  label: string
-  className?: string
-}) {
-  return (
-    <div
-      className={`rounded-[4px] border border-line bg-sunk overflow-x-auto ${className}`}
-      tabIndex={0}
-      role="region"
-      aria-label={label}
-    >
-      <pre className="transcript px-4 py-3.5 sm:px-5 sm:py-4 whitespace-pre-wrap [overflow-wrap:anywhere]">
-        {lines.map((line, i) => (
-          <span key={i} className="block">
-            {line.cmd !== undefined && (
-              <>
-                <span className="prompt">$ </span>
-                <span className="cmd">{line.cmd}</span>
-              </>
-            )}
-            {line.out !== undefined && <span className="block">{line.out}</span>}
-          </span>
-        ))}
-      </pre>
-    </div>
-  )
-}
-
-/**
- * One section of a page: a number and a heading in the left rail on wide
- * screens, above the content on narrow ones.
+ * One section of a page, opened like the front page's sheets: a rule in ink
+ * and the heading directly under it.
  */
 export function Section({
   title,
@@ -130,9 +91,9 @@ export function Section({
   return (
     <section
       {...(id === undefined ? {} : { id })}
-      className={`scroll-mt-20 border-t border-line py-14 sm:py-16 ${className}`}
+      className={`scroll-mt-20 border-t border-ink pt-4 pb-16 sm:pb-20 ${className}`}
     >
-      <h2 className="max-w-[26ch] font-display text-[1.75rem] leading-[1.15] tracking-[-0.015em] text-ink sm:text-[2.125rem]">
+      <h2 className="max-w-[26ch] font-semibold text-[1.5rem] leading-[1.15] tracking-[-0.018em] text-ink sm:text-[1.625rem]">
         {title}
       </h2>
       <div className="mt-6">{children}</div>

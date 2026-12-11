@@ -13,7 +13,7 @@ type State =
 // Focus is an orange edge and halo rather than the site's offset outline,
 // whose small radius would square off the field's corners while it is focused.
 const INPUT =
-  'mt-1.5 block w-full rounded-[6px] border border-border bg-paper px-3 py-2.5 font-sans text-[1rem] font-normal text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted focus:border-signal focus:ring-[3px] focus:ring-signal/25 aria-[invalid=true]:border-caution-line'
+  'mt-1.5 block w-full rounded-[3px] border border-border bg-paper px-3 py-2.5 font-sans text-[1rem] font-normal text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted focus:border-signal focus:ring-[3px] focus:ring-signal/25 aria-[invalid=true]:border-caution-line'
 
 const LABEL = 'block font-sans text-[0.875rem] font-medium text-ink'
 
@@ -143,9 +143,9 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-[8px] border border-verify-line bg-verify-fill px-5 py-5"
+        className="rounded-[3px] border border-verify-line bg-verify-fill px-5 py-5"
       >
-        <p className="font-display text-[1.375rem] leading-snug text-ink">Sent. Thank you.</p>
+        <p className="font-semibold text-[1.375rem] leading-snug text-ink">Sent. Thank you.</p>
         <p className="mt-2 text-[1rem] leading-relaxed text-body">
           Any reply goes to <span className="font-medium text-ink">{state.email}</span>.
         </p>
@@ -265,7 +265,7 @@ export function ContactForm() {
       </div>
       <div aria-live="polite">
         {error ? (
-          <p className="rounded-[6px] border border-caution-line bg-caution-fill px-3.5 py-2.5 text-[0.9375rem] text-caution">
+          <p className="rounded-[3px] border border-caution-line bg-caution-fill px-3.5 py-2.5 text-[0.9375rem] text-caution">
             {error}
           </p>
         ) : null}

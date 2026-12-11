@@ -47,7 +47,7 @@ export default async function ChapterPage({ params }: Props) {
     <DocsShell book={book} here={chapter.href}>
       <article className="max-w-[46rem]">
         <Crumbs trail={[{ href: '/docs', label: 'Docs' }]} current={chapter.meta.group} />
-        <h1 className="font-display text-[2.25rem] leading-[1.1] tracking-[-0.015em] text-ink sm:text-[2.75rem]">
+        <h1 className="font-semibold text-[2.25rem] leading-[1.1] tracking-[-0.022em] text-ink sm:text-[2.75rem]">
           {chapter.meta.title}
         </h1>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">{chapter.meta.summary}</p>

@@ -193,7 +193,7 @@ export function Search() {
         type="button"
         onClick={open}
         aria-label="Search the docs"
-        className="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] text-muted hover:border-border hover:text-ink transition-colors"
+        className="inline-flex items-center gap-2 rounded-[3px] border border-line bg-surface px-2.5 py-1.5 text-[0.8125rem] text-muted hover:border-border hover:text-ink transition-colors"
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none">
           <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
@@ -212,7 +212,7 @@ export function Search() {
           // A click on the backdrop lands on the dialog itself.
           if (event.target === event.currentTarget) close()
         }}
-        className="m-0 mx-auto mt-[8vh] w-[min(42rem,calc(100vw-2rem))] max-h-[80vh] overflow-hidden rounded-xl border border-border bg-surface p-0 text-body shadow-2xl backdrop:bg-black/55"
+        className="m-0 mx-auto mt-[8vh] w-[min(42rem,calc(100vw-2rem))] max-h-[80vh] overflow-hidden rounded-[4px] border border-border bg-surface p-0 text-body shadow-2xl backdrop:bg-black/55"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
           <svg
@@ -250,7 +250,7 @@ export function Search() {
           <button
             type="button"
             onClick={close}
-            className="shrink-0 rounded-md border border-line px-2 py-1 font-mono text-[0.6875rem] text-muted hover:text-ink"
+            className="shrink-0 rounded-[3px] border border-line px-2 py-1 font-mono text-[0.6875rem] text-muted hover:text-ink"
           >
             Esc
           </button>
@@ -273,7 +273,7 @@ export function Search() {
                         event.preventDefault()
                         go(item.href)
                       }}
-                      className="block rounded-md px-3 py-2 text-[0.9375rem] text-ink hover:bg-sunk"
+                      className="block rounded-[3px] px-3 py-2 text-[0.9375rem] text-ink hover:bg-sunk"
                     >
                       {item.label}
                     </a>
@@ -305,7 +305,7 @@ export function Search() {
                     onMouseEnter={() => {
                       setActive(i)
                     }}
-                    className={`block rounded-lg px-3 py-2.5 ${i === active ? 'bg-sunk' : ''}`}
+                    className={`block rounded-[3px] px-3 py-2.5 ${i === active ? 'bg-sunk' : ''}`}
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-semibold text-ink leading-snug">{hit.page.t}</span>

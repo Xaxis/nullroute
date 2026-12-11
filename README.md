@@ -7,8 +7,8 @@
 
 An air-gapped Bitcoin signing device you build from a Raspberry Pi. You roll
 100 dice, it turns them into a seed by a rule you can repeat with `sha256sum`,
-and before it asks for a PIN it shows one hash over every file it runs, for you
-to compare with your own build.
+and before it asks for a PIN it shows one hash over all of its own code, for
+you to compare with your own build.
 
 > **Pre-1.0 and unaudited, with hardware bring-up on a Raspberry Pi 5 and a Pi 4 next.
 > Keep real money off it until both are done.** See [Status](#status).

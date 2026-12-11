@@ -8,18 +8,15 @@
 # part of any check: the files are committed, and nothing in `make` runs this.
 # Run it on the same pins and the outputs are what SOURCES.md lists.
 #
-# WHY THESE CUTS. Source Serif 4's variable roman is 427 KB as released, and
-# 189 KB even cut to Latin, because its optical-size axis carries many masters.
-# The site needs three styles: text roman and italic for prose, and the
-# display semibold for headings, which is the optical size the variable font
-# would pick at that size anyway. As static cuts cut to Latin they total about
-# 125 KB. IBM Plex ships its own Latin-1 split files, copied as released.
+# WHY THESE CUTS. The site is set in one family, IBM Plex, which ships its own
+# Latin-1 split files; they are copied as released. (Source Serif 4 set the
+# headings until the site's redesign in December 2026 and is no longer used.)
 #
 # The device draws hashes in DejaVu Sans Mono, and the site uses the same face
 # for hashes so the glyphs a reader compares on the page are the glyphs the
 # panel shows. It is cut to the characters a hash display needs.
 #
-# Licences: Source Serif 4 and IBM Plex are under the SIL Open Font License
+# Licences: IBM Plex is under the SIL Open Font License
 # 1.1, copied beside the files. DejaVu is under the Bitstream Vera licence with
 # DejaVu's changes in the public domain, also copied.
 set -eu
@@ -36,9 +33,6 @@ if [ -n "$(ls -A "$WORK")" ]; then
 fi
 
 GH=https://github.com
-SERIF_URL="$GH/adobe-fonts/source-serif/releases/download/4.005R/source-serif-4.005_WOFF2.zip"
-SERIF_SHA=af10e80dcd2296748b04cb9917db9f7ba0ae65101165fd2f0c16b9812d9abd28
-SERIF_LICENSE="https://raw.githubusercontent.com/adobe-fonts/source-serif/4.005R/LICENSE.md"
 SANS_URL="$GH/IBM/plex/releases/download/%40ibm%2Fplex-sans%401.1.0/ibm-plex-sans.zip"
 SANS_SHA=fb365d910566e6d199cc2c15579a7dd9a267128e18431a394ed81f1970c69200
 MONO_URL="$GH/IBM/plex/releases/download/%40ibm%2Fplex-mono%402.5.0/ibm-plex-mono.zip"
@@ -54,16 +48,10 @@ fetch() {
   (cd "$WORK" && mkdir -p "${2%.zip}" && cd "${2%.zip}" && unzip -q "../$2")
 }
 
-fetch "$SERIF_URL" serif.zip "$SERIF_SHA"
 fetch "$SANS_URL" sans.zip "$SANS_SHA"
 fetch "$MONO_URL" mono.zip "$MONO_SHA"
 fetch "$DEJAVU_URL" dejavu.zip "$DEJAVU_SHA"
-curl -fsSL -o "$WORK/serif-LICENSE.md" "$SERIF_LICENSE"
 
-# Basic Latin, Latin-1, the general punctuation this site sets (curly quotes,
-# dashes it does not use but a quoted source might, the ellipsis, the middle
-# dot), arrows, the multiplication and minus signs, and the non-breaking space.
-TEXT='U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2190-2193,U+2212,U+2715,U+FEFF'
 # A hash display: hex digits, the ellipsis that elides the middle, separators.
 HEX='U+0020,U+002D,U+002E,U+0030-0039,U+003A,U+0041-0046,U+0061-0066,U+2026'
 
@@ -73,17 +61,12 @@ subset() {
 }
 
 mkdir -p "$OUT"
-SERIF_DIR="$WORK/serif/source-serif-4.005_WOFF2/OTF"
-subset "$SERIF_DIR/SourceSerif4-Regular.otf.woff2" "$TEXT" "$OUT/SourceSerif4-Regular.woff2"
-subset "$SERIF_DIR/SourceSerif4-It.otf.woff2" "$TEXT" "$OUT/SourceSerif4-Italic.woff2"
-subset "$SERIF_DIR/SourceSerif4Display-Semibold.otf.woff2" "$TEXT" "$OUT/SourceSerif4Display-Semibold.woff2"
 cp "$WORK/sans/ibm-plex-sans/fonts/split/woff2/IBMPlexSans-Regular-Latin1.woff2" "$OUT/"
 cp "$WORK/sans/ibm-plex-sans/fonts/split/woff2/IBMPlexSans-SemiBold-Latin1.woff2" "$OUT/"
 cp "$WORK/mono/ibm-plex-mono/fonts/split/woff2/IBMPlexMono-Regular-Latin1.woff2" "$OUT/"
 cp "$WORK/mono/ibm-plex-mono/fonts/split/woff2/IBMPlexMono-Medium-Latin1.woff2" "$OUT/"
 subset "$WORK/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono.ttf" "$HEX" "$OUT/DejaVuSansMono-Hex.woff2"
 
-cp "$WORK/serif-LICENSE.md" "$OUT/LICENSE-SourceSerif4.txt"
 cp "$WORK/sans/ibm-plex-sans/LICENSE.txt" "$OUT/LICENSE-IBMPlex.txt"
 cp "$WORK/dejavu/dejavu-fonts-ttf-2.37/LICENSE" "$OUT/LICENSE-DejaVu.txt"
 

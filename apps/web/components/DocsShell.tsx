@@ -29,7 +29,7 @@ export function DocsShell({
   const shown = toc.filter((h) => h.depth === 3)
   const chapter = book.chapters.find((c) => here === c.href || here.startsWith(`${c.href}/`))
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6">
+    <div className="frame">
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[15rem_minmax(0,1fr)_12.5rem]">
         <aside className="hidden lg:block sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto overflow-x-hidden py-10 pl-3 pr-3 -ml-3">
           <DocsNav book={book} here={here} />
@@ -101,7 +101,7 @@ function DocsNav({ book, here }: { book: Book; here: string }) {
       <Link
         href="/docs"
         aria-current={here === '/docs' ? 'page' : undefined}
-        className={`block rounded-md px-2.5 py-1.5 -mx-2.5 ${
+        className={`block rounded-[3px] px-2.5 py-1.5 -mx-2.5 ${
           here === '/docs' ? 'bg-sunk text-ink font-semibold' : 'text-body hover:text-ink'
         }`}
       >
@@ -116,7 +116,7 @@ function DocsNav({ book, here }: { book: Book; here: string }) {
                 <Link
                   href={chapter.href}
                   aria-current={here === chapter.href ? 'page' : undefined}
-                  className={`block rounded-md px-2.5 py-1.5 -mx-2.5 leading-snug ${
+                  className={`block rounded-[3px] px-2.5 py-1.5 -mx-2.5 leading-snug ${
                     here === chapter.href
                       ? 'bg-sunk text-ink font-semibold'
                       : chapter === current

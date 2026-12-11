@@ -1,5 +1,4 @@
-import { AreaDeck } from '../../components/stage/AreaDeck'
-import { PageStage } from '../../components/stage/PageStage'
+import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
@@ -96,7 +95,7 @@ function changedBy(findings: readonly Finding[]): string {
 function Head({ title, children }: { title: string; children?: string }) {
   return (
     <div className="max-w-2xl">
-      <h2 className="font-display text-[1.75rem] leading-[1.15] tracking-[-0.015em] text-ink sm:text-[2.125rem]">
+      <h2 className="font-semibold text-[1.75rem] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[2.125rem]">
         {title}
       </h2>
       {children === undefined ? null : (
@@ -124,36 +123,36 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <PageStage title="The signer profile" scene={<AreaDeck areas={profile.areas} />}>
+      <PageHead title="The signer profile">
         <p className="mt-6 max-w-2xl text-[1.125rem] leading-relaxed text-body">
           What an air-gapped signer should have to show you, and what it should refuse to do.
           Air-gapped signers agree by convention on things no BIP writes down. The profile writes
           them down as requirements, each naming the check that decides it, and the conformance kit
           turns the testable ones into JSON vectors any signer can run.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <Link href={fullText} className="btn btn-primary">
             Read the profile
           </Link>
-          <Link href={kit} className="btn btn-secondary">
+          <Link href={kit} className="text-link">
             Run the kit
           </Link>
           <a
             href={`${REPO_URL}/issues`}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-3 sm:px-2 text-[0.9375rem] font-semibold text-body hover:text-ink transition-colors"
+            className="text-link"
           >
             Argue with it <span aria-hidden="true">&#8599;</span>
           </a>
         </div>
-      </PageStage>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      </PageHead>
+      <div className="frame">
         <div className="pb-16">
           {/* THE DOCUMENT'S STATE, AT THE TOP, the way a standards body puts it
             on a draft. A reader should not have to reach the change log to
             learn that nobody has adopted this yet. */}
-          <dl className="mt-12 reveal-rows grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
             {[
               ['State', `Draft ${profile.header.version}`],
               ['Last changed', profile.header.changed],
@@ -260,10 +259,10 @@ export default async function ProfilePage() {
             nullroute is held to the profile as one implementation among others, not as its
             reference. Most requirements are met; the rest wait on hardware or a manual procedure.
           </Head>
-          <div className="mt-8 max-w-4xl table-scroll card overflow-hidden">
+          <div className="mt-8 max-w-4xl table-scroll">
             <table className="w-full border-collapse text-[0.875rem] leading-snug max-sm:text-[0.8125rem]">
               <thead>
-                <tr className="bg-sunk text-left">
+                <tr className="text-left">
                   <th scope="col" className="px-4 py-3 max-sm:px-2 font-semibold text-ink">
                     Area
                   </th>
@@ -328,7 +327,7 @@ export default async function ProfilePage() {
             </table>
           </div>
 
-          <h3 className="mt-12 font-display text-[1.375rem] leading-snug text-ink">
+          <h3 className="mt-12 font-semibold text-[1.375rem] leading-snug text-ink">
             {openRows.length} requirements this device does not yet fully meet
           </h3>
           <ul className="mt-4 max-w-4xl border-t border-line">

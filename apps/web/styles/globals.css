@@ -1,31 +1,30 @@
 @import 'tailwindcss';
-@import './motion.css';
+@import './sheet.css';
 
 /*
  * nullroute.diy
  *
- * A PRODUCT PAGE AND A DOCUMENTATION SET. It was laid out as a test report,
- * numbered figures and a source line under everything, and read as an audit
- * nobody had asked to sit through. The evidence stayed (every figure is read
- * from the repository, the manifest root is quoted whole) and the form moved
- * to what a newcomer and a reader of docs expect: a page that says what this
- * is, and a sidebar over the rest.
+ * A PRODUCT PAGE AND A DOCUMENTATION SET, set as a drawing set: ruled sheets,
+ * a title block for the build's identity, hidden-line drawings made from the
+ * manufacturer's dimensions, and ruled tables that cite their sources. The
+ * layout and its furniture live in styles/sheet.css; this file holds the
+ * tokens, the typefaces and the long-form styles the docs use.
+ *
+ * WHY. The design before this was a dark landing page: a serif headline, a
+ * tilted screenshot in a glow, a 3D stage behind every section. It looked like
+ * a template, and a template is a claim that nobody looked closely. Engineers
+ * check things against datasheets and drawings, so the site borrows their
+ * forms, and everything on it is still read from the repository.
  *
  * THE DEVICE'S OWN TWO THEMES, not a third. The light tokens below are the
  * device's light theme (packages/ui/src/styles.css, `[data-theme='light']`)
  * and the dark ones are its default theme, value for value. The site follows
  * the reader's system setting rather than offering a toggle, because a toggle
  * needs a script and somewhere to remember the choice, and this page asks for
- * neither. The device screenshots sit on a black plate in both, so the panel
- * reads as an object photographed for the report.
+ * neither.
  *
- * This used to be dark only, reasoned as "the site should look like it
- * belongs to the same object". It still does: the device ships both themes.
- *
- * Motion and depth only where they show a mechanism the docs describe (see
- * styles/motion.css), and no stock photography of a padlock. A site that
- * decorates its way to looking secure would be making a claim the threat
- * model spends four pages walking back.
+ * Motion only where it shows the build itself (components/drawing/Moving.tsx),
+ * and none for a reader who asks for reduced motion.
  */
 
 /* --- Typefaces -------------------------------------------------------------
@@ -35,34 +34,13 @@
  * a CDN would be a third party on the page that argues against third parties,
  * and `font-src 'self'` would refuse it anyway.
  *
- * Serif for headlines, sans for reading, mono for evidence: what the project
- * says and what a reader can check still look different.
+ * One family: sans for reading, mono for anything a reader compares character
+ * by character, what the project says and what a reader can check.
  *
  * HASHES ARE SET IN DEJAVU SANS MONO, the face the device draws them in, so
  * the glyphs compared on this page are the glyphs the panel shows. That file
  * holds only what a hash display needs.
  */
-@font-face {
-  font-family: 'Source Serif 4';
-  src: url('/fonts/SourceSerif4-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Source Serif 4';
-  src: url('/fonts/SourceSerif4-Italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Source Serif 4 Display';
-  src: url('/fonts/SourceSerif4Display-Semibold.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
 @font-face {
   font-family: 'IBM Plex Sans';
   src: url('/fonts/IBMPlexSans-Regular-Latin1.woff2') format('woff2');
@@ -130,14 +108,28 @@
   --caution: #8c2420;
   --caution-line: #b83c37;
   --caution-fill: #f3d5d3;
-  --plate: #08090b;
-  --plate-line: #2d323d;
-  --plate-text: #c2c8d2;
+  --signal-text: #a3520c;
   --scrim: rgb(20 22 26 / 72%);
+
+  /* Drawings: faces lit from the upper left, and the panel's black glass. */
+  --draw-line: #14161a;
+  --draw-face: #fbfaf8;
+  --draw-face-1: #ebe9e3;
+  --draw-face-2: #d9d6cf;
+  --draw-glass: #1a1c20;
+  --draw-glass-1: #27292e;
+  --draw-glass-2: #34363c;
+
+  /* The one dark surface: a terminal, because that is where the check runs. */
+  --term-bg: #14161a;
+  --term-text: #d9d8d3;
+  --term-dim: #8d939e;
+  --term-ok: #86c9b2;
+  --term-bright: #f4f6f9;
 }
 
 @media (prefers-color-scheme: dark) {
-  /* The rules are lighter than the plate's: at #1f232b on #08090b (1.25:1)
+  /* The rules are lighter than the paper: at #1f232b on #08090b (1.25:1)
      the ruled rows, which carry most of the site's structure, all but
      disappeared in this theme. */
   :root {
@@ -158,37 +150,23 @@
     --caution: #f0918e;
     --caution-line: #d9534f;
     --caution-fill: #2b1313;
-    --plate: #000000;
-    --plate-line: #2d323d;
-    --plate-text: #c2c8d2;
+    --signal-text: #f39c5c;
     --scrim: rgb(0 0 0 / 82%);
-  }
-}
 
-/*
- * THE PLATE AS A PLACE ON THE PAGE. The device screenshots sit on black in
- * both themes because the panel is black, and the band that carries the
- * manifest root is the same black, so the number reads as the one the panel
- * shows. Inside it the tokens take the dark values whatever the reader's
- * setting, which keeps every utility under it at the contrast checked above.
- */
-.on-plate {
-  --paper: #000000;
-  --surface: #08090b;
-  --sunk: #101216;
-  --line: #1f232b;
-  --border: #2d323d;
-  --ink: #f4f6f9;
-  --body: #c2c8d2;
-  --muted: #949cab;
-  --signal: #e8833a;
-  --link: #f39c5c;
-  --link-hover: #f7b884;
-  --verify: #86c9b2;
-  --verify-line: #4fa88a;
-  color-scheme: dark;
-  background-color: var(--paper);
-  color: var(--body);
+    --draw-line: #c2c8d2;
+    --draw-face: #101216;
+    --draw-face-1: #171a20;
+    --draw-face-2: #1f232b;
+    --draw-glass: #000000;
+    --draw-glass-1: #07080a;
+    --draw-glass-2: #0d0f12;
+
+    --term-bg: #000000;
+    --term-text: #c2c8d2;
+    --term-dim: #949cab;
+    --term-ok: #86c9b2;
+    --term-bright: #f4f6f9;
+  }
 }
 
 @theme inline {
@@ -209,12 +187,8 @@
   --color-caution: var(--caution);
   --color-caution-line: var(--caution-line);
   --color-caution-fill: var(--caution-fill);
-  --color-plate: var(--plate);
-  --color-plate-line: var(--plate-line);
-  --color-plate-text: var(--plate-text);
+  --color-signal-text: var(--signal-text);
 
-  --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
-  --font-display: 'Source Serif 4 Display', 'Source Serif 4', Georgia, serif;
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --font-hash: 'DejaVu Sans Mono Hex', 'DejaVu Sans Mono', 'IBM Plex Mono', ui-monospace, monospace;
@@ -262,8 +236,8 @@ body {
     font-size: 0.9375rem;
     line-height: 1;
     white-space: nowrap;
-    border-radius: 8px;
-    padding: 0.8rem 1.15rem;
+    border-radius: 3px;
+    padding: 0.85rem 1.25rem;
     border: 1px solid transparent;
     transition:
       background-color 0.15s,
@@ -273,7 +247,7 @@ body {
   .btn-sm {
     font-size: 0.8125rem;
     padding: 0.55rem 0.8rem;
-    border-radius: 7px;
+    border-radius: 3px;
   }
   .btn-primary {
     background: var(--ink);
@@ -293,7 +267,7 @@ body {
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 3px;
   }
   a.card {
     display: block;
@@ -315,7 +289,7 @@ body {
     color: var(--muted);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 3px;
     padding: 0.25rem 0.5rem;
     opacity: 0;
     transition:
@@ -376,11 +350,11 @@ body {
  * at 0.18em, which reads as decoration rather than as a word.
  */
 .label {
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
   line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -474,28 +448,6 @@ body {
 .hash-pair:has(.hash > span:nth-child(15):hover) .hash > span:nth-child(15),
 .hash-pair:has(.hash > span:nth-child(16):hover) .hash > span:nth-child(16) {
   color: var(--signal);
-}
-
-/* --- Transcripts -----------------------------------------------------------
- *
- * A command and its real output, as one figure. The command is selectable in
- * one tap; the output is not, because nobody needs to paste it.
- */
-.transcript {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.75;
-  color: var(--body);
-}
-.transcript .cmd {
-  color: var(--ink);
-  user-select: all;
-  -webkit-user-select: all;
-}
-.transcript .prompt {
-  color: var(--muted);
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* --- Long-form documents rendered from docs/ ------------------------------ */
@@ -617,12 +569,29 @@ body {
 /* Tables carry the threat model and the interop matrix, so they need to stay
    readable rather than merely present. */
 .prose-doc .table-scroll,
+/* Ruled, like the front page's specification table: an ink rule over the
+   head, hairlines between rows, no box. */
 .table-scroll {
   overflow-x: auto;
   margin-bottom: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface);
+  border: 0;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.table-scroll thead th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+}
+.table-scroll th:first-child,
+.table-scroll td:first-child {
+  padding-left: 0;
 }
 .prose-doc table {
   width: 100%;
@@ -634,10 +603,9 @@ body {
 .prose-doc th {
   text-align: left;
   padding: 0.625rem 0.875rem;
-  background-color: var(--sunk);
   color: var(--ink);
   font-weight: 600;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
   white-space: nowrap;
 }
 .prose-doc td {
@@ -710,7 +678,7 @@ body {
   padding: clamp(0.75rem, 2vw, 1.25rem);
   background: var(--plate);
   border: 1px solid var(--plate-line);
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .shot__image {
   display: block;
