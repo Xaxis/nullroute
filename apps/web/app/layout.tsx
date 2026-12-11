@@ -125,9 +125,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 GitHub <span aria-hidden="true">&#8599;</span>
               </a>
-              <Link href={START_HREF} className="btn btn-primary btn-sm">
-                Get started
-              </Link>
             </div>
           </div>
         </header>

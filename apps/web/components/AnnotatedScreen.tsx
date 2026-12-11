@@ -106,6 +106,10 @@ export function AnnotatedFigure({
           return (
             <g key={part}>
               <path
+                className="leader-halo"
+                d={`M${String(start.x)} ${String(start.y)}L${String(end.x)} ${String(end.y)}`}
+              />
+              <path
                 className="leader"
                 d={`M${String(start.x)} ${String(start.y)}L${String(end.x)} ${String(end.y)}`}
               />

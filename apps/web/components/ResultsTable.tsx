@@ -25,21 +25,21 @@ export function requirementHref(hrefs: ReadonlyMap<string, string>, id: string):
 }
 
 /**
- * "5 of 7, 2 known", or "not run" when the adapter ran none of the file. Each
- * part carries its own colour, because they mean different things: a listed
- * finding (known) is a documented difference, amber like a qualified row; only
- * a failure nobody listed is red. A column painted red for a signer that
- * passes four cases of five would read as a verdict the run does not make.
+ * "5 of 7, 2 known", or "not run" when the adapter ran none of the file. Only
+ * a failure nobody listed has a colour of its own. A listed finding (known) is
+ * a documented difference, often a question for the profile, so it is muted
+ * rather than amber; and a clean column is not green, because this is a kit
+ * the same author wrote, and painting its own column the winning colour beside
+ * other signers' amber read as a scoreboard the run does not make.
  */
 function cell(r: Omit<KitResult, 'file'> | undefined): ReactNode {
   if (r === undefined || r.notRun === r.cases) return <span className="text-muted">not run</span>
-  const clean = r.fail === 0 && r.known === 0 && r.notRun === 0
   return (
     <>
-      <span className={clean ? 'text-verify' : 'text-ink'}>
+      <span className="text-ink">
         {r.pass} of {r.cases}
       </span>
-      {r.known > 0 && <span className="text-signal">, {r.known} known</span>}
+      {r.known > 0 && <span className="text-muted">, {r.known} known</span>}
       {r.fail > 0 && <span className="text-caution">, {r.fail} FAIL</span>}
     </>
   )

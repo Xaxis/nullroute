@@ -5,7 +5,8 @@ import { readLog, readPhases, type LogEntry } from '../../lib/status'
 import { readProfile, statusKind } from '../../lib/profile'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { PhaseTable } from '../../components/PhaseTable'
-import { A, Figure, InlineMd, Prose, Ruled, Section, Source } from '../../components/report'
+import { A, InlineMd, Prose, Ruled, Source } from '../../components/report'
+import { SectionHead } from '../../components/SectionHead'
 
 /** The log entries shown here. The file has all of them, a link away. */
 const RECENT = 8
@@ -110,35 +111,42 @@ export default function StatusPage() {
           </p>
         </Prose>
       </PageHead>
-      <div className="frame">
-        <Section title="What is built" id="phases">
-          <Figure
-            title="Phases, as the README states them"
-            source={
-              <>
-                the status table in{' '}
-                <A href={`${REPO_URL}#status`} external>
-                  README.md
-                </A>
-                , read when this site was built. The state column is quoted, not summarised.
-              </>
-            }
-          >
-            <PhaseTable phases={phases} />
-          </Figure>
-          <Prose className="mt-8">
-            <p>
-              The order is the point. The tier boundary in the threat model and the phase order are
-              what keep a large feature set from eroding the assurance of the small part that holds
-              keys. The wallet layer is specified so that it can propose a transaction and never
-              sign one, and so that removing it leaves a working signer with no other change. The
-              direction of that dependency is already a lint rule with its own tests, before a line
-              of the wallet exists.
-            </p>
-          </Prose>
-        </Section>
+      {/* Sheets like the front page's and the profile's: the head in the
+          left column with its lead beside it, the body full width under both. */}
+      <section className="sheet" id="phases" aria-labelledby="phases-title">
+        <SectionHead id="phases-title" title="What is built">
+          <p>
+            The order is the point. The tier boundary in the threat model and the phase order are
+            what keep a large feature set from eroding the assurance of the small part that holds
+            keys. The wallet layer is specified so that it can propose a transaction and never sign
+            one, and so that removing it leaves a working signer with no other change. The direction
+            of that dependency is already a lint rule with its own tests, before a line of the
+            wallet exists.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <PhaseTable phases={phases} />
+          <Source>
+            the status table in{' '}
+            <A href={`${REPO_URL}#status`} external>
+              README.md
+            </A>
+            , read when this site was built. The state column is quoted, not summarised.
+          </Source>
+        </div>
+      </section>
 
-        <Section title="What comes next" id="next">
+      <section className="sheet" id="next" aria-labelledby="next-title">
+        <SectionHead id="next-title" title="What comes next">
+          <p>
+            {open} of the profile&rsquo;s {profile.conformance.length} conformance rows for this
+            device are not yet met without qualification, most of them waiting on the board.{' '}
+            <Link href="/profile#conformance" className="sheet-link">
+              Which ones, and why
+            </Link>
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
           <ol className="border-t-[1.5px] border-ink">
             {/* One header for the column, rather than the same label in every
                 row; each row keeps it for a screen reader. */}
@@ -155,7 +163,9 @@ export default function StatusPage() {
                 key={step.title}
                 className="grid gap-4 border-b border-line py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
               >
-                <span className="font-mono text-sm text-signal tabular-nums">{String(i + 1)}</span>
+                <span className="font-mono text-sm text-signal-text tabular-nums">
+                  {String(i + 1)}
+                </span>
                 <div className="min-w-0">
                   <h3 className="font-semibold text-[1.25rem] leading-snug text-ink">
                     {step.title}
@@ -171,19 +181,17 @@ export default function StatusPage() {
               </li>
             ))}
           </ol>
-          <Prose className="mt-8">
-            <p>
-              {open} of the profile&rsquo;s {profile.conformance.length} conformance rows for this
-              device are not yet met without qualification, most of them waiting on the board.{' '}
-              <Link href="/profile#conformance" className="link">
-                Which ones, and why
-              </Link>
-              .
-            </p>
-          </Prose>
-        </Section>
+        </div>
+      </section>
 
-        <Section title="What has landed" id="log">
+      <section className="sheet" id="log" aria-labelledby="log-title">
+        <SectionHead id="log-title" title="What has landed">
+          <p>
+            The latest {String(RECENT)} changes to the device, the profile and the kit, newest
+            first.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
           {/* Each date once, beside everything that landed on it: printed on
               every entry, a busy day was a column of the same date. */}
           <ol className="border-t-[1.5px] border-ink">
@@ -201,7 +209,7 @@ export default function StatusPage() {
                 <ol className="min-w-0 max-w-[72ch] space-y-5">
                   {entries.map((entry) => (
                     <li key={entry.headline}>
-                      <span className="block text-[1rem] font-semibold leading-snug text-ink">
+                      <span className="block text-[1rem] font-medium leading-snug text-ink">
                         <InlineMd text={entry.headline} />
                       </span>
                       {entry.rest === '' ? null : (
@@ -220,22 +228,26 @@ export default function StatusPage() {
               CHANGELOG.md
             </A>
             , read when this site was built, has all of them, including the changes to this website,
-            which are left out here; these are the latest {String(RECENT)} about the device, the
-            profile and the kit. The whole history is the repository&rsquo;s commit log.
+            which are left out here. The whole history is the repository&rsquo;s commit log.
           </Source>
-        </Section>
+        </div>
+      </section>
 
-        <Section title="What it does not protect against" id="limits">
+      <section className="sheet" id="limits" aria-labelledby="limits-title">
+        <SectionHead id="limits-title" title="What it does not protect against">
+          <p>
+            The full list is in the{' '}
+            <Link href="/docs/threat-model" className="sheet-link">
+              threat model
+            </Link>
+            , and it is long on purpose. If a limit there is understated, that is worth reporting:
+            overclaiming in the threat model is itself a security bug here.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
           <Ruled items={NOT_COVERED} />
-          <Prose className="mt-8">
-            <p>
-              The full list is in the <A href="/docs/threat-model">threat model</A>, and it is long
-              on purpose. If a limit there is understated, that is worth reporting: overclaiming in
-              the threat model is itself a security bug here.
-            </p>
-          </Prose>
-        </Section>
-      </div>
+        </div>
+      </section>
     </>
   )
 }

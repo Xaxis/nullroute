@@ -27,17 +27,19 @@ export interface Frame {
 
 export type ViewBox = readonly [number, number, number, number]
 
-/** The hero's turn, in degrees of yaw, either side of rest. */
-export const HERO_YAW = { rest: -26, swing: 9 } as const
-const HERO_PITCH = 10
-const HERO_SCALE = 3.1
+/**
+ * The hero is a front elevation, as a mechanical drawing is, not a turning
+ * render: turned, the lock screen on it was too oblique to read, and the
+ * number on it is the one the title block below quotes.
+ */
+const HERO_CAM: Camera = { yaw: 0, pitch: 0, scale: 3.1 }
 
 const build = referenceBuild(LOCK_SCREEN)
 const heroParts = build
 
-/** The assembled build at a yaw, with the glass dimensioned. */
-export function heroFrame(yaw: number): Frame {
-  const cam: Camera = { yaw, pitch: HERO_PITCH, scale: HERO_SCALE }
+/** The assembled build from the front, with the glass dimensioned. */
+export function heroFrame(): Frame {
+  const cam = HERO_CAM
   const drawn = project(assemble(heroParts, 0), cam)
   const g = LABELLED.glass
   return {
@@ -70,12 +72,7 @@ function boxOf(cam: Camera, t: number, parts = heroParts): ViewBox {
   return [b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0]
 }
 
-export const HERO_VIEWBOX: ViewBox = union(
-  [-1, -0.5, 0, 0.5, 1].map((k) =>
-    boxOf({ yaw: HERO_YAW.rest + k * HERO_YAW.swing, pitch: HERO_PITCH, scale: HERO_SCALE }, 0)
-  ),
-  48
-)
+export const HERO_VIEWBOX: ViewBox = union([boxOf(HERO_CAM, 0)], 48)
 
 const PARTS_CAM: Camera = { yaw: 142, pitch: 18, scale: 2.7 }
 const partsBuild = [...build, ...die([-118, -64, -44], 16, [0, 0, 0])]

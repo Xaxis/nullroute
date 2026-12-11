@@ -113,6 +113,8 @@ function DocsNav({ book, here }: { book: Book; here: string }) {
           <ul className="space-y-0.5">
             {group.chapters.map((chapter) => (
               <li key={chapter.href}>
+                {/* Only the page you are on is bold. The chapter around a
+                    section was bold too, and the sidebar said "here" twice. */}
                 <Link
                   href={chapter.href}
                   aria-current={here === chapter.href ? 'page' : undefined}
@@ -120,7 +122,7 @@ function DocsNav({ book, here }: { book: Book; here: string }) {
                     here === chapter.href
                       ? 'bg-sunk text-ink font-semibold'
                       : chapter === current
-                        ? 'text-ink font-semibold'
+                        ? 'text-ink'
                         : 'text-body hover:text-ink'
                   }`}
                 >

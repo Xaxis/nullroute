@@ -6,12 +6,12 @@ import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
 import { docHref } from '../lib/docbook'
 import { REPO_URL, START_HREF } from '../lib/site'
-import { HERO_YAW, heroFrame, partsFrame } from '../lib/drawing/scenes'
-import { AssemblingBuild, TurningBuild } from '../components/drawing/Moving'
+import { HERO_VIEWBOX, heroFrame, partsFrame } from '../lib/drawing/scenes'
+import { AssemblingBuild } from '../components/drawing/Moving'
+import { Drawing } from '../components/drawing/Drawing'
 import { AnnotatedFigure, Callouts, type Callout } from '../components/AnnotatedScreen'
 import { readMarks } from '../lib/marks'
-import { SigningSequence } from '../components/SigningSequence'
-import { PhaseDot, phaseLabel } from '../components/PhaseTable'
+import { Hash } from '../components/report'
 
 /**
  * The front page, laid out as the build's datasheet.
@@ -61,12 +61,12 @@ const REVIEW: readonly Callout[] = [
   {
     id: 'psbt-warnings',
     side: 'left',
-    note: 'Warnings it would sign despite sit above the outputs, not under them.',
+    note: 'Warnings that do not stop it signing sit above the outputs, where they are read first.',
   },
   {
     id: 'psbt-override-note',
     side: 'left',
-    note: 'What signing anyway would mean, beside the reason it refuses.',
+    note: 'What signing anyway would mean, next to the reason it refuses.',
   },
   {
     id: 'psbt-refusal',
@@ -120,20 +120,20 @@ export default async function Home() {
     {
       term: 'Transport',
       value: 'QR codes, both ways',
-      body: 'A USB webcam reads them and the screen shows them. Too big for one code, a transaction goes as animated BBQr or UR, which Sparrow, Nunchuk, Coldcard, SeedSigner, Jade and Keystone read.',
+      body: 'The screen shows them and a USB webcam reads them. A transaction too big for one code goes as animated BBQr or UR, which Sparrow, Nunchuk, Coldcard, SeedSigner, Jade and Keystone read. No camera has streamed on a Pi yet.',
       cite: 'USING.md',
       href: await docHref('docs/USING.md', 'codes-too-large-for-one-frame'),
     },
     {
       term: 'Seed',
       value: 'SHA-256 of a hundred d6 rolls',
-      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. The device can choose instead, and says first that its choice cannot be checked by hand.',
+      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. You can let the device choose the seed instead, and it warns first that its choice cannot be checked by hand.',
       cite: 'ENTROPY.md',
       href: await docHref('docs/ENTROPY.md', 'mode-a-dice-only'),
     },
     {
       term: 'Review',
-      value: 'Every output, change marked, the fee three ways',
+      value: 'Every output, change marked, the fee in BTC, sat/vB and percent',
       body: 'On the device’s own screen, with a quorum’s signatures so far. A blocking warning disables Sign; going past it takes a tick for that one signature.',
       cite: 'USING.md',
       href: await docHref('docs/USING.md', 'signing-a-transaction'),
@@ -187,14 +187,14 @@ export default async function Home() {
     {
       term: 'Integrity',
       value: 'Two roots on the lock screen, before the PIN',
-      body: 'The manifest root, and the dm-verity root of the system partition read from the live kernel table. dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
+      body: 'The manifest root, and the dm-verity root of the system partition read from the running kernel, so far under QEMU and not yet on a Pi. dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
       cite: 'USING.md',
       href: await docHref('docs/USING.md', 'the-lock-screen'),
     },
     {
       term: 'Recovery',
       value: 'Your words and a BIP-380 descriptor, in other software',
-      body: 'Every wallet, with no nullroute code in the path.',
+      body: 'Each wallet the device creates is recovered in Bitcoin Core from its words and its descriptor, with no nullroute code in the path.',
       cite: 'VERIFICATION.md',
       href: await docHref('docs/VERIFICATION.md', '5-recovering-without-nullroute'),
     },
@@ -219,6 +219,12 @@ export default async function Home() {
               computer. Transactions cross by QR code. Before it asks for a PIN, the device shows
               one hash over all of its own code, so you can check it against the source.
             </p>
+            {/* Before the buttons, in ink: what a stranger needs to know
+                before following any of them. */}
+            <p className="hero-state">
+              Pre-release and unaudited, with hardware bring-up on a Pi&nbsp;5 and a Pi&nbsp;4 next.
+              Keep real money off it until both are done.
+            </p>
             <div className="hero-cta">
               <Link href={START_HREF} className="btn btn-primary">
                 Get started
@@ -230,18 +236,12 @@ export default async function Home() {
                 Source <span aria-hidden="true">&#8599;</span>
               </a>
             </div>
-            <p className="hero-state">
-              <span className="tag tag--signal">Pre-release</span>
-              Unaudited. Hardware bring-up on a Pi&nbsp;5 and a Pi&nbsp;4 is next.
-            </p>
           </div>
           <figure className="hero-figure">
-            <TurningBuild initial={heroFrame(HERO_YAW.rest).prims} />
+            <Drawing prims={heroFrame().prims} viewBox={HERO_VIEWBOX} />
             <figcaption>
-              The reference build: Raspberry Pi&rsquo;s 7 inch display with a Pi&nbsp;5 on its back
-              and a USB webcam on top, drawn from Raspberry Pi&rsquo;s mechanical drawings,
-              dimensions in millimetres. On the screen is the lock screen as the device&rsquo;s own
-              frontend draws it.
+              The reference build from the front, from Raspberry Pi&rsquo;s mechanical drawings, in
+              millimetres. On its screen, the lock screen as the device draws it.
             </figcaption>
           </figure>
         </div>
@@ -249,7 +249,9 @@ export default async function Home() {
         <dl className="titleblock" aria-label="This build">
           <div className="titleblock-root">
             <dt>Manifest root of this build</dt>
-            <dd className="hash">{facts.rootHash.match(/.{4}/g)?.join(' ')}</dd>
+            <dd>
+              <Hash value={facts.rootHash} className="hash-grid titleblock-hash" />
+            </dd>
           </div>
         </dl>
       </section>
@@ -263,14 +265,11 @@ export default async function Home() {
             watch.
           </p>
         </SectionHead>
-        {/* The notes sit under the sequence on a wide screen, where the figure
-            leaves that column empty, and under the figure on a phone, which
-            gets the same screen as the device draws it on a portrait panel:
-            the landscape one at a phone's width put its text at four pixels. */}
+        {/* The notes beside the balloons on a wide screen, and under the
+            figure on a phone, which gets the same screen as the device draws
+            it on a portrait panel: the landscape one at a phone's width put
+            its text at four pixels. */}
         <div className="sheet-body annotated-split">
-          <div className="sheet-aside annotated-seq">
-            <SigningSequence />
-          </div>
           <div className="annotated-figures">
             <AnnotatedFigure
               file="review"
@@ -282,7 +281,7 @@ export default async function Home() {
             <AnnotatedFigure
               file="review-portrait"
               className="annotated-figure--narrow"
-              title="The device's review screen for a transaction it refuses to sign, as its own frontend draws it on a 4 inch portrait panel, with the parts the notes describe numbered."
+              title="The device's review screen for a transaction it refuses to sign, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
               callouts={REVIEW}
               marks={reviewPortraitMarks}
               sides={{ 'psbt-override': 'left' }}
@@ -488,18 +487,6 @@ export default async function Home() {
             money off it until hardware bring-up and an outside review are both done.
           </p>
         </SectionHead>
-        <ol className="phases">
-          {phases.map((phase) => (
-            <li key={phase.number} className={`phase phase--${phase.kind}`}>
-              <span className="phase-no">Phase {phase.number}</span>
-              <span className="phase-state">
-                <PhaseDot kind={phase.kind} />
-                {phaseLabel(phase.kind)}
-              </span>
-              <span className="phase-scope">{phase.scope}</span>
-            </li>
-          ))}
-        </ol>
         <p className="sheet-links">
           <Link href="/status#log" className="sheet-link">
             Everything that has landed

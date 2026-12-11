@@ -151,22 +151,6 @@
   font-size: inherit;
 }
 
-.tag {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0 0.4em;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-}
-.tag--signal {
-  color: var(--signal-text);
-}
-
 /* --- Title sheet ---------------------------------------------------------- */
 
 .hero {
@@ -216,35 +200,31 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.5rem;
-  margin-top: 2rem;
+  margin-top: 1.75rem;
 }
+/* Ruled off from the lead and set in ink: the one sentence a stranger has to
+   read before following any button. */
 .hero-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.375rem 0.625rem;
-  margin: 1.875rem 0 0;
-  font-size: 0.875rem;
+  margin: 1.5rem 0 0;
+  max-width: 31em;
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--signal);
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink);
 }
 .hero-figure {
   margin: 0;
   min-width: 0;
 }
 .hero-figure figcaption,
-.bom-figure figcaption,
-.sequence figcaption {
-  margin: 0.5rem 0 0;
+.bom-figure figcaption {
+  margin: 1rem 0 0;
   max-width: 38em;
   font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--muted);
-}
-@media (min-width: 1024px) {
-  .hero-figure figcaption {
-    margin-left: 12%;
-  }
 }
 
 /* The build's title block: the one number that identifies this tree. */
@@ -278,12 +258,19 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.titleblock dd.hash {
-  font-family: var(--font-hash);
+/* Four groups a row on a phone, all sixteen on one row from a laptop, so a
+   row is never broken part way and the groups read against the lock
+   screen's. */
+.titleblock-hash {
+  grid-template-columns: repeat(4, max-content);
   font-size: 0.9375rem;
   line-height: 1.5;
   letter-spacing: 0.01em;
-  word-spacing: 0.2em;
+}
+@media (min-width: 1024px) {
+  .titleblock-hash {
+    grid-template-columns: repeat(16, max-content);
+  }
 }
 
 /* --- Drawings ------------------------------------------------------------- */
@@ -388,6 +375,17 @@
 }
 .drawing .leader-dot {
   fill: var(--draw-line);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+/* Under each leader, in paper: where a leader crosses the device's dark
+   screen, an ink line alone vanished, and the balloons pointed at nothing. */
+.drawing .leader-halo {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  vector-effect: non-scaling-stroke;
 }
 .drawing .balloon {
   fill: var(--paper);
@@ -421,85 +419,21 @@
 
 /* --- How it signs --------------------------------------------------------- */
 
-.sequence {
-  margin: 0;
-  max-width: 28rem;
-}
-.sequence svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.sequence-label {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  fill: var(--muted);
-}
-.sequence-actor {
-  font-weight: 600;
-  font-size: 14px;
-  fill: var(--ink);
-}
-.sequence-text {
-  font-size: 13px;
-  fill: var(--body);
-}
-@media (max-width: 639px) {
-  .sequence-text {
-    font-size: 15px;
-  }
-  .sequence-actor {
-    font-size: 16px;
-  }
-}
-.sequence-life {
-  stroke: var(--draw-line);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
-}
-.sequence-act {
-  fill: var(--paper);
-  stroke: var(--draw-line);
-  stroke-width: 1;
-}
-.sequence-msg {
-  fill: none;
-  stroke: var(--draw-line);
-  stroke-width: 1.2;
-}
-.sequence-arrow {
-  fill: var(--draw-line);
-}
-.sequence-gap {
-  fill: url(#sequence-hatch);
-}
-.sequence-hatch {
-  stroke: var(--border);
-  stroke-width: 1.2;
-}
-
 /* The review screen, large, with balloons on leaders to what the notes say.
-   Drawn in the panel's own pixels (components/AnnotatedScreen.tsx). The
-   sequence, the figure and the notes: notes under the sequence on a wide
-   screen, where the column beside the figure is otherwise empty, and under
-   the figure on anything narrower. */
+   Drawn in the panel's own pixels (components/AnnotatedScreen.tsx). The notes
+   beside the balloons on a wide screen, under the figure on anything
+   narrower. */
 .annotated-split {
   display: grid;
   gap: 2.5rem 1.5rem;
-  grid-template-areas: 'seq' 'fig' 'notes';
+  grid-template-areas: 'fig' 'notes';
 }
 @media (min-width: 1024px) {
   .annotated-split {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: 'seq fig' 'notes fig';
-    align-items: start;
+    grid-template-areas: 'notes fig';
+    align-items: center;
   }
-}
-.annotated-seq {
-  grid-area: seq;
 }
 .annotated-figures {
   grid-area: fig;
@@ -582,6 +516,7 @@
   min-width: 0;
   overflow-x: auto;
   padding: 1.375rem 1.5rem;
+  border: 1px solid var(--term-edge);
   border-radius: 3px;
   background: var(--term-bg);
   color: var(--term-text);
@@ -643,6 +578,7 @@
 }
 .spec-detail {
   display: block;
+  max-width: 62ch;
   margin-top: 0.25rem;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -706,7 +642,7 @@
 .bom {
   display: grid;
   gap: 2rem 3rem;
-  align-items: center;
+  align-items: start;
 }
 @media (min-width: 1024px) {
   .bom {
@@ -771,67 +707,6 @@
   margin-top: 0.0625rem;
   font-size: 0.8125rem;
   color: var(--muted);
-}
-
-/* --- Status --------------------------------------------------------------- */
-
-.phases {
-  display: grid;
-  gap: 1.5rem 0;
-  margin: 2.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1.5px solid var(--ink);
-}
-@media (min-width: 640px) {
-  .phases {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .phases {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-}
-.phase {
-  display: flex;
-  flex-direction: column;
-  padding: 0.875rem 0.875rem 0 0;
-}
-@media (min-width: 1024px) {
-  .phase + .phase {
-    padding-left: 0.875rem;
-    border-left: 1px solid var(--line);
-  }
-}
-.phase-no {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-.phase-state {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0.375rem 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink);
-}
-.phase--complete .phase-state {
-  color: var(--verify);
-}
-.phase--partial .phase-state {
-  color: var(--signal-text);
-}
-.phase--not-started .phase-state {
-  color: var(--muted);
-}
-.phase-scope {
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--body);
 }
 
 /* --- Header and footer ---------------------------------------------------- */

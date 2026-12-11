@@ -227,14 +227,14 @@ export default async function ProfilePage() {
               {`${o.name}, run against the same vectors. Some findings are gaps in ${o.label}, and some are questions the profile has to answer, which is what a draft is for.${changedBy(profile.findings.get(o.label) ?? [])}`}
             </p>
           </SectionHead>
-          <dl className="sheet-body max-w-4xl border-t-[1.5px] border-ink">
+          <dl className="sheet-body border-t-[1.5px] border-ink">
             {(profile.findings.get(o.label) ?? []).map((f) => (
               <div
                 key={f.finding}
                 className="grid gap-1.5 border-b border-line py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8"
               >
                 <dt className="min-w-0">
-                  <span className="block text-[0.9375rem] font-semibold leading-snug text-ink">
+                  <span className="block text-[0.9375rem] leading-snug text-ink">
                     {inline(f.finding)}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-x-2">
@@ -255,7 +255,7 @@ export default async function ProfilePage() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 max-w-4xl text-[0.9375rem] leading-relaxed text-body">
+          <p className="mt-4 max-w-[68ch] text-[0.9375rem] leading-relaxed text-body">
             Each case, with the line of {o.label}&rsquo;s code that decides it, is in{' '}
             <a
               href={`${REPO_URL}/blob/main/conformance/known-failures/${o.label.toLowerCase()}.json`}
@@ -276,37 +276,25 @@ export default async function ProfilePage() {
           </p>
         </SectionHead>
         <div className="sheet-body">
-          <div className="max-w-4xl table-scroll">
+          <div className="table-scroll">
             <table className="w-full border-collapse text-[0.875rem] leading-snug max-sm:text-[0.8125rem]">
               <thead>
                 <tr className="text-left">
-                  <th scope="col" className="px-4 py-3 max-sm:px-2 font-semibold text-ink">
+                  <th scope="col" className="px-4 py-3 max-sm:px-2">
                     Area
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 max-sm:px-2 font-semibold text-ink text-right"
-                  >
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
                     <span className="sm:hidden">Total</span>
                     <span className="max-sm:hidden">Requirements</span>
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 max-sm:px-2 font-semibold text-ink text-right"
-                  >
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
                     Met
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 max-sm:px-2 font-semibold text-ink text-right"
-                  >
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
                     <span className="sm:hidden">Caveat</span>
                     <span className="max-sm:hidden">With a caveat</span>
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 max-sm:px-2 font-semibold text-ink text-right"
-                  >
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
                     Open
                   </th>
                 </tr>
@@ -331,7 +319,7 @@ export default async function ProfilePage() {
                       {area.met}
                     </td>
                     <td
-                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.qualified === 0 ? 'text-muted' : 'text-signal'}`}
+                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.qualified === 0 ? 'text-muted' : 'text-signal-text'}`}
                     >
                       {area.qualified}
                     </td>
@@ -347,7 +335,7 @@ export default async function ProfilePage() {
           <h3 className="mt-12 font-semibold text-[1.375rem] leading-snug text-ink">
             {openRows.length} requirements this device does not yet fully meet
           </h3>
-          <ul className="mt-4 max-w-4xl border-t border-line">
+          <ul className="mt-4 border-t border-line">
             {openRows.map((row) => (
               <li
                 key={row.id}

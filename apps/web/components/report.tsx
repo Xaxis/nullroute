@@ -35,35 +35,6 @@ export function ShortHash({ value }: { value: string }) {
   )
 }
 
-/**
- * A numbered figure: label and title above, the artefact, then where it came
- * from. The source line is the point of the component. A figure without one
- * would be an illustration, and this site does not have those.
- */
-export function Figure({
-  title,
-  source,
-  children,
-  className = '',
-  id,
-}: {
-  title: ReactNode
-  source?: ReactNode
-  children: ReactNode
-  className?: string
-  id?: string
-}) {
-  return (
-    <figure {...(id === undefined ? {} : { id })} className={`m-0 min-w-0 ${className}`}>
-      <figcaption className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-sans text-sm font-semibold text-ink">{title}</span>
-      </figcaption>
-      {children}
-      {source !== undefined && <Source>{source}</Source>}
-    </figure>
-  )
-}
-
 /** "Source: ..." under an artefact. */
 export function Source({ children }: { children: ReactNode }) {
   return (
@@ -115,9 +86,10 @@ export function Ruled({
 }) {
   return (
     // An ink rule over the first row, as every ruled table on the site has,
-    // at a measure where the rule stops near its text. No rule under the last
-    // row: every Ruled ends its section, and the next opens with its own.
-    <dl className={`max-w-4xl border-t-[1.5px] border-ink ${className}`}>
+    // as wide as the section rule above it, so the right edges agree. No rule
+    // under the last row: every Ruled ends its section, and the next opens
+    // with its own.
+    <dl className={`border-t-[1.5px] border-ink ${className}`}>
       {items.map(([term, text]) => (
         <div
           key={term}
