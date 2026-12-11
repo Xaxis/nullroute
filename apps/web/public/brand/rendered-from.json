@@ -1,9 +1,9 @@
 {
-  "source": "79826480d774f78ff8a1bd4a91aac2bffd48ea188799ba6123c7ffbb7e5d5317",
+  "source": "026841ffc11cf776f64316cc21d8ff03301f6bfb4caa5554716955cc693d4d3c",
   "platform": "linux-x64",
   "files": {
     "app/apple-icon.png": "ad7c935bcbe8068acecf0a89a87f285359f098648ed0920500b0429b3eb1c561",
-    "public/brand/og.png": "4c629c758d3e1b01962b81ba123740360eba7a1ab2cf12b7511abe9c519d2802",
+    "public/brand/og.png": "d1a0d4c322a08c93d0064fcff8ec07aa4e670126e67f3b8e8ffaa64273a763e5",
     "public/favicon.ico": "7da8214c4c9294c94f6b74cf9254e7506f415b88dd514b30047a437af3ef8e70"
   }
 }
