@@ -1,3 +1,4 @@
+import { SectionHead } from '../components/SectionHead'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { readFacts } from '../lib/facts'
@@ -32,15 +33,6 @@ import { PhaseDot, phaseLabel } from '../components/PhaseTable'
  *
  * HONEST ABOUT STATE IN THE FIRST SCREEN, beside the call to action.
  */
-
-function SectionHead({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <header className="sheet-head">
-      <h2 id={id}>{title}</h2>
-      <div className="sheet-lead">{children}</div>
-    </header>
-  )
-}
 
 /** A specification line: the value in a few words, then what qualifies it. */
 interface Row {

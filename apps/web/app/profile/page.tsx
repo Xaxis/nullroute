@@ -12,6 +12,7 @@ import { docHref, requirementHrefs } from '../../lib/docbook'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { ResultsTable, requirementHref } from '../../components/ResultsTable'
 import { Ruled } from '../../components/report'
+import { SectionHead } from '../../components/SectionHead'
 
 export const metadata: Metadata = {
   title: 'Air-gapped signer profile and conformance kit',
@@ -92,19 +93,6 @@ function changedBy(findings: readonly Finding[]): string {
   return ` ${word.charAt(0).toUpperCase()}${word.slice(1)} ${n === 1 ? 'has' : 'have'} already changed it or its vectors.`
 }
 
-function Head({ title, children }: { title: string; children?: string }) {
-  return (
-    <div className="max-w-2xl">
-      <h2 className="font-semibold text-[1.75rem] leading-[1.15] tracking-[-0.022em] text-ink sm:text-[2.125rem]">
-        {title}
-      </h2>
-      {children === undefined ? null : (
-        <p className="mt-3 text-[1.0625rem] leading-relaxed text-body">{children}</p>
-      )}
-    </div>
-  )
-}
-
 export default async function ProfilePage() {
   const profile = readProfile()
   const hrefs = await requirementHrefs()
@@ -148,7 +136,7 @@ export default async function ProfilePage() {
         </div>
       </PageHead>
       <div className="frame">
-        <div className="pb-16">
+        <div>
           {/* THE DOCUMENT'S STATE, AT THE TOP, the way a standards body puts it
             on a draft. A reader should not have to reach the change log to
             learn that nobody has adopted this yet. */}
@@ -176,90 +164,119 @@ export default async function ProfilePage() {
             ))}
           </dl>
         </div>
+      </div>
 
-        <section className="border-t border-line py-16">
-          <Head title="Four questions a user cannot answer today" />
-          <Ruled items={QUESTIONS} className="mt-8" />
-        </section>
+      <section className="sheet" aria-labelledby="questions">
+        <SectionHead id="questions" title="Four questions a user cannot answer today">
+          <p>
+            Each is a question about a device you are about to trust with a seed, and no BIP says
+            what the answer has to be.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <Ruled items={QUESTIONS} />
+        </div>
+      </section>
 
-        <section className="border-t border-line py-16" id="results">
-          <Head title="Expected values from outside the implementation">
-            None of these came from nullroute: review cases are PSBTs built and judged by Bitcoin
-            Core, signatures are computed by Core&rsquo;s own test framework and wallet, dice and
-            manifests come from the BIP texts and coreutils, and the QR cases from reference
-            encoders. Every file is pinned by a SHA256SUMS that coreutils can check.
-          </Head>
-          <div className="mt-8">
-            <ResultsTable profile={profile} hrefs={hrefs} />
-          </div>
-          <p className="mt-3 max-w-4xl text-[0.8125rem] leading-snug text-muted">
-            nullroute from this build&rsquo;s <code className="code">make conformance</code>.{' '}
+      <section className="sheet" id="results" aria-labelledby="results-title">
+        <SectionHead id="results-title" title="Results">
+          <p>
+            None of the expected values came from nullroute. Review cases are PSBTs built and judged
+            by Bitcoin Core, signatures are computed by Core&rsquo;s own test framework and wallet,
+            dice and manifests come from the BIP texts and coreutils, and the QR cases from
+            reference encoders. Every file is pinned by a SHA256SUMS that coreutils can check.
+          </p>
+        </SectionHead>
+        <div className="sheet-body sheet-body--split">
+          {/* Beside the table on a wide screen, after it on a narrow one:
+              the notes say how each column was made, and above the table
+              they put it a screen further down. */}
+          <div className="sheet-aside max-lg:order-last">
+            <p>
+              nullroute is this build&rsquo;s <code className="code">make conformance</code>.
+            </p>
             {profile.others.map((o) => (
-              <span key={o.label}>
-                {o.label} from{' '}
-                <code className="code">make conformance-{o.label.toLowerCase()}</code>: {o.name},
-                its own code, with every known failure listed beside the line of its code that
-                decides it.{' '}
-              </span>
+              <p key={o.label}>
+                {o.label} is <code className="code">make conformance-{o.label.toLowerCase()}</code>{' '}
+                against {o.name}, its own code, with every known failure listed beside the line of
+                its code that decides it.
+              </p>
             ))}
-            A pass means the verdict matched, not that the signer refused for the reason the case
-            exists: a refusal that ends in a crash counts, and the findings below say where. A
-            column for your signer is one adapter away.
+            <p>
+              A pass means the verdict matched, not that the signer refused for the reason the case
+              exists: a refusal that ends in a crash counts, and the findings below say where. A
+              column for your signer is one adapter away.
+            </p>
+          </div>
+          <ResultsTable profile={profile} hrefs={hrefs} />
+        </div>
+      </section>
+
+      {profile.others.map((o) => (
+        <section
+          key={o.label}
+          className="sheet"
+          id={o.label.toLowerCase()}
+          aria-labelledby={`${o.label.toLowerCase()}-title`}
+        >
+          <SectionHead
+            id={`${o.label.toLowerCase()}-title`}
+            title={`What running ${o.label} found`}
+          >
+            <p>
+              {`${o.name}, run against the same vectors. Some findings are gaps in ${o.label}, and some are questions the profile has to answer, which is what a draft is for.${changedBy(profile.findings.get(o.label) ?? [])}`}
+            </p>
+          </SectionHead>
+          <dl className="sheet-body max-w-4xl border-t-[1.5px] border-ink">
+            {(profile.findings.get(o.label) ?? []).map((f) => (
+              <div
+                key={f.finding}
+                className="grid gap-1.5 border-b border-line py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8"
+              >
+                <dt className="min-w-0">
+                  <span className="block text-[0.9375rem] font-semibold leading-snug text-ink">
+                    {inline(f.finding)}
+                  </span>
+                  <span className="mt-1 flex flex-wrap gap-x-2">
+                    {f.requirement.split(', ').map((id) => (
+                      <a
+                        key={id}
+                        href={requirementHref(hrefs, id)}
+                        className="font-mono text-[0.72rem] text-link hover:text-link-hover"
+                      >
+                        {id}
+                      </a>
+                    ))}
+                  </span>
+                </dt>
+                <dd className="min-w-0 text-[0.9375rem] leading-relaxed text-body">
+                  {inline(f.question)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 max-w-4xl text-[0.9375rem] leading-relaxed text-body">
+            Each case, with the line of {o.label}&rsquo;s code that decides it, is in{' '}
+            <a
+              href={`${REPO_URL}/blob/main/conformance/known-failures/${o.label.toLowerCase()}.json`}
+              className="link"
+            >
+              <code className="code">known-failures/{o.label.toLowerCase()}.json</code>
+            </a>
+            .
           </p>
         </section>
+      ))}
 
-        {profile.others.map((o) => (
-          <section key={o.label} className="border-t border-line py-16" id={o.label.toLowerCase()}>
-            <Head title={`What running ${o.label} found`}>
-              {`${o.name}, run against the same vectors. Some findings are gaps in ${o.label}, and some are questions the profile has to answer, which is what a draft is for.${changedBy(profile.findings.get(o.label) ?? [])}`}
-            </Head>
-            <dl className="mt-8 max-w-4xl border-t border-line">
-              {(profile.findings.get(o.label) ?? []).map((f) => (
-                <div
-                  key={f.finding}
-                  className="grid gap-1.5 border-b border-line py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8"
-                >
-                  <dt className="min-w-0">
-                    <span className="block text-[0.9375rem] font-semibold leading-snug text-ink">
-                      {inline(f.finding)}
-                    </span>
-                    <span className="mt-1 flex flex-wrap gap-x-2">
-                      {f.requirement.split(', ').map((id) => (
-                        <a
-                          key={id}
-                          href={requirementHref(hrefs, id)}
-                          className="font-mono text-[0.72rem] text-link hover:text-link-hover"
-                        >
-                          {id}
-                        </a>
-                      ))}
-                    </span>
-                  </dt>
-                  <dd className="min-w-0 text-[0.9375rem] leading-relaxed text-body">
-                    {inline(f.question)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 max-w-4xl text-[0.8125rem] leading-snug text-muted">
-              Each case, with the line of {o.label}&rsquo;s code that decides it, is in{' '}
-              <a
-                href={`${REPO_URL}/blob/main/conformance/known-failures/${o.label.toLowerCase()}.json`}
-                className="text-link hover:text-link-hover"
-              >
-                <code className="code">known-failures/{o.label.toLowerCase()}.json</code>
-              </a>
-              .
-            </p>
-          </section>
-        ))}
-
-        <section className="border-t border-line py-16" id="conformance">
-          <Head title="Where nullroute meets it, and where it does not yet">
+      <section className="sheet" id="conformance" aria-labelledby="conformance-title">
+        <SectionHead id="conformance-title" title="nullroute against the profile">
+          <p>
             nullroute is held to the profile as one implementation among others, not as its
             reference. Most requirements are met; the rest wait on hardware or a manual procedure.
-          </Head>
-          <div className="mt-8 max-w-4xl table-scroll">
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <div className="max-w-4xl table-scroll">
             <table className="w-full border-collapse text-[0.875rem] leading-snug max-sm:text-[0.8125rem]">
               <thead>
                 <tr className="text-left">
@@ -346,14 +363,18 @@ export default async function ProfilePage() {
               </li>
             ))}
           </ul>
-        </section>
+        </div>
+      </section>
 
-        <section className="border-t border-line py-16" id="positions">
-          <Head title="Positions others may reject">
+      <section className="sheet" id="positions" aria-labelledby="positions-title">
+        <SectionHead id="positions-title" title="Positions others may reject">
+          <p>
             A profile nobody has argued with is not yet worth adopting. These are the positions
             people who build signers and coordinators may reasonably dispute.
-          </Head>
-          <Ruled items={POSITIONS} className="mt-8" />
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <Ruled items={POSITIONS} />
           <p className="mt-8 max-w-2xl text-body">
             If you build a signer or a coordinator, the most useful thing you can do is run the kit
             against it, or tell us which requirement is wrong.{' '}
@@ -367,8 +388,8 @@ export default async function ProfilePage() {
             </a>
             .
           </p>
-        </section>
-      </div>
+        </div>
+      </section>
     </>
   )
 }

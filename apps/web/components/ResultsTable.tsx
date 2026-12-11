@@ -64,21 +64,23 @@ export function ResultsTable({
   hrefs: ReadonlyMap<string, string>
 }) {
   return (
-    <div className="max-w-4xl overflow-hidden rounded-[4px] border border-line bg-surface">
+    // Ruled like every other table on the site (.table-scroll): an ink rule
+    // over a small mono head, hairlines between rows, no box.
+    <div className="table-scroll">
       <table className="w-full border-collapse font-sans text-[0.8125rem] leading-snug sm:text-[0.875rem]">
         <thead>
           <tr className="text-left">
-            <th scope="col" className="px-3 py-2.5 font-semibold text-ink sm:px-3.5">
-              Vector file and requirements
+            <th scope="col" className="px-3 py-2.5 sm:px-3.5">
+              Vector file
             </th>
-            <th scope="col" className="px-3 py-2.5 text-right font-semibold text-ink sm:px-3.5">
+            <th scope="col" className="px-3 py-2.5 text-right sm:px-3.5">
               nullroute
             </th>
             {profile.others.map((o) => (
               <th
                 key={o.label}
                 scope="col"
-                className="hidden px-3.5 py-2.5 text-right font-semibold text-ink sm:table-cell"
+                className="hidden px-3.5 py-2.5 text-right sm:table-cell"
               >
                 {o.label}
               </th>

@@ -114,10 +114,10 @@ export function Ruled({
   className?: string
 }) {
   return (
-    // The measure of the boxed tables, so a rule stops where its text does
-    // rather than running 300px past it. No rule under the last row: every
-    // Ruled ends its section, and the next section opens with its own.
-    <dl className={`max-w-4xl border-t border-line ${className}`}>
+    // An ink rule over the first row, as every ruled table on the site has,
+    // at a measure where the rule stops near its text. No rule under the last
+    // row: every Ruled ends its section, and the next opens with its own.
+    <dl className={`max-w-4xl border-t-[1.5px] border-ink ${className}`}>
       {items.map(([term, text]) => (
         <div
           key={term}

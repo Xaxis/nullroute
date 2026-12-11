@@ -1,7 +1,7 @@
 import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { readLog, readPhases } from '../../lib/status'
+import { readLog, readPhases, type LogEntry } from '../../lib/status'
 import { readProfile, statusKind } from '../../lib/profile'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { PhaseTable } from '../../components/PhaseTable'
@@ -9,6 +9,17 @@ import { A, Figure, InlineMd, Prose, Ruled, Section, Source } from '../../compon
 
 /** The log entries shown here. The file has all of them, a link away. */
 const RECENT = 8
+
+/** Consecutive entries under one date, in the log's own order. */
+function byDate(entries: readonly LogEntry[]) {
+  const groups: { date: string; entries: LogEntry[] }[] = []
+  for (const entry of entries) {
+    const last = groups.at(-1)
+    if (last?.date === entry.date) last.entries.push(entry)
+    else groups.push({ date: entry.date, entries: [entry] })
+  }
+  return groups
+}
 
 export const metadata: Metadata = {
   title: 'Status and roadmap',
@@ -173,25 +184,34 @@ export default function StatusPage() {
         </Section>
 
         <Section title="What has landed" id="log">
-          <ol className="border-t border-line">
-            {log.slice(0, RECENT).map((entry, i) => (
+          {/* Each date once, beside everything that landed on it: printed on
+              every entry, a busy day was a column of the same date. */}
+          <ol className="border-t-[1.5px] border-ink">
+            {byDate(log.slice(0, RECENT)).map(({ date, entries }) => (
               <li
-                key={`${entry.date}-${String(i)}`}
-                className="grid gap-1 border-b border-line py-3.5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-6"
+                key={date}
+                className="grid gap-1 border-b border-line py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-6"
               >
-                <span className="font-mono text-[0.8125rem] text-muted tabular-nums pt-0.5">
-                  {entry.date}
-                </span>
-                <span className="min-w-0 max-w-[72ch]">
-                  <span className="block text-[1rem] font-semibold leading-snug text-ink">
-                    <InlineMd text={entry.headline} />
-                  </span>
-                  {entry.rest === '' ? null : (
-                    <span className="mt-1.5 block text-[0.875rem] leading-relaxed text-muted">
-                      <InlineMd text={entry.rest} />
-                    </span>
-                  )}
-                </span>
+                <time
+                  dateTime={date}
+                  className="font-mono text-[0.8125rem] text-muted tabular-nums pt-0.5"
+                >
+                  {date}
+                </time>
+                <ol className="min-w-0 max-w-[72ch] space-y-5">
+                  {entries.map((entry) => (
+                    <li key={entry.headline}>
+                      <span className="block text-[1rem] font-semibold leading-snug text-ink">
+                        <InlineMd text={entry.headline} />
+                      </span>
+                      {entry.rest === '' ? null : (
+                        <span className="mt-1.5 block text-[0.9375rem] leading-relaxed text-body">
+                          <InlineMd text={entry.rest} />
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
               </li>
             ))}
           </ol>
