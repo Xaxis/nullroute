@@ -53,6 +53,20 @@ invariants:
       - packages/daemon/test/store.pool.test.ts::refuses-seed-hex-it-cannot-read-rather-than-truncating-it
       - packages/daemon/test/store.pool.test.ts::refuses-a-seed-of-a-length-bip32-will-not-derive-from
 
+  - id: INV-STORE-11
+    statement: >
+      A sealed store and a seeded backup are written and read with the seed's
+      hex as bytes, never as a JavaScript string, and the format is unchanged.
+      After a store is created, resealed and opened and a seeded backup is
+      written and restored, then the seed disposed and the session locked, no
+      copy of its hex is left in the daemon's memory outside the C
+      allocator's heap. Strings cannot be cleared, and thirteen or fourteen copies were.
+      Inside that heap, node:crypto's decipher leaves the decrypted payload in
+      memory it frees without clearing, which docs/THREAT-MODEL.md states.
+    tests:
+      - packages/daemon/test/seed-memory.test.ts::leaves-no-hex-of-the-seed-after-a-store-and-a-backup-are-done-with-it
+      - packages/daemon/test/store.pool.test.ts::refuses-seed-hex-it-cannot-read-rather-than-truncating-it
+
   - id: INV-STORE-1
     statement: >
       A seed is never written to disk in a form that can be read without the

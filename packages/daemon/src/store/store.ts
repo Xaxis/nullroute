@@ -39,7 +39,6 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { bytesToHex } from '@noble/hashes/utils.js'
 import { Secret, masterFingerprint, networkById, type Network } from '@nullroute/core'
 import {
   BadPassphraseError,
@@ -48,10 +47,10 @@ import {
   StoreError,
   assertEnvelope,
   open,
-  seedFromHex,
   seal,
   type Envelope,
 } from './envelope.js'
+import { parseSeedJson, seedJson } from './seed-json.js'
 
 /**
  * Consecutive failures before the blob is destroyed.
@@ -193,23 +192,23 @@ export interface StoreStatus {
  * absent would break that for nothing. Cosigner names, likewise, appear only
  * in a v2 payload.
  *
- * bytesToHex, not a Buffer: a Buffer copy of the seed lands in Node's shared
- * pool and outlives the call (INV-STORE-9).
+ * `seed` is a slot for the hex, not the hex: seedJson writes the seed into
+ * the payload's bytes, so it never becomes a string (INV-STORE-11).
  */
 function sealedPayload(
-  seed: Secret,
+  seed: string,
   network: Network,
   registrations: readonly string[],
   identity: WalletIdentity | undefined,
   cosigners: readonly CosignerLabel[]
 ): SealedPayload {
   if (identity === undefined) {
-    return { v: 1, network: network.id, seed: bytesToHex(seed.bytes), registrations }
+    return { v: 1, network: network.id, seed, registrations }
   }
   return {
     v: 2,
     network: network.id,
-    seed: bytesToHex(seed.bytes),
+    seed,
     registrations,
     // Absent for a placeholder name, which unlock then reports as unverified.
     ...(identity.label === undefined ? {} : { label: identity.label }),
@@ -295,9 +294,9 @@ export class WalletStore {
       )
     }
 
-    const payload = sealedPayload(seed, network, registrations, identity, cosigners)
-    using plaintext = Secret.fromBytes(
-      new TextEncoder().encode(JSON.stringify(payload)),
+    using plaintext = seedJson(
+      (slot) => sealedPayload(slot, network, registrations, identity, cosigners),
+      seed,
       'store-payload'
     )
     this.#writeAtomic(this.#blob, JSON.stringify(seal(plaintext, passphrase, this.#kdf), null, 2))
@@ -501,9 +500,9 @@ export class WalletStore {
     identity?: WalletIdentity,
     cosigners: readonly CosignerLabel[] = []
   ): void {
-    const payload = sealedPayload(seed, network, registrations, identity, cosigners)
-    using plaintext = Secret.fromBytes(
-      new TextEncoder().encode(JSON.stringify(payload)),
+    using plaintext = seedJson(
+      (slot) => sealedPayload(slot, network, registrations, identity, cosigners),
+      seed,
       'store-payload'
     )
     this.#writeAtomic(this.#blob, JSON.stringify(seal(plaintext, passphrase, this.#kdf), null, 2))
@@ -585,8 +584,9 @@ export class WalletStore {
    */
   #decodePayload(plaintext: Secret): StoredWallet {
     let parsed: unknown
+    let sealedSeed: () => Uint8Array
     try {
-      parsed = JSON.parse(new TextDecoder().decode(plaintext.bytes))
+      ;({ parsed, seed: sealedSeed } = parseSeedJson(plaintext.bytes))
     } catch {
       throw new StoreError('The store opened but its contents are not readable.')
     }
@@ -657,7 +657,7 @@ export class WalletStore {
     }
 
     const network = networkById(payload.network)
-    const bytes = seedFromHex(payload.seed)
+    const bytes = sealedSeed()
 
     // The sealed fingerprint is checked against the sealed seed before either
     // is handed out. Both were written by this code under one passphrase, so

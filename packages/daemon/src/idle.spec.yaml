@@ -40,7 +40,7 @@ invariants:
   - id: INV-IDLE-2
     statement: >
       A request arriving after the deadline finds the wallet locked, and the
-      seed is gone rather than merely unreachable.
+      seed's buffers zeroed rather than merely unreachable.
     tests:
       - packages/daemon/test/idle.test.ts::locks-the-wallet-before-serving-a-late-request
       - packages/daemon/test/idle.test.ts::reports-the-window-so-a-screen-need-not-copy-it

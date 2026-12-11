@@ -34,7 +34,6 @@
  */
 
 import { argon2id } from '@noble/hashes/argon2.js'
-import { hexToBytes } from '@noble/hashes/utils.js'
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto'
 import { base64 } from '@scure/base'
 import { Secret } from '@nullroute/core'
@@ -44,33 +43,6 @@ export class StoreError extends Error {
     super(message)
     this.name = 'StoreError'
   }
-}
-
-/**
- * A sealed seed's hex, as bytes that no pool shares (INV-KEY-2).
- *
- * `Buffer.from(hex, 'hex')` allocates a small result out of Node's shared
- * pool, and copying it into a Uint8Array left the raw seed in the pool after
- * the Secret holding the copy was disposed. hexToBytes allocates its own
- * array, which becomes the Secret's buffer and is zeroed with it. It also
- * refuses malformed hex, where Buffer.from silently stopped at the first bad
- * character and returned a shorter seed.
- *
- * And a length BIP-32 derives from, 16 to 64 bytes, checked on the hex so no
- * buffer holds the refused seed. Whoever made a backup knows its passphrase
- * and can seal any hex; a single byte restored, and the first derivation
- * failed with the key library's own message (INV-STORE-9).
- */
-export function seedFromHex(hex: string): Uint8Array {
-  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/iu.test(hex)) {
-    throw new StoreError('The sealed seed is not hex this build can read.')
-  }
-  if (hex.length < 32 || hex.length > 128) {
-    throw new StoreError(
-      `The sealed seed is ${String(hex.length / 2)} bytes, and a seed is 16 to 64 bytes (BIP-32).`
-    )
-  }
-  return hexToBytes(hex)
 }
 
 /** Wrong passphrase, or a tampered file. Deliberately indistinguishable. */

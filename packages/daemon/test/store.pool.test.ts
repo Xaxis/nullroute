@@ -17,13 +17,19 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MAINNET, Secret } from '@nullroute/core'
-import { StoreError, seedFromHex } from '../src/store/envelope.js'
+import { StoreError } from '../src/store/envelope.js'
+import { seedFromHex as fromHexBytes } from '../src/store/seed-json.js'
 import { createBackup, restoreBackup } from '../src/store/backup.js'
 import { WalletStore } from '../src/store/store.js'
 
 const FAST = { m: 8192, t: 1, p: 1 } as const
 // Distinctive, so a match in the pool is this seed and not a coincidence.
 const SEED_HEX = 'c0ffee15deadbeef8badf00d0ddba11fee1dead5ca1ab1efacefeedbaadf00d0'
+
+/** The reader takes the payload's bytes, not a string. */
+function seedFromHex(hex: string): Uint8Array {
+  return fromHexBytes(new TextEncoder().encode(hex))
+}
 
 let dir: string
 
@@ -110,10 +116,18 @@ describe('what a disposed seed leaves in the Buffer pool', () => {
    * character and returned a shorter seed, which is a different wallet.
    */
   it('refuses-seed-hex-it-cannot-read-rather-than-truncating-it', () => {
-    for (const bad of ['', 'abc', `${SEED_HEX.slice(0, 20)}zz${SEED_HEX.slice(22)}`]) {
+    for (const bad of [
+      '',
+      'abc',
+      `${SEED_HEX.slice(0, 20)}zz${SEED_HEX.slice(22)}`,
+      // Either side of each range the reader accepts.
+      ...['/', ':', '@', 'G', '`', 'g', '\u00e9'].map((c) => `${c}${SEED_HEX.slice(1)}`),
+    ]) {
       expect(() => seedFromHex(bad), JSON.stringify(bad)).toThrow(StoreError)
     }
     expect(seedFromHex(SEED_HEX)).toHaveLength(32)
+    // Upper case, which no build wrote and the old reader accepted.
+    expect(seedFromHex(SEED_HEX.toUpperCase())).toEqual(seedFromHex(SEED_HEX))
   })
 
   /**

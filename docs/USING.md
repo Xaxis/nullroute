@@ -522,7 +522,8 @@ and so are labels loaded from a file, which are never saved.
 
 It protects against leaving the device, nothing else: someone at it just touches
 the screen, and someone who takes it unlocked has whatever was in memory. The
-window is not adjustable.
+window is not adjustable. Locking clears the seed from the device's own buffers,
+not every trace memory can keep; the threat model lists what is left.
 
 ### Labels
 

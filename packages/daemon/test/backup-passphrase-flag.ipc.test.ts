@@ -16,7 +16,7 @@ import { MAINNET, Secret } from '@nullroute/core'
 import { createHandler } from '../src/handler.js'
 import { Session } from '../src/session.js'
 import { createBackup, restoreBackup } from '../src/store/backup.js'
-import { StoreError, open, seal, seedFromHex } from '../src/store/envelope.js'
+import { StoreError, open, seal } from '../src/store/envelope.js'
 import { WalletRegistry } from '../src/store/registry.js'
 import { WalletStore } from '../src/store/store.js'
 import type { BootAttestation } from '../src/boot/attestation.js'
@@ -130,7 +130,7 @@ describe('the BIP-39 passphrase flag in a seeded backup', () => {
    * said, and a flag of the wrong type is refused rather than guessed.
    */
   it('reads-the-flag-from-the-sealed-payload-only', () => {
-    const seed = Secret.fromBytes(seedFromHex('11'.repeat(64)), 'test')
+    const seed = Secret.fromBytes(new Uint8Array(64).fill(0x11), 'test')
     const written = createBackup(
       { network: MAINNET, registrations: [], label: 'Vault', seed, bip39Passphrase: true },
       'bk',

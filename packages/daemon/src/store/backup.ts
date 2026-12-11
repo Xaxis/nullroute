@@ -23,9 +23,9 @@
  * a second thing to review.
  */
 
-import { bytesToHex } from '@noble/hashes/utils.js'
 import { Secret, type Network, UnknownNetworkError, networkById } from '@nullroute/core'
-import { open, seal, seedFromHex, StoreError, type Envelope, type KdfCost } from './envelope.js'
+import { open, seal, StoreError, type Envelope, type KdfCost } from './envelope.js'
+import { parseSeedJson, seedJson } from './seed-json.js'
 
 /** Bumped when the payload shape changes in a way a reader must notice. */
 const BACKUP_VERSION = 1
@@ -130,26 +130,21 @@ export function createBackup(
     throw new StoreError('Refusing to write a backup with an empty passphrase.')
   }
 
-  const payload: SealedBackup = {
+  const payload = (seed?: string): SealedBackup => ({
     v: BACKUP_VERSION,
     network: contents.network.id,
     registrations: contents.registrations,
     label: contents.label,
     createdWith: version,
-    // bytesToHex, not Buffer.from: a Buffer copy of the seed lands in Node's
-    // shared pool and outlives this call (INV-STORE-9).
-    ...(contents.seed === undefined
-      ? {}
-      : {
-          seed: bytesToHex(contents.seed.bytes),
-          bip39Passphrase: contents.bip39Passphrase === true,
-        }),
-  }
+    // A slot, not the hex: seedJson writes the seed into the payload's bytes,
+    // so it never becomes a string (INV-STORE-11).
+    ...(seed === undefined ? {} : { seed, bip39Passphrase: contents.bip39Passphrase === true }),
+  })
 
-  using plaintext = Secret.fromBytes(
-    new TextEncoder().encode(JSON.stringify(payload)),
-    'backup-payload'
-  )
+  using plaintext =
+    contents.seed === undefined
+      ? Secret.fromBytes(new TextEncoder().encode(JSON.stringify(payload())), 'backup-payload')
+      : seedJson(payload, contents.seed, 'backup-payload')
 
   const document: BackupDocument = {
     format: FORMAT,
@@ -216,8 +211,9 @@ export function restoreBackup(text: string, passphrase: string): RestoredBackup 
   using plaintext = open(envelope as Envelope, passphrase)
 
   let payload: unknown
+  let sealedSeed: () => Uint8Array
   try {
-    payload = JSON.parse(new TextDecoder().decode(plaintext.bytes))
+    ;({ parsed: payload, seed: sealedSeed } = parseSeedJson(plaintext.bytes))
   } catch {
     throw new StoreError('The backup opened but its contents are not readable.')
   }
@@ -292,7 +288,7 @@ export function restoreBackup(text: string, passphrase: string): RestoredBackup 
     hasSeed,
     bip39Passphrase: hasSeed && flag === true,
     createdWith,
-    ...(hasSeed ? { seed: Secret.fromBytes(seedFromHex(seedHex), 'restored-seed') } : {}),
+    ...(hasSeed ? { seed: Secret.fromBytes(sealedSeed(), 'restored-seed') } : {}),
   }
 }
 

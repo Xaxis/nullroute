@@ -15,6 +15,16 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** The seed no longer passes through a JavaScript string when a
+  wallet is sealed, opened or backed up (INV-STORE-11). Its hex is written
+  into and read from the payload's bytes, which are zeroed, and the stored
+  format is unchanged. A scan of the daemon's own memory after an unlock, a
+  reseal and a seeded backup, then a lock, found thirteen or fourteen
+  copies of the seed's hex, which strings keep until something overwrites them, and finds
+  none now outside the C allocator's heap. Inside it, node:crypto's decipher
+  still frees a copy of each decrypted payload without clearing it, and the
+  threat model says so where it said the seed was zeroized. Found by an
+  outside review of the store.
 - **2026-12-01** Moving a wallet from the single-wallet layout into the
   wallet list finishes where an interrupted run stopped, instead of copying
   the wallet again (INV-MW-6). A power cut between the copy and the removal
