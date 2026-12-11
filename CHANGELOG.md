@@ -15,6 +15,13 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Moving a wallet from the single-wallet layout into the
+  wallet list finishes where an interrupted run stopped, instead of copying
+  the wallet again (INV-MW-6). A power cut between the copy and the removal
+  of the old files made the next run copy it under a new id, so one wallet
+  was listed twice with two attempt counters. The copy is named before the
+  old files go, and their removal is synced. Found by an outside review of
+  the store.
 - **2026-12-01** Writing a saved wallet's seed into a backup asks for the
   passphrase you unlock that wallet with, on a step after the file's own
   (INV-BACKUP-8, INV-UI-119). Renaming a wallet already asked, because an

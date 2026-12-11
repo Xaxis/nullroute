@@ -391,6 +391,56 @@ describe('daemon.store.registry', () => {
   })
 
   /**
+   * INV-MW-6. A run cut short between the copy and the removal is finished by
+   * the next, not repeated. Each run made a fresh id, so the picker listed one
+   * wallet twice, with two attempt counters, once per interruption.
+   */
+  it('finishes-a-migration-cut-short-rather-than-copying-again', () => {
+    const legacy = new WalletStore(dir, FAST)
+    using seed = seedFor(7)
+    legacy.create(seed, SIGNET, PASSPHRASE)
+
+    const reg = registry()
+    const cut = vi.spyOn(WalletStore.prototype, 'unlink').mockImplementationOnce(() => {
+      throw new Error('the power went before the old files were removed')
+    })
+    try {
+      expect(() => reg.migrateLegacy()).toThrow('the power went')
+    } finally {
+      cut.mockRestore()
+    }
+    expect(reg.hasLegacy()).toBe(true)
+    const [copy] = reg.list()
+    expect(copy?.hint.label).toBe(UNCONFIRMED_LABEL)
+
+    const id = reg.migrateLegacy()
+    expect(id).toBe(copy?.id)
+    expect(reg.hasLegacy()).toBe(false)
+    expect(reg.list().map((entry) => entry.id)).toEqual([id])
+    reg.unlock(id ?? '', PASSPHRASE).seed.dispose()
+  })
+
+  /**
+   * INV-MW-6. The same for a copy the old order left, which removed the old
+   * files before naming the copy and so could leave it with no hint.
+   */
+  it('finishes-a-copy-left-with-no-hint', () => {
+    const legacy = new WalletStore(dir, FAST)
+    using seed = seedFor(7)
+    legacy.create(seed, SIGNET, PASSPHRASE)
+    const left = '0123456789abcdef'
+    mkdirSync(join(dir, left), { mode: 0o700 })
+    writeFileSync(join(dir, left, 'wallet.store'), readFileSync(join(dir, 'wallet.store')))
+
+    const reg = registry()
+    expect(reg.migrateLegacy()).toBe(left)
+    expect(reg.list().map((entry) => entry.id)).toEqual([left])
+    expect(existsSync(hintPath(left))).toBe(true)
+    expect(reg.list()[0]?.hint.label).toBe(UNCONFIRMED_LABEL)
+    reg.unlock(left, PASSPHRASE).seed.dispose()
+  })
+
+  /**
    * A v1 store sealed no label. Reading one must not invent an identity, and
    * must not refuse to open either.
    */

@@ -117,9 +117,15 @@ invariants:
   - id: INV-MW-6
     statement: >
       A device that already holds a single wallet keeps it. Migration copies,
-      verifies, then removes, and never runs twice.
+      verifies, names the copy, then removes, each step on the card before the
+      next, and never runs twice. A run cut short before the removal is
+      finished by the next from the copy it left, which holds the same bytes,
+      rather than copied again into a second wallet.
     tests:
       - packages/daemon/test/registry.test.ts::migrates-a-pre-multi-wallet-store-without-losing-it
+      - packages/daemon/test/registry.test.ts::finishes-a-migration-cut-short-rather-than-copying-again
+      - packages/daemon/test/registry.test.ts::finishes-a-copy-left-with-no-hint
+      - packages/daemon/test/store.durable.test.ts::syncs-the-folder-after-removing-a-migrated-stores-files
       - packages/daemon/test/registry.test.ts::opens-a-v1-store-that-sealed-no-identity
       - packages/daemon/test/wallets.ipc.test.ts::migrates-a-legacy-store-the-first-time-it-lists
 

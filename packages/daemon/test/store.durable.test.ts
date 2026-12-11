@@ -164,6 +164,17 @@ describe('daemon.store: the attempt counter reaches the card first', () => {
   })
 
   /**
+   * INV-MW-6. Removing a migrated store's old files is synced as well, so a
+   * power cut cannot bring them back to be migrated again.
+   */
+  it('syncs-the-folder-after-removing-a-migrated-stores-files', () => {
+    const store = created()
+    store.unlink()
+    expect(store.exists()).toBe(false)
+    expect(watch.seen).toEqual([{ op: 'fsync', path: dir }])
+  })
+
+  /**
    * INV-STORE-4. An attempt is counted before its key is derived, so one cut
    * short part way has still been spent.
    */

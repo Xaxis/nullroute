@@ -219,6 +219,16 @@ function sealedPayload(
   }
 }
 
+/** Commit a folder's entries, the names in it, to the card. */
+function syncFolder(directory: string): void {
+  const folder = openSync(directory, 'r')
+  try {
+    fsyncSync(folder)
+  } finally {
+    closeSync(folder)
+  }
+}
+
 export class WalletStore {
   readonly #blob: string
   readonly #sidecar: string
@@ -536,10 +546,13 @@ export class WalletStore {
    * Distinct from `destroy`, which overwrites first because it is erasing the
    * only copy. Here another copy exists and has been verified, so scribbling on
    * these bytes protects nothing that the encryption did not already protect.
+   * The folder is synced after, so a power cut cannot bring them back to be
+   * migrated again (INV-MW-6).
    */
   unlink(): void {
     rmSync(this.#blob, { force: true })
     rmSync(this.#sidecar, { force: true })
+    syncFolder(dirname(this.#blob))
   }
 
   /**
@@ -750,11 +763,6 @@ export class WalletStore {
     }
     chmodSync(temporary, 0o600)
     renameSync(temporary, target)
-    const folder = openSync(directory, 'r')
-    try {
-      fsyncSync(folder)
-    } finally {
-      closeSync(folder)
-    }
+    syncFolder(directory)
   }
 }

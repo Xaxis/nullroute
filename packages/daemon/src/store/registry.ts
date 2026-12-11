@@ -740,18 +740,61 @@ export class WalletRegistry {
    * Copy, verify, then remove. Never move-then-hope: a crash between the two
    * halves of a rename leaves a device with a store in neither place, and the
    * user finds out at the next unlock. The old files are only unlinked once the
-   * new ones are readable, and the label is a placeholder because the sealed
+   * new ones are on the card, and the label is a placeholder because the sealed
    * payload of a v1 store has no label to recover.
+   *
+   * A RUN CUT SHORT IS FINISHED, NOT REPEATED (INV-MW-6). Between the copy and
+   * the removal, a power cut leaves both. Each run made a fresh id, so the
+   * next one copied again and the picker listed one wallet twice, with two
+   * attempt counters, once per interruption. A wallet already holding these
+   * exact bytes is the copy, and the run carries on from it.
    */
   migrateLegacy(): string | undefined {
     const legacyBlob = join(this.#root, 'wallet.store')
     if (!existsSync(legacyBlob)) return undefined
 
+    const legacy = new WalletStore(this.#root, this.#kdf)
+    const sealed = readFileSync(legacyBlob, 'utf8')
+    const copied = this.list().find((entry) => entry.exists && this.#holds(entry.id, sealed))
+    const id = copied?.id ?? this.#copyLegacy(legacy)
+
+    // Named before the old files go, so a cut here leaves two copies rather
+    // than one with no hint. Kept if a run cut short already wrote it.
+    if (!existsSync(join(this.#directory(id), HINT_FILE))) {
+      this.#writeHint(id, {
+        // No label was ever sealed in a v1 store. The same constant `unlock`
+        // returns, so the picker and the opened wallet agree, and neither
+        // invents a name. Renaming seals a real one.
+        label: UNCONFIRMED_LABEL,
+        colour: DEFAULT_COLOUR,
+        network: 'unknown',
+      })
+    }
+
+    // Only now. Up to this point a crash leaves two copies, which is safe.
+    legacy.unlink()
+    return id
+  }
+
+  /**
+   * Whether a wallet's sealed file is these bytes. One that cannot be read is
+   * not the copy: the copy was just written and read back, and a card going
+   * bad under another wallet must not stop this one moving.
+   */
+  #holds(id: string, sealed: string): boolean {
+    try {
+      return readFileSync(this.store(id).path, 'utf8') === sealed
+    } catch {
+      return false
+    }
+  }
+
+  /** Copy the legacy store into a new wallet's directory, or leave nothing. */
+  #copyLegacy(legacy: WalletStore): string {
     const id = randomBytes(ID_LENGTH / 2).toString('hex')
     const directory = this.#directory(id)
     mkdirSync(directory, { recursive: true, mode: 0o700 })
 
-    const legacy = new WalletStore(this.#root, this.#kdf)
     const moved = new WalletStore(directory, this.#kdf)
     try {
       moved.adoptFrom(legacy)
@@ -771,18 +814,6 @@ export class WalletRegistry {
           'Nothing was removed. The wallet is still where it was.'
       )
     }
-
-    // Only now. Up to this point a crash leaves two copies, which is safe.
-    legacy.unlink()
-
-    this.#writeHint(id, {
-      // No label was ever sealed in a v1 store. The same constant `unlock`
-      // returns, so the picker and the opened wallet agree, and neither
-      // invents a name. Renaming seals a real one.
-      label: UNCONFIRMED_LABEL,
-      colour: DEFAULT_COLOUR,
-      network: 'unknown',
-    })
     return id
   }
 
