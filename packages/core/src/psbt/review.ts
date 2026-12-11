@@ -28,7 +28,7 @@ import * as btc from '@scure/btc-signer'
 import { hex } from '@scure/base'
 import { type Network } from '../network/networks.js'
 import { signatureProgress, type SignatureProgress } from './quorum.js'
-import { addressFromScript } from './parse.js'
+import { addressFromScript, undefinedWitnessVersion } from './parse.js'
 
 export class PsbtError extends Error {
   constructor(message: string) {
@@ -223,6 +223,7 @@ export interface ReviewWarning {
     | 'no-change-verified'
     | 'unverified-amount'
     | 'address-reuse'
+    | 'undefined-witness-version'
   readonly message: string
   /** True when the device will refuse to sign rather than merely warn. */
   readonly blocking: boolean
@@ -437,6 +438,8 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
 
   const outputs: ReviewedOutput[] = []
   let totalOut = 0n
+  /** Outputs paying to a witness version no soft fork this build knows defines. */
+  const unprotected: { index: number; version: number; bytes: number }[] = []
 
   for (let i = 0; i < tx.outputsLength; i += 1) {
     const output = tx.getOutput(i)
@@ -452,6 +455,8 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     // kind a user should be told about.
     const script = output.script ?? new Uint8Array()
     const address = addressFromScript(script, network)
+    const version = undefinedWitnessVersion(script)
+    if (version !== undefined) unprotected.push({ index: i, version, bytes: script.length - 2 })
 
     // THE RULE. Change is established by re-derivation, never by what the PSBT
     // asserts about the output.
@@ -732,6 +737,33 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
         `Output ${String(output.index)} pays back to the address ${which} ` +
         `${from.length === 1 ? 'spends' : 'spend'} from, so the coins it sends there stay ` +
         `at a public key once this is broadcast.`,
+      blocking: false,
+    })
+  }
+
+  // A PAYMENT NO RULE PROTECTS YET (INV-PSBT-33). BIP-141 reserves witness
+  // versions for soft forks and attaches no condition to spending one that
+  // none has defined, so until one does, anyone can take what is paid there.
+  // BIP-360's proposed post-quantum output is such a version, and a wallet
+  // that offers one before it activates is offering exactly this. A warning,
+  // not a refusal: BIP-350 asks senders to treat higher versions as valid
+  // recipients, so that once a soft fork activates, paying one works without
+  // waiting for every signer to update, and this build cannot know whether
+  // one has.
+  for (const { index, version, bytes } of unprotected) {
+    const what =
+      version === 1
+        ? `a ${String(bytes)}-byte version 1 witness program, a length taproot does not use`
+        : `witness version ${String(version)}`
+    warnings.push({
+      kind: 'undefined-witness-version',
+      message:
+        `Output ${String(index)} pays to ${what}. No rule this software knows of applies to ` +
+        `it, and without one anyone can spend it.` +
+        (version === 2
+          ? ` BIP-360's proposed post-quantum output (bc1z) uses version 2, and was a draft, ` +
+            `not active, when this software was built.`
+          : ''),
       blocking: false,
     })
   }

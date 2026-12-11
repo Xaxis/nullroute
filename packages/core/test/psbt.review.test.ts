@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest'
 import * as btc from '@scure/btc-signer'
-import { hexToBytes } from '@noble/hashes/utils.js'
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
 import { rootFromSeed } from '../src/derive/hd.js'
 import { MAINNET } from '../src/network/networks.js'
@@ -839,6 +839,65 @@ describe('core.psbt.review', () => {
   /**
    * INV-PSBT-32. Paying back to an address this spend reveals the key of.
    */
+  /**
+   * INV-PSBT-33. A payment to a witness version no soft fork has defined is
+   * reported and does not block: BIP-141 puts no condition on spending one,
+   * and BIP-350 asks senders to pay them so an activation works without
+   * waiting for every signer.
+   */
+  it('warns-when-an-output-pays-to-a-witness-version-nothing-defines', () => {
+    const { changePathOf } = ourAddresses()
+    const paying = (script: string) => {
+      const tx = build({ inputAmount: 100_000n, outputs: [{ address: STRANGER, amount: 50_000n }] })
+      tx.addOutput({ script: hexToBytes(script), amount: 10_000n })
+      const review = reviewTransaction(tx, { network: MAINNET, isChange: changePathOf })
+      const warned = review.warnings.filter((w) => w.kind === 'undefined-witness-version')
+      return { review, warned }
+    }
+
+    // BIP-360's own example P2MR output: version 2, 32 bytes.
+    const p2mr = paying('522016d947ca4831aee76999aa2820e5c3b48171bf4927241da9ebe644df9b690df0')
+    expect(p2mr.warned).toEqual([
+      {
+        kind: 'undefined-witness-version',
+        message:
+          'Output 1 pays to witness version 2. No rule this software knows of applies to it, ' +
+          "and without one anyone can spend it. BIP-360's proposed post-quantum output (bc1z) " +
+          'uses version 2, and was a draft, not active, when this software was built.',
+        blocking: false,
+      },
+    ])
+    expect(p2mr.review.outputs[1]?.address).toBe(
+      'bc1zzmv50jjgxxhww6ve4g5zpewrkjqhr06fyujpm20tuezdlxmfphcqfc80ve'
+    )
+    expect(signVerdict(p2mr.review, 1)).toBe('allow')
+
+    // Any other version says the same without BIP-360.
+    expect(paying(`6028${'00'.repeat(40)}`).warned[0]?.message).toBe(
+      'Output 1 pays to witness version 16. No rule this software knows of applies to it, ' +
+        'and without one anyone can spend it.'
+    )
+    // Version 1 is taproot only at 32 bytes.
+    expect(paying(`5114${'11'.repeat(20)}`).warned[0]?.message).toContain(
+      'Output 1 pays to a 20-byte version 1 witness program, a length taproot does not use.'
+    )
+
+    // BIP-141's shortest program counts; a program with anything after it is
+    // not one.
+    expect(paying('5302abcd').warned).toHaveLength(1)
+    expect(paying('5302abcd51').warned).toEqual([])
+
+    // Taproot and BIP-433's pay-to-anchor are defined, and say nothing; nor
+    // does an output that is not a witness program at all.
+    const taproot = btc.p2tr(
+      hexToBytes('79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798')
+    ).script
+    expect(paying(bytesToHex(taproot)).warned).toEqual([])
+    expect(paying('51024e73').warned).toEqual([])
+    expect(paying('6a0b68656c6c6f20776f726c64').warned).toEqual([])
+    expect(paying('51').warned).toEqual([])
+  })
+
   it('warns-when-it-pays-back-to-an-address-it-spends-from', () => {
     const { receive, change, changePathOf } = ourAddresses()
     const reuse = (tx: btc.Transaction, signs?: number[]) =>

@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-10** Review warns on an output paying to a witness version no soft
+  fork has defined, which anyone can spend until one does, and for version 2
+  says that it is the version BIP-360's proposed post-quantum output uses
+  (INV-PSBT-33). It does not block: BIP-350 asks senders to accept higher
+  versions, and the device cannot know whether a soft fork has activated since
+  it was built. Taproot and pay-to-anchor outputs are defined and say nothing.
 - **2026-12-10** Once fifteen wrong words close the backup check, the seed
   screen offers the whole paper instead: every word typed back, one verdict from
   the daemon for all of them (seed.checkPaper, INV-SESS-7, INV-UI-121). Before,

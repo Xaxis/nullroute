@@ -139,10 +139,40 @@ export function addressFromScript(script: Uint8Array, network: Network): string 
  * so any other version 0 length keeps no address.
  */
 function futureWitnessAddress(script: Uint8Array, hrp: string): string | undefined {
+  const version = witnessProgramVersion(script)
+  if (version === undefined) return undefined
+  return bech32m.encode(hrp, [version, ...bech32m.toWords(script.subarray(2))])
+}
+
+/** BIP-433's pay-to-anchor: version 1, the two bytes 0x4e73. */
+const PAY_TO_ANCHOR = [0x51, 0x02, 0x4e, 0x73] as const
+
+/**
+ * The version of a witness program no soft fork this build knows of defines,
+ * or undefined for any other script (INV-PSBT-33).
+ *
+ * Read from the bytes by the rules themselves rather than from btc-signer's
+ * names for them: BIP-141 gives version 0 its two lengths, BIP-341 gives
+ * version 1 to taproot at 32 bytes, and BIP-433's pay-to-anchor, which anyone
+ * may spend by design, is one fixed version 1 program. Every other program,
+ * version 2 to 16 or version 1 at another length, has no condition on
+ * spending it until a soft fork gives it one.
+ */
+export function undefinedWitnessVersion(script: Uint8Array): number | undefined {
+  const version = witnessProgramVersion(script)
+  if (version === undefined) return undefined
+  if (version === 1 && script.length === 34) return undefined
+  const anchor =
+    script.length === PAY_TO_ANCHOR.length && PAY_TO_ANCHOR.every((b, i) => script[i] === b)
+  return anchor ? undefined : version
+}
+
+/** OP_1 to OP_16 and one push of 2 to 40 bytes, nothing else: BIP-141's shape. */
+function witnessProgramVersion(script: Uint8Array): number | undefined {
   const op = script[0]
   const length = script[1]
   if (op === undefined || length === undefined) return undefined
   if (op < 0x51 || op > 0x60) return undefined
   if (length < 2 || length > 40 || script.length !== length + 2) return undefined
-  return bech32m.encode(hrp, [op - 0x50, ...bech32m.toWords(script.subarray(2))])
+  return op - 0x50
 }

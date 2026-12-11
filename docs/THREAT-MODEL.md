@@ -504,7 +504,12 @@ protects coins whose key has not appeared but adds no post-quantum signature
 yet) and [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
 (a plan to migrate and eventually sunset legacy signatures). nullroute will not
 offer an output type before the network enforces it, because coins sent to a
-script nobody enforces are protected by nothing.
+script nobody enforces are protected by nothing. Review says the same when a
+transaction pays one: an output to a witness version no soft fork this
+software knows of defines is a warning, and for version 2, the one BIP-360
+proposes, the warning names it (INV-PSBT-33). It is not a refusal, because
+BIP-350 asks senders to accept higher versions so an activation works without
+waiting for every signer, and the device cannot know whether one has.
 
 Planned, not built:
 

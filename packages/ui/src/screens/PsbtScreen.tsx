@@ -157,6 +157,7 @@ const WARNING_LABELS: Record<ReviewWarning['kind'], string> = {
   'no-change-verified': 'change could not be verified',
   'unverified-amount': 'input amounts could not be checked',
   'address-reuse': 'it pays back to an address it spends from',
+  'undefined-witness-version': 'an output no rule protects yet',
 }
 
 /**
@@ -183,6 +184,8 @@ const MONEY_AT_STAKE: Record<ReviewWarning['kind'], boolean> = {
   'no-change-verified': true,
   'unverified-amount': true,
   'address-reuse': false,
+  // Anyone can spend it until a soft fork defines it (INV-PSBT-33).
+  'undefined-witness-version': true,
 }
 
 /**

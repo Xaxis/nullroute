@@ -1067,6 +1067,48 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       onBack={noop}
     />
   ),
+  /**
+   * A payment to witness version 2 (INV-PSBT-33): what a coordinator offering
+   * BIP-360's post-quantum output before it activates would put in front of
+   * this screen. The address is BIP-360's own example, 62 characters, and the
+   * warning is review's version 2 message word for word, its longest.
+   */
+  'psbt-unprotected-output': () => (
+    <PsbtScreen
+      identity={DEVICE}
+      nav={MENU}
+      initialPsbt="cHNidP8BAHUCAAAAAQ=="
+      onScan={noop}
+      onReview={async () =>
+        Promise.resolve({
+          ...REVIEW,
+          signable: true,
+          outputs: [
+            {
+              index: 0,
+              address: 'bc1zzmv50jjgxxhww6ve4g5zpewrkjqhr06fyujpm20tuezdlxmfphcqfc80ve',
+              script: '522016d947ca4831aee76999aa2820e5c3b48171bf4927241da9ebe644df9b690df0',
+              amountBtc: '0.00250000',
+              amountSats: '250,000',
+              kind: 'payment' as const,
+              changePath: null,
+            },
+            ...REVIEW.outputs.slice(1),
+          ],
+          warnings: [
+            {
+              kind: 'undefined-witness-version' as const,
+              message:
+                "Output 0 pays to witness version 2. No rule this software knows of applies to it, and without one anyone can spend it. BIP-360's proposed post-quantum output (bc1z) uses version 2, and was a draft, not active, when this software was built.",
+              blocking: false,
+            },
+          ],
+        })
+      }
+      onSign={never}
+      onBack={noop}
+    />
+  ),
   'psbt-not-ours': () => (
     <PsbtScreen
       identity={DEVICE}
@@ -1959,6 +2001,7 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   'psbt-failed': [['psbt-review']],
   'multisig-failed': [['multisig-review']],
   'psbt-not-ours': [['psbt-review']],
+  'psbt-unprotected-output': [['psbt-review'], ['psbt-review', 'scroll']],
   'psbt-unreadable-quorum': [['psbt-review']],
   'assemble-failed': [['assemble-build']],
   // Nothing to tap. The camera opens, plays, and pulls its first frame through

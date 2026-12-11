@@ -89,12 +89,12 @@ Output of `make verify` on this branch:
 | Check | Result |
 | --- | --- |
 | Coverage | 293 of 293 runtime exports of `packages/core` named by a spec |
-| Invariants | 433 invariants bound to 1255 tests, each of which ran and passed; 1574 tests in the suite |
+| Invariants | 434 invariants bound to 1256 tests, each of which ran and passed; 1575 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 481 files, root `630b554d25b0f43b2d2e0f6a98f75752aeaec136906ab8816ad28287b380dd40`, and no tracked file under those paths left out |
+| Integrity | 481 files, root `32e669c4b37190f1a3ce7608ad1a0d408bef69efbd5f4a7ed07c1f65688319d5`, and no tracked file under those paths left out |
 
-Totals: 43 specs, 433 invariants. The README badges state the same two numbers,
+Totals: 43 specs, 434 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
 `verification-report.json`.
 
@@ -248,6 +248,36 @@ vector written for it failed nullroute on 6 of its 10 cases: the review said
 "no address (raw script)" without showing the script, and gave no address to
 witness versions BIP-350 defines one for. Both are fixed, and the table now
 says it had been wrong.
+
+### Saying where a quantum computer would find your keys
+
+Every Bitcoin signature rests on secp256k1, and a large enough quantum computer
+running Shor's algorithm would compute a private key from its public key. No
+post-quantum output type is active on the network, so no signer can protect a
+coin from that today, and nullroute does not claim to. NIST's final transition
+report schedules ECDSA to be deprecated after 2030 and disallowed after 2035
+under its standards (NIST IR 8547, October 2026, Table 2).
+
+What a signer can do now is tell its user where the keys are exposed, and
+nullroute does, each as a specified, tested behaviour:
+
+- The wallet's Export tab says, for each script type, when its keys reach the
+  chain: Taproot as soon as coins arrive, the others at the first spend
+  (INV-ADDR-7, INV-UI-120). The xpub and descriptor exports say that whoever
+  holds them can compute every public key in the wallet.
+- Review points out a transaction that pays back to an address it spends from
+  (INV-PSBT-32).
+- Review warns on a payment to a witness version no soft fork has defined,
+  which anyone can spend until one does, and names BIP-360 for version 2, the
+  version its proposed post-quantum output uses (INV-PSBT-33). It does not
+  refuse, because BIP-350 asks senders to accept higher versions.
+
+[docs/THREAT-MODEL.md](../docs/THREAT-MODEL.md#quantum-computers) says what
+would break, what would only weaken (the hashes, and AES-256 at rest), where
+public keys become known, and what a user can do now. nullroute will not offer
+a post-quantum output type before the network enforces one. Signing releases
+with a hash-based signature (SLH-DSA, FIPS 205) beside the classical one is
+planned, once releases are signed at all.
 
 ## What is done and verified
 

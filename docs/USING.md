@@ -167,6 +167,14 @@ chain, so whatever is paid back to it sits at a key anyone can read, and the
 chain shows the two belong together. Most coordinators send change to a new
 address unless told otherwise.
 
+**A payment to a witness version no soft fork has defined is pointed out**,
+also without blocking. Bitcoin's rules attach no condition to spending such an
+output until a soft fork gives that version one, so until then anyone can take
+what is paid there. BIP-360's proposed post-quantum output (`bc1z`) is one: a
+wallet that offers it before it activates is offering exactly this, and the
+warning names it. The device cannot tell whether a soft fork has activated
+since it was built, so it warns rather than refuses.
+
 Signatures are deterministic: RFC 6979 for ECDSA, BIP-340 with `aux_rand` fixed
 to 32 zero bytes for Schnorr. Anyone with the seed can recompute the identical
 bytes and confirm nothing was hidden in them.
