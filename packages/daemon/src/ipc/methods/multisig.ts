@@ -18,6 +18,7 @@ import {
   parseDescriptor,
 } from '@nullroute/core'
 import { multisigAccountPath, reviewRegistration } from '../../multisig.js'
+import { quorumBranch } from '../../derived-addresses.js'
 import { params, requireString, optionalString, requireNumber } from '../params.js'
 import { stripUndisplayable, type WalletColour } from '../../store/registry.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
@@ -541,12 +542,20 @@ export function multisigMethods(ctx: HandlerContext): MethodTable {
      * rather than implying a verdict.
      */
     'multisig.verifyAddress': (request) => {
-      const descriptor = parseDescriptor(requireString(request, 'descriptor'))
+      const text = requireString(request, 'descriptor')
+      // Parsed first so a descriptor that does not read is refused in the
+      // parser's words, as it always was.
+      parseDescriptor(text)
       const target = requireString(request, 'address').trim()
       const gapLimit = Math.min(requireNumber(request, 'gapLimit', 100), 500)
 
       for (const change of [false, true]) {
-        const derived = quorumAddresses(descriptor, change, 0, gapLimit)
+        // The lists a review derives for a registered quorum, and the ones an
+        // earlier check did, so comparing a second address derives nothing
+        // (INV-ADDRV-4). Only while a wallet is open: this check needs no
+        // seed, and with none loaded nothing would ever empty the cache.
+        const cache = session.hasWallet ? session.derived : undefined
+        const derived = quorumBranch(cache, text, session.network, change, gapLimit)
         const hit = derived.find((entry) => entry.address === target)
         if (hit !== undefined) {
           return {

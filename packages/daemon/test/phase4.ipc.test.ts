@@ -12,7 +12,8 @@
  * user is about to write down, so showing it is the point.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HDKey } from '@scure/bip32'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -604,6 +605,121 @@ describe('multisig.verifyAddress', () => {
     expect(await call('multisig.verifyAddress', { descriptor: DESCRIPTOR, address })).toMatchObject(
       { found: true, change: true }
     )
+  })
+
+  /**
+   * INV-ADDRV-4. A second comparison derives nothing: it reads the lists the
+   * first derived, keyed by the descriptor's text, and answers as a session
+   * with nothing kept does. Each comparison against a 2-of-2 at gap 100 made
+   * four hundred child steps, seconds per address on a Zero 2 W.
+   */
+  it('compares-a-second-address-from-the-lists-the-first-derived', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    const at = async (change: boolean, start: number): Promise<string> =>
+      (
+        (await call('multisig.addresses', { descriptor: DESCRIPTOR, change, start, count: 1 })) as {
+          addresses: { address: string }[]
+        }
+      ).addresses[0]?.address ?? ''
+    const asks = [
+      await at(false, 99),
+      await at(true, 3),
+      'bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l',
+    ]
+    const check = async (): Promise<unknown[]> => {
+      const answers: unknown[] = []
+      for (const address of asks) {
+        answers.push(await call('multisig.verifyAddress', { descriptor: DESCRIPTOR, address }))
+      }
+      return answers
+    }
+
+    session.derived.clear()
+    const fresh = await check()
+    expect(fresh).toMatchObject([
+      { found: true, index: 99, change: false },
+      { found: true, index: 3, change: true },
+      { found: false, searchedTo: 100 },
+    ])
+    const steps = vi.spyOn(HDKey.prototype, 'deriveChild')
+    try {
+      expect(await check()).toEqual(fresh)
+      expect(steps).not.toHaveBeenCalled()
+    } finally {
+      steps.mockRestore()
+    }
+
+    // With no wallet open the check still answers, and keeps nothing: no
+    // lock or load would ever come to empty it.
+    session.lock()
+    expect(await check()).toEqual(fresh)
+    expect(session.derived.size).toBe(0)
+  })
+})
+
+/**
+ * INV-ADDRV-4, for the single-key check: a second address, or one checked
+ * after a review, is searched in lists already derived from the same account
+ * key. Only that key is derived, three hardened steps, and the answers are
+ * those of a session with nothing kept.
+ */
+describe('wallet.verifyAddress and the session cache', () => {
+  it('checks-a-second-address-from-the-lists-the-first-derived', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    const at = async (scriptType: string, change: boolean, start: number): Promise<string> =>
+      (
+        (await call('wallet.addresses', { scriptType, change, start, count: 1 })) as {
+          addresses: { address: string }[]
+        }
+      ).addresses[0]?.address ?? ''
+    const asks = [
+      await at('p2wpkh', false, 60),
+      await at('p2wpkh', true, 5),
+      await at('p2tr', false, 0),
+      // BIP-173's P2WPKH vector, which no wallet here derives.
+      'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+    ]
+    const check = async (): Promise<unknown[]> => {
+      const answers: unknown[] = []
+      for (const address of asks) answers.push(await call('wallet.verifyAddress', { address }))
+      return answers
+    }
+    const counted = async <T>(run: () => Promise<T>): Promise<[T, number]> => {
+      const steps = vi.spyOn(HDKey.prototype, 'deriveChild')
+      try {
+        return [await run(), steps.mock.calls.length]
+      } finally {
+        steps.mockRestore()
+      }
+    }
+
+    session.derived.clear()
+    const [fresh, first] = await counted(check)
+    expect(fresh).toMatchObject([
+      { found: true, change: false, scriptType: 'p2wpkh' },
+      { found: true, change: true, scriptType: 'p2wpkh' },
+      { found: true, change: false, scriptType: 'p2tr' },
+      { found: false, searchedTo: 100 },
+    ])
+    const [again, repeat] = await counted(check)
+    expect(again).toEqual(fresh)
+    expect(repeat).toBe(3 * asks.length)
+    expect(first).toBeGreaterThan(repeat + 2 * 100)
+
+    // After a review, which derives the same lists, a first check derives
+    // no address either.
+    session.derived.clear()
+    const btc = await import('@scure/btc-signer')
+    const script = btc.OutScript.encode(btc.Address(btc.NETWORK).decode(asks[0] ?? ''))
+    const tx = new btc.Transaction({ allowUnknownOutputs: true })
+    tx.addInput({ ...fundedBy(script, 50_000n, 5) })
+    tx.addOutputAddress(asks[0] ?? '', 40_000n, btc.NETWORK)
+    await call('psbt.review', { psbt: Buffer.from(tx.toPSBT()).toString('base64') })
+    const [afterReview, stepsAfterReview] = await counted(async () =>
+      call('wallet.verifyAddress', { address: asks[1] })
+    )
+    expect(afterReview).toEqual(fresh[1])
+    expect(stepsAfterReview).toBe(3)
   })
 })
 

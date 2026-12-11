@@ -15,6 +15,14 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Checking a second address against the wallet or a quorum
+  derives no address: it reads the ones the first check, or a review,
+  already derived this session (INV-ADDRV-4). Each quorum check at the
+  default gap limit took about 0.9 s of desktop CPU, seconds on a Zero 2 W,
+  for every address compared. The lists are keyed by the public data that
+  derives them, so the answer is still one the device's own keys give;
+  locking forgets them, and with no wallet open none are kept. Not yet
+  measured on a Pi.
 - **2026-12-01** Signing a transaction right after reviewing it derives no
   address again: a 2-of-3 spend went from about 1 s of desktop CPU to about
   10 ms (INV-PSBT-30). Review and signing built the same index of the

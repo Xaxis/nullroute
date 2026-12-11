@@ -23,8 +23,6 @@ import {
   type Secret,
   accountPath,
   addressFromScript,
-  deriveAddresses,
-  deriveQuorumAddresses,
   findOwnKey,
   deriveAccountXpub,
   multisigShape,
@@ -38,7 +36,7 @@ import {
 } from '@nullroute/core'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { multisigAccountPath } from './multisig.js'
-import type { DerivedAddress, DerivedAddresses } from './derived-addresses.js'
+import { type DerivedAddresses, quorumBranch, singleKeyBranch } from './derived-addresses.js'
 
 /** Every script type the device derives. Order is display order. */
 export const SCRIPT_TYPES: readonly ScriptType[] = ['p2wpkh', 'p2tr', 'p2sh-p2wpkh', 'p2pkh']
@@ -109,15 +107,14 @@ export function buildOwnedIndex(
     for (const scriptType of types) {
       const base = normalizePath(accountPath(scriptType, network, account))
       const accountKey = root.derive(base)
-      // Keyed by the account's extended public key, which is what derives
-      // these addresses: another wallet, account or network has another.
-      const xpub = accountKey.publicExtendedKey
       for (const change of [false, true]) {
-        const derived = remembered(
+        const derived = singleKeyBranch(
           options.cache,
-          ['single', network.id, scriptType, xpub, change, gapLimit],
-          () =>
-            deriveAddresses(accountKey, { scriptType, network, change, start: 0, count: gapLimit })
+          accountKey,
+          scriptType,
+          network,
+          change,
+          gapLimit
         )
         for (const entry of derived) {
           index.set(entry.address, {
@@ -167,27 +164,6 @@ export function buildOwnedIndex(
   }
 
   return { index, unreadable }
-}
-
-/**
- * A list from the cache when there is one, keyed by every value it depends
- * on, or derived. Only the address and its index are kept.
- */
-function remembered(
-  cache: DerivedAddresses | undefined,
-  key: readonly (string | number | boolean)[],
-  derive: () => readonly {
-    readonly address: string
-    readonly path?: string
-    readonly index?: number
-  }[]
-): readonly DerivedAddress[] {
-  const slim = (): DerivedAddress[] =>
-    derive().map((entry) => ({
-      address: entry.address,
-      index: entry.index ?? Number(entry.path?.split('/')[1] ?? 0),
-    }))
-  return cache === undefined ? slim() : cache.get(JSON.stringify(key), slim)
 }
 
 /** The form of output each single-key script type pays to. */
@@ -302,12 +278,8 @@ function addRegistration(
 
     let derived
     try {
-      // Keyed by the descriptor's text: a quorum's addresses depend on
-      // nothing else, whoever holds one of its keys.
       const count = asked ? gapLimit : Math.min(gapLimit, 1)
-      derived = remembered(cache, ['quorum', network.id, body, change, count], () =>
-        deriveQuorumAddresses(descriptor, { network, change, start: 0, count })
-      )
+      derived = quorumBranch(cache, body, network, change, count)
     } catch {
       return 'unreadable'
     }

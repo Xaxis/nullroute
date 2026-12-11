@@ -11,6 +11,7 @@
 
 import {
   accountPath,
+  branchPath,
   descriptorChecksum,
   deriveAccountXpub,
   deriveAddresses,
@@ -21,6 +22,7 @@ import {
   withChecksum,
 } from '@nullroute/core'
 import { params, requireString, requireNumber, requireScriptType } from '../params.js'
+import { singleKeyBranch } from '../../derived-addresses.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
 export function walletMethods(ctx: HandlerContext): MethodTable {
@@ -152,19 +154,22 @@ export function walletMethods(ctx: HandlerContext): MethodTable {
         const path = normalizePath(accountPath(scriptType, session.network, account))
         const accountKey = root.derive(path)
         for (const change of [false, true]) {
-          const candidates = deriveAddresses(accountKey, {
+          // The lists a review derives, and the ones an earlier check did, so
+          // checking a second address derives nothing (INV-ADDRV-4).
+          const candidates = singleKeyBranch(
+            session.derived,
+            accountKey,
             scriptType,
-            network: session.network,
+            session.network,
             change,
-            start: 0,
-            count: gapLimit,
-          })
+            gapLimit
+          )
           const hit = candidates.find((c) => c.address === target)
           if (hit !== undefined) {
             return {
               found: true,
               address: target,
-              path: `${path}/${hit.path}`,
+              path: `${path}/${branchPath(change, hit.index)}`,
               scriptType,
               change,
               network: session.network.id,

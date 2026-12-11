@@ -76,9 +76,11 @@ invariants:
 
   - id: INV-ADDRV-1
     statement: >
-      Asked whether an address is its own, the device re-derives the branches
-      and searches them rather than consulting a list it stored earlier, and
-      answers no for an address it did not find.
+      Asked whether an address is its own, the device searches branches
+      derived from its own keys, never a list from outside the daemon or from
+      disk, and answers no for an address it did not find. A list this
+      unlocked session already derived from the same extended public key
+      counts as derived from its keys (INV-ADDRV-4).
     tests:
       - packages/daemon/test/ipc.test.ts::verifies-an-address-by-re-deriving-it
 
@@ -90,6 +92,22 @@ invariants:
       network, or text that is not one, is answered not found.
     tests:
       - packages/daemon/test/ipc.test.ts::finds-every-type-searching-only-its-own
+
+  - id: INV-ADDRV-4
+    statement: >
+      Checking an address against this wallet or against a quorum reads the
+      session's lists of derived addresses (INV-PSBT-30), keyed by the
+      account's extended public key or the descriptor's text with the
+      network, branch and count. A second check derives no address, nor does
+      one after a review that derived the same list: the same descriptor
+      text and gap limit, and for a quorum a transaction holding its form of
+      output. Every answer is the one a session with nothing kept gives. Each
+      entry is derived from its key by one function, so no caller can place a
+      list under a key that does not derive it, and with no wallet open a
+      quorum check keeps nothing.
+    tests:
+      - packages/daemon/test/phase4.ipc.test.ts::checks-a-second-address-from-the-lists-the-first-derived
+      - packages/daemon/test/phase4.ipc.test.ts::compares-a-second-address-from-the-lists-the-first-derived
 
   - id: INV-DIFF-1
     statement: >

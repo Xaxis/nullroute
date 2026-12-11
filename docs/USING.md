@@ -138,8 +138,8 @@ involved looks correct.
 
 The button says **Another**, never "next unused": with no network the device
 cannot know which addresses were paid. **Check this address is really mine**
-re-derives it from the device's keys. That proves the address on this screen is
-yours, and nothing about any other screen.
+searches the addresses the device's keys derive. That proves the address on
+this screen is yours, and nothing about any other screen.
 
 ## Signing a transaction
 
@@ -335,7 +335,7 @@ single-signature address is not lost (this device can spend it, and your
 mnemonic recovers it), but one key protects it instead of two.
 
 **Check the address against the thing that produced it.** A quorum address is
-re-derived from the registered descriptor. It does not derive from one device's
+derived from the registered descriptor. It does not derive from one device's
 keys, so checking it that way answers no about a correct address.
 
 ### Back up the descriptor, not just the words

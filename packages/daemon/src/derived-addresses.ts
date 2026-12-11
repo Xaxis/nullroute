@@ -14,8 +14,21 @@
  *
  * Bounded, oldest out first, and emptied when the session locks or loads a
  * wallet, so a locked device holds no list of a wallet's addresses and one
- * wallet's lists do not outlive it.
+ * wallet's lists do not outlive it. Nothing is kept while no wallet is open.
+ *
+ * The keys are built here and nowhere else. The owned index, the signer and
+ * both address checks read the same lists (INV-ADDRV-4), and a key spelled
+ * two ways is a list derived twice.
  */
+
+import {
+  type Network,
+  type ScriptType,
+  deriveAddresses,
+  deriveQuorumAddresses,
+  parseDescriptor,
+  rootFromSeed,
+} from '@nullroute/core'
 
 /** An address and its index within the branch it was derived on. */
 export interface DerivedAddress {
@@ -61,4 +74,53 @@ export class DerivedAddresses {
   clear(): void {
     this.lists.clear()
   }
+}
+
+/**
+ * The first `count` addresses on one branch of a single-key account.
+ *
+ * Keyed by the account's extended public key, which is what derives them:
+ * another wallet, account or network has another.
+ */
+export function singleKeyBranch(
+  cache: DerivedAddresses | undefined,
+  accountKey: ReturnType<typeof rootFromSeed>,
+  scriptType: ScriptType,
+  network: Network,
+  change: boolean,
+  count: number
+): readonly DerivedAddress[] {
+  const key = ['single', network.id, scriptType, accountKey.publicExtendedKey, change, count]
+  return remembered(cache, key, () =>
+    deriveAddresses(accountKey, { scriptType, network, change, start: 0, count }).map((entry) => ({
+      address: entry.address,
+      index: Number(entry.path.split('/')[1] ?? 0),
+    }))
+  )
+}
+
+/**
+ * The first `count` addresses on one branch of a quorum, from its descriptor
+ * text, which is parsed here so that the key is all the list depends on.
+ */
+export function quorumBranch(
+  cache: DerivedAddresses | undefined,
+  descriptor: string,
+  network: Network,
+  change: boolean,
+  count: number
+): readonly DerivedAddress[] {
+  return remembered(cache, ['quorum', network.id, descriptor, change, count], () =>
+    deriveQuorumAddresses(parseDescriptor(descriptor), { network, change, start: 0, count }).map(
+      (entry) => ({ address: entry.address, index: entry.index })
+    )
+  )
+}
+
+function remembered(
+  cache: DerivedAddresses | undefined,
+  key: readonly (string | number | boolean)[],
+  derive: () => readonly DerivedAddress[]
+): readonly DerivedAddress[] {
+  return cache === undefined ? derive() : cache.get(JSON.stringify(key), derive)
 }
