@@ -911,20 +911,6 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
             </div>
           )}
 
-          {/* Warnings that leave this transaction's money where the outputs
-              say (MONEY_AT_STAKE). Still above the evidence, and Sign still
-              waits for the end of the review, so they are read on the way. */}
-          {notes.length > 0 && (
-            <div data-testid="psbt-notes">
-              {notes.map((w) => (
-                <div key={w.kind + w.message} className="nr-banner nr-banner--info">
-                  <strong>Note</strong>
-                  <span>{w.message}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
           {/* What overriding means, beside the refusal it would override, with
               the control itself in the action bar next to Sign. Splitting them
               is deliberate: the reasoning belongs with the reason, and the tick
@@ -936,6 +922,22 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               signature only and is not remembered, so the next transaction refuses again for the
               same reason. Do not tick it because a coordinator told you to.
             </Info>
+          )}
+
+          {/* Warnings that leave this transaction's money where the outputs
+              say (MONEY_AT_STAKE). After what overriding means, which belongs
+              beside the refusal it explains: before it, a note pushed that
+              off a 360x640 panel. Still above the evidence, and Sign still
+              waits for the end of the review, so they are read on the way. */}
+          {notes.length > 0 && (
+            <div data-testid="psbt-notes">
+              {notes.map((w) => (
+                <div key={w.kind + w.message} className="nr-banner nr-banner--info">
+                  <strong>Note</strong>
+                  <span>{w.message}</span>
+                </div>
+              ))}
+            </div>
           )}
 
           {/* Where this device sits in the quorum, BEFORE the amounts. Signing a
