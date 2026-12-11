@@ -15,6 +15,13 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** The PSBT screen names the sighash this device's own
+  signatures commit to, and refuses outright what no override could sign
+  (INV-PSBT-31). It named the first type any input stated, so another
+  wallet's input asking for NONE was shown as the transaction's, and the
+  override it offered then failed for this wallet's input. A set mixed
+  among this device's own inputs, and SIGHASH_SINGLE with no output at its
+  index, offered an override that ended the same way.
 - **2026-12-01** Checking a second address against the wallet or a quorum
   derives no address: it reads the ones the first check, or a review,
   already derived this session (INV-ADDRV-4). Each quorum check at the

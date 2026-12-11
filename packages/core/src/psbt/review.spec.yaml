@@ -62,17 +62,36 @@ invariants:
       - packages/core/test/psbt.review.test.ts::accepts-sighash-all
       - packages/core/test/psbt.review.test.ts::detects-a-mixed-sighash-set-in-any-input-order
 
+  - id: INV-PSBT-31
+    statement: >
+      Given the inputs the caller signs, the sighash a review names is the one
+      those inputs ask for, so another wallet's input asking for another type
+      changes nothing it says this device's signatures commit to. A set mixed
+      only by another wallet's inputs blocks signing until an override, under
+      which the signer signs the type named. A set mixed among the inputs
+      this device signs, or SIGHASH_SINGLE on one with no output at its
+      index, gets a final warning shown without an overridable one beside it,
+      because the signer refuses either under an override. Named for the
+      first input stating a type, another wallet's NONE was the transaction's
+      sighash, and the override approved NONE, which the signer then refused
+      for this device's input stating none. psbt.review and psbt.sign both
+      review over the inputs psbt.sign signs.
+    tests:
+      - packages/core/test/psbt.review.test.ts::names-the-sighash-of-the-inputs-it-signs
+      - packages/daemon/test/phase4.ipc.test.ts::names-this-wallets-sighash-and-signs-under-the-override
+
   - id: INV-PSBT-29
     statement: >
       A sighash value Bitcoin does not define, anything but 0x00 to 0x03 and
       0x81 to 0x83, is named as its hex value and described for what a
       signature with it would be: rejected by taproot and non-standard on
       older scripts, or, over one byte, no signature at all. When every input
-      asks for it, its warning is final: no override lifts it, the signer
-      refuses it under one, the verdict is refuse, and the screen offers no
-      override. The type was read from its low five bits, so 0x41 was named
-      SIGHASH_ALL, said to commit to every output, and refused in the same
-      sentence; then its warning offered an override the signer refused.
+      this device signs asks for it, its warning is final: no override lifts
+      it, the signer refuses it under one, the verdict is refuse, and the
+      screen offers no override. The type was read from its low five bits, so
+      0x41 was named SIGHASH_ALL, said to commit to every output, and refused
+      in the same sentence; then its warning offered an override the signer
+      refused.
     tests:
       - packages/core/test/psbt.review.test.ts::names-a-sighash-type-bitcoin-does-not-define-as-itself
       - packages/core/test/psbt.sign.test.ts::refuses-an-undefined-sighash-whatever-the-override

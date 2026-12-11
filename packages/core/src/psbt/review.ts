@@ -283,6 +283,13 @@ export interface ReviewOptions {
   readonly maxFeeRate?: number
   /** Warn above this share of the spend. Default 5 percent. */
   readonly maxFeePercent?: number
+  /**
+   * The inputs the caller will sign. The sighash the review names, and the
+   * refusals that follow from it, are of these inputs' signatures: another
+   * wallet's input asking for NONE says nothing about what this device's
+   * signature commits to (INV-PSBT-31). Absent or empty, every input.
+   */
+  readonly signs?: readonly number[]
 }
 
 /**
@@ -337,10 +344,19 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
 
   const inputs: ReviewedInput[] = []
   let totalIn = 0n
+  // Of the inputs this device signs: what the first asks for, whether they
+  // agree, and how many there are and spend taproot outputs. Every input is
+  // compared as well, because SP-REV-23 blocks a mixed set whoever signs it.
+  const signs =
+    options.signs === undefined || options.signs.length === 0 ? undefined : new Set(options.signs)
   let sighashType: number | undefined
   let firstIntent: number | undefined
   let mixedSighash = false
+  let ownIntent: number | undefined
+  let mixedOwn = false
+  let ownInputs = 0
   let taprootInputs = 0
+  const singleWithoutOutput: number[] = []
   let replaceable = false
   let everyInputFinal = true
   const relativeLocks: RelativeLock[] = []
@@ -375,8 +391,20 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
       input.sighashType === SIGHASH_DEFAULT ? SIGHASH_ALL : (input.sighashType ?? SIGHASH_ALL)
     if (firstIntent === undefined) firstIntent = intent
     else if (intent !== firstIntent) mixedSighash = true
-    sighashType ??= input.sighashType
-    if (isTaproot(input.witnessUtxo?.script)) taprootInputs += 1
+    if (signs === undefined || signs.has(i)) {
+      ownInputs += 1
+      if (ownIntent === undefined) ownIntent = intent
+      else if (intent !== ownIntent) mixedOwn = true
+      sighashType ??= input.sighashType
+      if (isTaproot(input.witnessUtxo?.script)) taprootInputs += 1
+      // SINGLE commits to the output at the input's own index. With none
+      // there, taproot has no signature to make and older scripts sign the
+      // constant 1, which any transaction spending this output can reuse.
+      // The key library refuses it, so an override would end in a refusal.
+      if (isDefinedSighash(intent) && (intent & 0x1f) === SIGHASH_SINGLE && i >= tx.outputsLength) {
+        singleWithoutOutput.push(i)
+      }
+    }
 
     // BIP-125: a transaction signals replaceability when ANY input has a
     // sequence below 0xfffffffe. This required every input to, so a mixed
@@ -493,31 +521,55 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
 
   const sighash =
     sighashType === undefined
-      ? unstatedSighash(taprootInputs, tx.inputsLength)
+      ? unstatedSighash(taprootInputs, ownInputs)
       : describeSighash(sighashType)
   const warnings: ReviewWarning[] = []
 
-  if (mixedSighash) {
+  // Refusals no override lifts, because the signer refuses each under one
+  // too. Offering the override for them, as this did, offered a tick that
+  // led only to a refusal. Shown alone: a warning beside them saying an
+  // override lifts it would be false.
+  const refusals: string[] = []
+  if (mixedOwn) {
+    // The signer signs one approved type, so under an override it refused
+    // whichever of this device's inputs asked for another (INV-PSBT-31).
+    refusals.push(
+      'The inputs this device would sign do not all use the same sighash flag. nullroute does ' +
+        'not sign it, and no override changes that: a screen cannot honestly convey that some ' +
+        'of your signatures commit to the outputs and others do not.'
+    )
+  } else if (!isDefinedSighash(sighash.type)) {
+    // Every input this device signs asks for this type (INV-PSBT-29).
+    refusals.push(
+      `${sighash.name}. ${sighash.meaning} nullroute does not sign it, and no override changes that.`
+    )
+  } else {
+    for (const index of singleWithoutOutput) {
+      refusals.push(
+        `Input ${String(index)} asks for ${sighash.name}, which commits to the output at its ` +
+          `own index, and this transaction has no output ${String(index)}. nullroute does not ` +
+          `sign it, and no override changes that.`
+      )
+    }
+  }
+  for (const message of refusals) {
+    warnings.push({ kind: 'sighash', message, blocking: true, final: true })
+  }
+  if (refusals.length === 0 && mixedSighash) {
+    // Another wallet's inputs differ from this device's, which agree. What
+    // this device's signatures commit to is the type named here, and an
+    // override signs exactly that (INV-PSBT-3, INV-PSBT-31).
     warnings.push({
       kind: 'sighash',
       message:
-        'The inputs of this transaction do not all use the same sighash flag. nullroute will not ' +
-        'sign it: a screen cannot honestly convey that some of your signatures commit to the ' +
-        'outputs and others do not.',
+        `The inputs of this transaction do not all use the same sighash flag. Yours ask for ` +
+        `${sighash.name}, and an input this device does not sign asks for another. nullroute ` +
+        `refuses this unless you override it for this one signature, and the override is never ` +
+        `remembered.`,
       blocking: true,
     })
-  } else if (!isDefinedSighash(sighash.type)) {
-    // Not a mixed set, so every input asks for this type, and the signer
-    // refuses each under the override too (INV-SIG-14). Saying the override
-    // lifts it, as this did, offered a tick that led only to a refusal
-    // (INV-PSBT-29).
-    warnings.push({
-      kind: 'sighash',
-      message: `${sighash.name}. ${sighash.meaning} nullroute does not sign it, and no override changes that.`,
-      blocking: true,
-      final: true,
-    })
-  } else if (!sighash.acceptable) {
+  }
+  if (refusals.length === 0 && !sighash.acceptable) {
     // INV-PSBT-3.
     warnings.push({
       kind: 'sighash',

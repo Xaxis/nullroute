@@ -334,6 +334,100 @@ describe('core.psbt.review', () => {
   })
 
   /**
+   * INV-PSBT-31. The sighash named is the one the inputs this device signs
+   * ask for. Another wallet's input asking for NONE, first or not, was named
+   * as the transaction's, and the override then approved NONE, which the
+   * signer refused for this device's input stating none. A mixed set among
+   * this device's own inputs, or SINGLE with no output at its index, is
+   * refused outright: an override for either ended in the signer's refusal.
+   */
+  it('names-the-sighash-of-the-inputs-it-signs', () => {
+    // Input 0 and input 1, each stating its type or not, with `outputs`
+    // payments.
+    const pair = (
+      first: number | undefined,
+      second: number | undefined,
+      outputs = 1
+    ): btc.Transaction => {
+      const tx = build({
+        outputs: Array.from({ length: outputs }, () => ({
+          address: STRANGER,
+          amount: 140_000n / BigInt(outputs),
+        })),
+        ...(first === undefined ? {} : { sighashType: first }),
+      })
+      const script = tx.getInput(0).witnessUtxo?.script
+      if (script === undefined) throw new Error('no script')
+      tx.addInput({
+        ...fundedBy(script, 50_000n, 5),
+        ...(second === undefined ? {} : { sighashType: second }),
+      })
+      return tx
+    }
+    const reviewed = (tx: btc.Transaction, signs?: number[]) => {
+      const review = reviewTransaction(tx, {
+        network: MAINNET,
+        isChange: () => undefined,
+        ...(signs === undefined ? {} : { signs }),
+      })
+      const sighash = review.warnings.filter((w) => w.kind === 'sighash')
+      return { review, sighash, verdict: signVerdict(review, signs?.length ?? 2) }
+    }
+
+    // Another wallet's input differs, in either position: this device's
+    // signature is named, and the override lifts the mixed set.
+    for (const [tx, signs] of [
+      [pair(SIGHASH_NONE, undefined), [1]],
+      [pair(undefined, SIGHASH_NONE), [0]],
+      [pair(0x41, SIGHASH_ALL), [1]],
+    ] as const) {
+      const { review, sighash, verdict } = reviewed(tx, [...signs])
+      expect(review.sighash.name).toBe('SIGHASH_ALL')
+      expect(review.sighash.acceptable).toBe(true)
+      expect(sighash).toEqual([
+        {
+          kind: 'sighash',
+          message: expect.stringMatching(
+            /^The inputs of this transaction do not all use the same sighash flag\. Yours ask for SIGHASH_ALL, .*override/
+          ),
+          blocking: true,
+        },
+      ])
+      expect(verdict).toBe('block-until-override')
+    }
+
+    // This device's own inputs differ: refused, override or not. So when no
+    // input is named, as every input is then this device's.
+    for (const signs of [[0, 1], undefined]) {
+      const { sighash, verdict } = reviewed(pair(SIGHASH_NONE, undefined), signs)
+      expect(sighash).toHaveLength(1)
+      expect(sighash[0]?.message).toMatch(/^The inputs this device would sign do not all use/)
+      expect(sighash[0]?.final).toBe(true)
+      expect(verdict).toBe('refuse')
+    }
+
+    // SINGLE on an input with no output at its index, alone: the warning
+    // that an override lifts SINGLE would be false beside it.
+    for (const single of [SIGHASH_SINGLE, SIGHASH_SINGLE | SIGHASH_ANYONECANPAY]) {
+      const { review, sighash, verdict } = reviewed(pair(SIGHASH_ALL, single), [1])
+      expect(review.sighash.type).toBe(single)
+      expect(sighash.map((w) => [w.message, w.final])).toEqual([
+        [
+          expect.stringMatching(
+            /^Input 1 asks for SIGHASH_SINGLE.*, which commits to the output at its own index, and this transaction has no output 1\. .*no override changes that\.$/
+          ),
+          true,
+        ],
+      ])
+      expect(verdict).toBe('refuse')
+      // With its output there, SINGLE is only blocked, as INV-PSBT-3 says.
+      const covered = reviewed(pair(SIGHASH_ALL, single, 2), [1])
+      expect(covered.sighash.map((w) => w.final)).toEqual([undefined, undefined])
+      expect(covered.verdict).toBe('block-until-override')
+    }
+  })
+
+  /**
    * INV-PSBT-29. A sighash value Bitcoin does not define is named as itself,
    * and described for what a signature with it would be: rejected on taproot
    * and non-standard elsewhere, or, over one byte, no signature at all. The

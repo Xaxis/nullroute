@@ -72,8 +72,12 @@ function fundedTransaction(sighashType?: number): btc.Transaction {
   return tx
 }
 
-function review(tx: btc.Transaction) {
-  return reviewTransaction(tx, { network: MAINNET, isChange: () => undefined })
+function review(tx: btc.Transaction, signs?: readonly number[]) {
+  return reviewTransaction(tx, {
+    network: MAINNET,
+    isChange: () => undefined,
+    ...(signs === undefined ? {} : { signs }),
+  })
 }
 
 describe('core.psbt.sign', () => {
@@ -334,7 +338,9 @@ describe('core.psbt.sign', () => {
    * INV-SIG-14. An input asking for a sighash the approval did not cover, or
    * one Bitcoin does not define, is refused in this device's words before any
    * input is signed. Each reached the key library, which refused in its own,
-   * under a guess that the transaction belonged to another wallet.
+   * under a guess that the transaction belonged to another wallet. A review
+   * of the inputs signed refuses each first (INV-PSBT-31), so these hand the
+   * signer a review of input 0 alone and ask it to sign both.
    */
   it('refuses-a-sighash-the-approval-did-not-cover-before-signing-any-input', () => {
     using seed = mnemonicToSeed(MNEMONIC, '')
@@ -349,7 +355,7 @@ describe('core.psbt.sign', () => {
       return tx
     }
     const cases: [btc.Transaction, RegExp][] = [
-      // A mixed set under the override: the approval is the first input's.
+      // The approval is input 0's, which input 1 does not share.
       [
         second(SIGHASH_NONE, SIGHASH_ALL),
         /^Input 1 asks for SIGHASH_NONE, and what was approved is SIGHASH_ALL\. Nothing was signed\.$/,
@@ -359,9 +365,8 @@ describe('core.psbt.sign', () => {
         second(undefined, SIGHASH_NONE),
         /^Input 1 states no sighash type, so it would sign as SIGHASH_ALL .*approved is SIGHASH_NONE\./,
       ],
-      // Bitcoin Cash's FORKID bit, and a value with no meaning at all, each
-      // in a mixed set under the override: alone, the verdict refuses them
-      // before this check (INV-PSBT-29).
+      // Bitcoin Cash's FORKID bit, and a value with no meaning at all: in a
+      // review that covers them the verdict refuses first (INV-PSBT-29).
       [
         second(0x41, SIGHASH_ALL),
         /^Input 1 asks for sighash type 0x41\. This is not a sighash type Bitcoin defines\. Taproot rejects .* Nothing was signed\.$/,
@@ -379,7 +384,7 @@ describe('core.psbt.sign', () => {
             { index: 0, path: SIGNING_PATH },
             { index: 1, path: SIGNING_PATH },
           ],
-          review: review(tx),
+          review: review(tx, [0]),
           overrideBlockingWarnings: true,
         })
       ).toThrow(message)
@@ -475,7 +480,8 @@ describe('core.psbt.sign', () => {
    * INV-SIG-14. SIGHASH_SINGLE commits to the output at the input's own
    * index. With none there it is refused in this device's words before any
    * input is signed; the key library's refusal reached the user under two
-   * guessed causes, neither of them this one.
+   * guessed causes, neither of them this one. A review of input 1 refuses it
+   * first (INV-PSBT-31), so the signer is handed a review of input 0 alone.
    */
   it('refuses-sighash-single-without-its-output-before-signing', () => {
     using seed = mnemonicToSeed(MNEMONIC, '')
@@ -491,7 +497,7 @@ describe('core.psbt.sign', () => {
             { index: 0, path: SIGNING_PATH },
             { index: 1, path: SIGNING_PATH },
           ],
-          review: review(tx),
+          review: review(tx, [0]),
           overrideBlockingWarnings: true,
         })
       ).toThrow(

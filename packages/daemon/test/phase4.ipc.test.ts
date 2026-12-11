@@ -1056,6 +1056,58 @@ describe('seed.checkPositions', () => {
 })
 
 /**
+ * INV-PSBT-31, through the calls the screen makes. Another wallet's input
+ * asking for NONE ahead of this wallet's was named as the transaction's
+ * sighash, and the override the screen offered approved NONE, which the
+ * signer refused for this wallet's input stating none. The review names
+ * this wallet's signature now, and the override signs it.
+ */
+describe('a sighash set mixed by another wallet', () => {
+  it('names-this-wallets-sighash-and-signs-under-the-override', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    const listed = (await call('wallet.addresses', { scriptType: 'p2wpkh', count: 1 })) as {
+      addresses: { address: string }[]
+    }
+    const address = listed.addresses[0]?.address ?? ''
+    const btc = await import('@scure/btc-signer')
+    const { signVerdict } = await import('@nullroute/core')
+    const ours = btc.OutScript.encode(btc.Address(btc.NETWORK).decode(address))
+    // BIP-173's example address: no key this wallet holds.
+    const stranger = btc.OutScript.encode(
+      btc.Address(btc.NETWORK).decode('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4')
+    )
+    const tx = new btc.Transaction({ allowUnknownOutputs: true })
+    tx.addOutputAddress(address, 90_000n, btc.NETWORK)
+    tx.addInput({ ...fundedBy(stranger, 50_000n, 8), sighashType: 0x02 })
+    tx.addInput({ ...fundedBy(ours, 50_000n, 9) })
+    const psbt = Buffer.from(tx.toPSBT()).toString('base64')
+
+    const reviewed = (await call('psbt.review', { psbt })) as {
+      ownedInputs: number
+      signable: boolean
+      sighash: { name: string; acceptable: boolean }
+      warnings: { kind: string; message: string; blocking: boolean; final?: boolean }[]
+    }
+    expect(reviewed.ownedInputs).toBe(1)
+    expect(reviewed.sighash).toMatchObject({ name: 'SIGHASH_ALL', acceptable: true })
+    const sighash = reviewed.warnings.filter((w) => w.kind === 'sighash')
+    expect(sighash.map((w) => [w.blocking, w.final])).toEqual([[true, undefined]])
+    expect(sighash[0]?.message).toMatch(/Yours ask for SIGHASH_ALL/)
+    expect(signVerdict(reviewed, reviewed.ownedInputs)).toBe('block-until-override')
+
+    await expect(call('psbt.sign', { psbt })).rejects.toThrow(/^Refusing to sign\./)
+    const signed = (await call('psbt.sign', { psbt, overrideBlockingWarnings: true })) as {
+      psbt: string
+      inputsSigned: number
+    }
+    expect(signed.inputsSigned).toBe(1)
+    const back = btc.Transaction.fromPSBT(Buffer.from(signed.psbt, 'base64'))
+    expect(back.getInput(0).partialSig).toBeUndefined()
+    expect(back.getInput(1).partialSig).toHaveLength(1)
+  })
+})
+
+/**
  * INV-PSBT-29, through the calls the screen makes. The daemon copies each
  * warning field by field, and left out the one that says no override lifts
  * it, so the screen offered an override for a sighash type Bitcoin does not

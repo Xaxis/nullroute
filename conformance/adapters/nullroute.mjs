@@ -135,12 +135,16 @@ function ownedIndex(context, seed, network) {
 function review(psbtBase64, context, seed, network) {
   const tx = parsePsbt(psbtBase64)
   const owned = ownedIndex(context, seed, network)
-  const result = reviewTransaction(tx, { network, isChange: changeLookup(owned.index) })
   const ownedInputs = ownedInputsFor(
     Array.from({ length: tx.inputsLength }, (_, i) => inputScript(tx, i)),
     owned.index,
     network
   )
+  const result = reviewTransaction(tx, {
+    network,
+    isChange: changeLookup(owned.index),
+    signs: ownedInputs.map((input) => input.index),
+  })
   return { tx, owned, result, ownedInputs }
 }
 

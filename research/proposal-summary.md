@@ -89,12 +89,12 @@ Output of `make verify` on this branch:
 | Check | Result |
 | --- | --- |
 | Coverage | 292 of 292 runtime exports of `packages/core` named by a spec |
-| Invariants | 422 invariants bound to 1213 tests, each of which ran and passed; 1535 tests in the suite |
+| Invariants | 423 invariants bound to 1215 tests, each of which ran and passed; 1537 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 476 files, root `753b9784f0c97ca0d8257038bcbef000eb994b0908d281c4122cbda5ef471d1c`, and no tracked file under those paths left out |
+| Integrity | 476 files, root `30a32a37acea06d86244349b815fa9613254b988b3e565fffa7c3591a6b56603`, and no tracked file under those paths left out |
 
-Totals: 43 specs, 422 invariants. The README badges state the same two numbers,
+Totals: 43 specs, 423 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
 `verification-report.json`.
 

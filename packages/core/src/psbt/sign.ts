@@ -226,8 +226,8 @@ export function signTransaction(
   const allowed = review.sighash.acceptable ? [SIGHASH_ALL, SIGHASH_DEFAULT] : [review.sighash.type]
 
   // Every named input's sighash, before any input is signed. An input asking
-  // for a type the approval did not cover, as one of a mixed set does under
-  // the override, or for a type Bitcoin does not define, reached the key
+  // for a type the approval did not cover, as one does when the review was
+  // of other inputs than these, or for a type Bitcoin does not define, reached the key
   // library and came back in its words under a guess that the transaction
   // belonged to another wallet (INV-SIG-14).
   for (const { index } of inputs) {

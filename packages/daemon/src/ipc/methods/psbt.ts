@@ -48,9 +48,17 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
         cache: session.derived,
       })
       const index = owned.index
+      const ownedInputs = ownedInputsFor(
+        Array.from({ length: tx.inputsLength }, (_, i) => inputScript(tx, i)),
+        index,
+        session.network
+      )
+      // The sighash shown is what this device's signatures would commit to,
+      // so it is reviewed over the inputs psbt.sign would sign (INV-PSBT-31).
       const review = reviewTransaction(tx, {
         network: session.network,
         isChange: changeLookup(index),
+        signs: ownedInputs.map((input) => input.index),
       })
 
       return {
@@ -142,11 +150,7 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
           ...(w.final === true ? { final: true } : {}),
         })),
         /** How many inputs this device can actually sign. Zero is not an error. */
-        ownedInputs: ownedInputsFor(
-          Array.from({ length: tx.inputsLength }, (_, i) => inputScript(tx, i)),
-          index,
-          session.network
-        ).length,
+        ownedInputs: ownedInputs.length,
       }
     },
 
@@ -168,16 +172,19 @@ export function psbtMethods(ctx: HandlerContext): MethodTable {
         cache: session.derived,
       })
       const index = owned.index
-      const review = reviewTransaction(tx, {
-        network: session.network,
-        isChange: changeLookup(index),
-      })
-
       const inputs = ownedInputsFor(
         Array.from({ length: tx.inputsLength }, (_, i) => inputScript(tx, i)),
         index,
         session.network
       )
+      // Reviewed over the inputs it signs, as psbt.review was, so the type an
+      // override approves is the one those inputs ask for (INV-PSBT-31).
+      const review = reviewTransaction(tx, {
+        network: session.network,
+        isChange: changeLookup(index),
+        signs: inputs.map((input) => input.index),
+      })
+
       if (inputs.length === 0) {
         throw new Error(
           'None of this transaction’s inputs belong to this wallet, so there is ' +
