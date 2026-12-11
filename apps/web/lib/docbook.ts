@@ -323,6 +323,32 @@ export function loadBook(): Promise<Book> {
  * example, the profile page to a requirement. Throws for a file that is not a
  * chapter or an anchor that is not in it, for the reason given at the top.
  */
+/**
+ * A citation: where a fragment is published, the heading that names it, and
+ * the chapter it is in. The front page's specification labelled five rows
+ * "USING.md", each going somewhere different, so the label said nothing about
+ * the link. A fragment inside a section is named by its own heading, because
+ * the section around it can be as vague as "Everything else".
+ */
+export async function docCite(
+  file: string,
+  fragment: string
+): Promise<{ readonly href: string; readonly label: string; readonly chapter: string }> {
+  const book = await loadBook()
+  const chapter = book.chapters.find((c) => c.meta.file === file)
+  if (chapter === undefined) throw new Error(`docCite: ${file} is not a chapter of the docs`)
+  const heading =
+    chapter.sections.find((s) => s.id === fragment)?.title ??
+    chapter.sections.flatMap((s) => s.headings).find((h) => h.id === fragment)?.text
+  if (heading === undefined) throw new Error(`docCite: ${file} has no heading #${fragment}`)
+  return {
+    href: await docHref(file, fragment),
+    // "4. Reproducing a signature" reads as a list item out of its list.
+    label: heading.replace(/^\d+\.\s+/, ''),
+    chapter: chapter.meta.title,
+  }
+}
+
 export async function docHref(file: string, fragment?: string): Promise<string> {
   const book = await loadBook()
   const chapter = book.chapters.find((c) => c.meta.file === file)

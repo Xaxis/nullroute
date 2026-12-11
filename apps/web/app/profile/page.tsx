@@ -188,6 +188,96 @@ export default async function ProfilePage() {
         </div>
       </section>
 
+      {/* This device's own gaps before anyone else's results. With its
+          column first at "N of N" on every row and line-numbered findings in
+          other signers' code above its own, the page read as a scoreboard
+          the author had written and then won. */}
+      <section className="sheet" id="conformance" aria-labelledby="conformance-title">
+        <SectionHead id="conformance-title" title="nullroute against the profile">
+          <p>
+            nullroute is held to the profile as one implementation among others, not as its
+            reference. Most requirements are met; the rest wait on hardware or a manual procedure.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <div className="table-scroll">
+            <table className="w-full border-collapse text-[0.875rem] leading-snug max-sm:text-[0.8125rem]">
+              <thead>
+                <tr className="text-left">
+                  <th scope="col" className="px-4 py-3 max-sm:px-2">
+                    Area
+                  </th>
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
+                    <span className="sm:hidden">Total</span>
+                    <span className="max-sm:hidden">Requirements</span>
+                  </th>
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
+                    Met
+                  </th>
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
+                    <span className="sm:hidden">Caveat</span>
+                    <span className="max-sm:hidden">With a caveat</span>
+                  </th>
+                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
+                    Open
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {byArea.map((area) => (
+                  <tr key={area.prefix} className="border-t border-line">
+                    <td className="px-4 py-3 max-sm:px-2">
+                      <span className="text-ink">{area.title}</span>{' '}
+                      <span className="font-mono text-[0.75rem] text-muted max-sm:block">
+                        {area.prefix}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums text-ink">
+                      {area.requirements.length}
+                    </td>
+                    {/* Colour only a count that has something in it: a green or
+                        amber zero reads as a result. */}
+                    <td
+                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.met === 0 ? 'text-muted' : 'text-verify'}`}
+                    >
+                      {area.met}
+                    </td>
+                    <td
+                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.qualified === 0 ? 'text-muted' : 'text-signal-text'}`}
+                    >
+                      {area.qualified}
+                    </td>
+                    <td className="px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums text-body">
+                      {area.open}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 className="mt-12 font-semibold text-[1.375rem] leading-snug text-ink">
+            {openRows.length} requirements this device does not yet fully meet
+          </h3>
+          <ul className="mt-4 border-t border-line">
+            {openRows.map((row) => (
+              <li
+                key={row.id}
+                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-line py-2.5 last:border-b-0"
+              >
+                <a
+                  href={requirementHref(hrefs, row.id)}
+                  className="font-mono text-[0.8125rem] text-link hover:text-link-hover"
+                >
+                  {row.id}
+                </a>
+                <span className="text-[0.875rem] leading-snug text-body">{row.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="sheet" id="results" aria-labelledby="results-title">
         <SectionHead id="results-title" title="Results">
           <p>
@@ -277,92 +367,6 @@ export default async function ProfilePage() {
           </p>
         </section>
       ))}
-
-      <section className="sheet" id="conformance" aria-labelledby="conformance-title">
-        <SectionHead id="conformance-title" title="nullroute against the profile">
-          <p>
-            nullroute is held to the profile as one implementation among others, not as its
-            reference. Most requirements are met; the rest wait on hardware or a manual procedure.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <div className="table-scroll">
-            <table className="w-full border-collapse text-[0.875rem] leading-snug max-sm:text-[0.8125rem]">
-              <thead>
-                <tr className="text-left">
-                  <th scope="col" className="px-4 py-3 max-sm:px-2">
-                    Area
-                  </th>
-                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
-                    <span className="sm:hidden">Total</span>
-                    <span className="max-sm:hidden">Requirements</span>
-                  </th>
-                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
-                    Met
-                  </th>
-                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
-                    <span className="sm:hidden">Caveat</span>
-                    <span className="max-sm:hidden">With a caveat</span>
-                  </th>
-                  <th scope="col" className="px-4 py-3 max-sm:px-2 text-right">
-                    Open
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {byArea.map((area) => (
-                  <tr key={area.prefix} className="border-t border-line">
-                    <td className="px-4 py-3 max-sm:px-2">
-                      <span className="text-ink">{area.title}</span>{' '}
-                      <span className="font-mono text-[0.75rem] text-muted max-sm:block">
-                        {area.prefix}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums text-ink">
-                      {area.requirements.length}
-                    </td>
-                    {/* Colour only a count that has something in it: a green or
-                        amber zero reads as a result. */}
-                    <td
-                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.met === 0 ? 'text-muted' : 'text-verify'}`}
-                    >
-                      {area.met}
-                    </td>
-                    <td
-                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.qualified === 0 ? 'text-muted' : 'text-signal-text'}`}
-                    >
-                      {area.qualified}
-                    </td>
-                    <td className="px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums text-body">
-                      {area.open}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <h3 className="mt-12 font-semibold text-[1.375rem] leading-snug text-ink">
-            {openRows.length} requirements this device does not yet fully meet
-          </h3>
-          <ul className="mt-4 border-t border-line">
-            {openRows.map((row) => (
-              <li
-                key={row.id}
-                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-line py-2.5 last:border-b-0"
-              >
-                <a
-                  href={requirementHref(hrefs, row.id)}
-                  className="font-mono text-[0.8125rem] text-link hover:text-link-hover"
-                >
-                  {row.id}
-                </a>
-                <span className="text-[0.875rem] leading-snug text-body">{row.status}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
 
       <section className="sheet" id="positions" aria-labelledby="positions-title">
         <SectionHead id="positions-title" title="Positions others may reject">

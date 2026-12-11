@@ -186,7 +186,7 @@ and anything involving a cloud.
 
 | Phase | Scope | State |
 | --- | --- | --- |
-| 1 | Spec system, entropy, BIP-39/32, daemon, lock screen, networks | **Complete** |
+| 1 | Spec system, entropy, BIP-39/32, daemon, lock screen, mainnet and test networks | **Complete** |
 | 2 | Descriptors, addresses, PSBT review, signing. Provisioning tier 0. | **Complete**, except tier 0 signing and publishing, which are planned. PSBT version 2 is refused by decision, not supported |
 | 3 | Encrypted store, passphrase, multisig, cosigner registration, tier 1 boot attestation | **Complete** |
 | 4 | BIP-322 message signing, BIP-85 child seeds, BIP-329 labels | **Complete** |

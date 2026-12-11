@@ -5,7 +5,9 @@ import type { KitResult, Profile } from '../lib/profile'
  * The conformance kit's results, one row per vector file.
  *
  * ONE COLUMN PER SIGNER, EACH FROM ITS OWN REPORT. nullroute's is this
- * build's run; every other column is a report in conformance/results/, run by
+ * build's run, and it comes last: first, at "N of N" on every row, it read as
+ * the author's kit scoring the author. Every other column is a report in
+ * conformance/results/, run by
  * that signer's adapter against the same vectors, and the build refuses one
  * made against any others. A known failure shows as one: for another signer
  * most are questions for the profile, and the findings beside this table say
@@ -73,9 +75,6 @@ export function ResultsTable({
             <th scope="col" className="px-3 py-2.5 sm:px-3.5">
               Vector file
             </th>
-            <th scope="col" className="px-3 py-2.5 text-right sm:px-3.5">
-              nullroute
-            </th>
             {profile.others.map((o) => (
               <th
                 key={o.label}
@@ -85,6 +84,9 @@ export function ResultsTable({
                 {o.label}
               </th>
             ))}
+            <th scope="col" className="px-3 py-2.5 text-right sm:px-3.5">
+              nullroute
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -116,9 +118,6 @@ export function ResultsTable({
                     )
                   })}
                 </td>
-                <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap sm:px-3.5">
-                  {cell(r)}
-                </td>
                 {profile.others.map((o) => {
                   const theirs = o.results.find((x) => x.file === v.file)
                   return (
@@ -130,6 +129,9 @@ export function ResultsTable({
                     </td>
                   )
                 })}
+                <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap sm:px-3.5">
+                  {cell(r)}
+                </td>
               </tr>
             )
           })}
@@ -139,9 +141,6 @@ export function ResultsTable({
             <th scope="row" className="px-3 py-2.5 text-left font-semibold text-ink sm:px-3.5">
               {profile.caseCount} cases in {profile.vectors.length} files
             </th>
-            <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap sm:px-3.5">
-              {total(profile.results, profile.caseCount)}
-            </td>
             {profile.others.map((o) => (
               <td
                 key={o.label}
@@ -150,6 +149,9 @@ export function ResultsTable({
                 {total(o.results, profile.caseCount)}
               </td>
             ))}
+            <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap sm:px-3.5">
+              {total(profile.results, profile.caseCount)}
+            </td>
           </tr>
         </tfoot>
       </table>

@@ -10,6 +10,9 @@ Core node.
 
 ## The five things you can check
 
+Five checks you can run without trusting this project, from the build to a
+recovery in other software, and what each one catches.
+
 | What | How | Catches |
 | --- | --- | --- |
 | The build matches the source | Reproduce it and compare hashes | Build tampering, a backdoored release binary |
@@ -137,7 +140,9 @@ Vite bundle the device serves, `packages/ui/dist-app`, is not compared.
 
 ## 3. The verification report
 
-`make verify` performs five checks and writes `verification-report.json`.
+`make verify` runs five checks of its own, the ones the lock screen counts, and
+writes `verification-report.json`. They are not the five things above: those
+are yours to run, and this is one of them.
 **The daemon refuses to start if that report is missing, stale, or failing**
 (INV-BUILD-1), so a spec that stops matching its code stops the device booting.
 

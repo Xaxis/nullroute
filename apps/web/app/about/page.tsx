@@ -74,9 +74,9 @@ export default function AboutPage() {
     <>
       <PageHead title="About nullroute">
         <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed text-body">
-          nullroute is written in public by one maintainer under the MIT licence. This page says who
-          that is, what happens to your funds if the project stops, and where help would make the
-          most difference.
+          nullroute is written in public by one maintainer, Xaxis, under the MIT licence. This page
+          says what happens to your funds if the project stops, and where help would make the most
+          difference.
         </p>
       </PageHead>
 
@@ -158,9 +158,10 @@ export default function AboutPage() {
             licence beside them. The typefaces on this site are IBM Plex under the SIL Open Font
             Licence and DejaVu Sans Mono under its own free licence, self-hosted, with the licence
             texts beside the files.{' '}
-            <Link href="/docs/contributing" className="sheet-link">
+            <Link href="/docs/contributing" className="link">
               How to contribute
             </Link>
+            .
           </p>
         </SectionHead>
       </section>

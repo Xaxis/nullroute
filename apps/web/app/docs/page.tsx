@@ -25,12 +25,12 @@ export default async function DocsHome() {
     },
     {
       title: 'Get a card for a Pi',
-      body: 'Download the card CI built and booted, or build it yourself.',
+      body: 'Download an unsigned image the automated build made and booted, or build your own.',
       href: await docHref('docs/INSTALL.md', 'a-card-from-ci-for-bring-up'),
     },
     {
       title: 'Sign a transaction',
-      body: 'What the review screen shows, and what it refuses to sign.',
+      body: 'What the review screen shows, and what it blocks or refuses.',
       href: await docHref('docs/USING.md', 'signing-a-transaction'),
     },
     {
@@ -81,11 +81,12 @@ export default async function DocsHome() {
         </ul>
       </section>
 
-      {/* Every chapter, by group, under a phone's width only: from lg the
-          sidebar beside this lists the same twelve, and the page said them
-          twice. */}
+      {/* Every chapter, by group, at every width. Hidden beside the sidebar,
+          the desktop page was a title, four tasks and empty paper, less than
+          a phone showed; the sidebar names chapters, only this says what each
+          one covers. */}
       {book.groups.map((group) => (
-        <section key={group.name} aria-label={group.name} className="mt-12 lg:hidden">
+        <section key={group.name} aria-label={group.name} className="mt-12">
           <h2 className="font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
             {group.name}
           </h2>

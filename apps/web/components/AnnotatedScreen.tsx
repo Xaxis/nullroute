@@ -97,11 +97,14 @@ export function AnnotatedFigure({
         {placed.map(({ id: part, side, n, box }) => {
           const cx = side === 'left' ? -(CLEAR + R) : (bottom.get(part) ?? 0)
           const cy = side === 'left' ? (left.get(part) ?? 0) : panel.h + CLEAR + R
-          // The leader ends a few pixels inside the part, on a dot.
+          // From the side the leader ends a few pixels inside the part, on a
+          // dot. From below it ends just under the part: inside, the dot sat
+          // on the glyphs of a line of text ("Blocked: the fee is high") and
+          // the leader struck through a word.
           const end =
             side === 'left'
               ? { x: box.x + 8, y: Math.min(Math.max(cy, box.y + 4), box.y + box.h - 4) }
-              : { x: cx, y: box.y + box.h - Math.min(6, box.h / 3) }
+              : { x: cx, y: Math.min(box.y + box.h + 4, panel.h - 2) }
           const start = side === 'left' ? { x: cx + R, y: cy } : { x: cx, y: cy - R }
           return (
             <g key={part}>

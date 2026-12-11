@@ -83,9 +83,9 @@ export const CONTACT_TOPICS: readonly (readonly [string, string])[] = [
  */
 export const NAV: readonly { href: string; label: string }[] = [
   { href: '/docs', label: 'Docs' },
-  { href: '/docs/verification', label: 'Verify' },
+  { href: '/docs/verification', label: 'Verification' },
   { href: '/profile', label: 'Signer profile' },
-  { href: '/status', label: 'Roadmap' },
+  { href: '/status', label: 'Status' },
 ]
 
 /** Where "Get started" goes: the first page a newcomer can act on. */

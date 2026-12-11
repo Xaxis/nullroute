@@ -30,7 +30,8 @@ nullroute holding everything is a single physical point of failure.
 
 ## Assets
 
-Ranked by what their loss costs you.
+The seed comes first: its loss means the funds are gone for good. The rest are
+ranked by what their loss costs you.
 
 | Asset | Loss means |
 | --- | --- |
@@ -51,7 +52,9 @@ this document is theatre.
 
 ## In scope: threats the design must defend against
 
-Each row names the invariants behind it. Most are spec invariants bound to
+The threats the design must stop, from a compromised random number generator to
+leaking nonces and swapped change, and what stops each. Each row names the
+invariants behind it. Most are spec invariants bound to
 tests that `make verify` requires to pass; a few are enforced by lint, a check
 script or the CI recovery drill instead, and the [Invariants](#invariants)
 section says which.
@@ -624,7 +627,10 @@ keep your wallet software on a separate machine.
 
 ## Assumptions we are making
 
-Stated so they can be challenged:
+The design assumes, among other things, that its hashes and curve are unbroken,
+that Argon2id makes a PIN attack expensive, that the libraries it uses are
+correct, and that you read the screen. Each is stated here so it can be
+challenged:
 
 - SHA-256, HMAC-SHA-512, and secp256k1 are not broken. secp256k1 would fall to
   a large enough quantum computer, and none is known to exist: see
@@ -655,8 +661,8 @@ Stated so they can be challenged:
 
 ## Invariants
 
-The full list lives in the spec files and is checked by `make verify`. The
-security-critical ones are below.
+The security-critical invariants, each with what enforces it. The full list
+lives in the spec files and is checked by `make verify`.
 
 Every row here is enforced unless it is marked *Planned*, which means the
 design is on record and nothing implements it yet. Most rows are spec
@@ -706,5 +712,5 @@ does not keep.
 
 ## Reporting a vulnerability
 
-See `SECURITY.md`. Please do not open a public issue for anything that affects
-key material or signing.
+Report it privately, as [SECURITY.md](../SECURITY.md) describes. Please do not
+open a public issue for anything that affects key material or signing.

@@ -48,9 +48,9 @@ const FOOTER: readonly { title: string; links: readonly { href: string; label: s
     title: 'Product',
     links: [
       { href: '/', label: 'Overview' },
-      { href: START_HREF, label: 'Get started' },
+      { href: START_HREF, label: 'Install' },
       { href: '/#hardware', label: 'Hardware' },
-      { href: '/status', label: 'Roadmap' },
+      { href: '/status', label: 'Status and roadmap' },
     ],
   },
   {
@@ -142,8 +142,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </span>
               <p className="max-w-sm">
                 An open source, air-gapped Bitcoin signer for the Raspberry Pi. Pre-release and
-                unaudited: keep real money off it until hardware bring-up and an outside review are
-                both done.
+                unaudited: keep real money off it until it has run on real hardware and someone
+                other than the author has reviewed it.
               </p>
               <p className="max-w-sm text-[0.8125rem] text-muted">
                 Built from manifest root <ShortHash value={facts.rootHash} /> after a verification

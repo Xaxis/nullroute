@@ -11,6 +11,15 @@ import { SectionHead } from '../../components/SectionHead'
 /** The log entries shown here. The file has all of them, a link away. */
 const RECENT = 8
 
+/**
+ * A headline without its trailing spec ids, "(INV-UI-123)". They let a
+ * maintainer find the test; on a page about progress they are noise, and the
+ * changelog a link away keeps them.
+ */
+function plain(headline: string): string {
+  return headline.replace(/\s*\([^()]*\b(?:INV|SP)-[A-Z]+-\d+[^()]*\)(?=\.?$)/, '')
+}
+
 /** Consecutive entries under one date, in the log's own order. */
 function byDate(entries: readonly LogEntry[]) {
   const groups: { date: string; entries: LogEntry[] }[] = []
@@ -25,7 +34,7 @@ function byDate(entries: readonly LogEntry[]) {
 export const metadata: Metadata = {
   title: 'Status and roadmap',
   description:
-    'Where nullroute stands: phases 1 to 4 of 7 built, hardware bring-up on a Pi 5 and a Pi 4 next, then an outside review and a first signed release. What each milestone proves, and what the device does not protect against.',
+    'Where nullroute stands: phases 1 to 4 of 7 built, hardware bring-up on a Pi 5 and a Pi 4 next, then a review by someone other than the author and a first signed release. What each milestone proves, and what the device does not protect against.',
   openGraph: { title: 'Status and roadmap | nullroute', images: [OG_IMAGE] },
 }
 
@@ -116,12 +125,11 @@ export default function StatusPage() {
       <section className="sheet" id="phases" aria-labelledby="phases-title">
         <SectionHead id="phases-title" title="What is built">
           <p>
-            The order is the point. The tier boundary in the threat model and the phase order are
-            what keep a large feature set from eroding the assurance of the small part that holds
-            keys. The wallet layer is specified so that it can propose a transaction and never sign
-            one, and so that removing it leaves a working signer with no other change. The direction
-            of that dependency is already a lint rule with its own tests, before a line of the
-            wallet exists.
+            The phases run in this order so that a large feature set cannot erode the assurance of
+            the small part that holds keys. The wallet layer is specified so that it can propose a
+            transaction and never sign one, and so that removing it leaves a working signer with no
+            other change. The direction of that dependency is already a lint rule with its own
+            tests, before a line of the wallet exists.
           </p>
         </SectionHead>
         <div className="sheet-body">
@@ -141,9 +149,10 @@ export default function StatusPage() {
           <p>
             {open} of the profile&rsquo;s {profile.conformance.length} conformance rows for this
             device are not yet met without qualification, most of them waiting on the board.{' '}
-            <Link href="/profile#conformance" className="sheet-link">
+            <Link href="/profile#conformance" className="link">
               Which ones, and why
             </Link>
+            .
           </p>
         </SectionHead>
         <div className="sheet-body">
@@ -206,17 +215,13 @@ export default function StatusPage() {
                 >
                   {date}
                 </time>
-                <ol className="min-w-0 max-w-[72ch] space-y-5">
+                {/* Headlines only. The rest of an entry is written for whoever
+                    maintains the code (invariant ids, the fault it fixed), and
+                    eight of them in full buried what landed under how. */}
+                <ol className="min-w-0 max-w-[72ch] space-y-3">
                   {entries.map((entry) => (
-                    <li key={entry.headline}>
-                      <span className="block text-[1rem] font-medium leading-snug text-ink">
-                        <InlineMd text={entry.headline} />
-                      </span>
-                      {entry.rest === '' ? null : (
-                        <span className="mt-1.5 block text-[0.9375rem] leading-relaxed text-body">
-                          <InlineMd text={entry.rest} />
-                        </span>
-                      )}
+                    <li key={entry.headline} className="text-[1rem] leading-snug text-ink">
+                      <InlineMd text={plain(entry.headline)} />
                     </li>
                   ))}
                 </ol>
@@ -227,8 +232,8 @@ export default function StatusPage() {
             <A href={`${REPO_URL}/blob/main/CHANGELOG.md`} external>
               CHANGELOG.md
             </A>
-            , read when this site was built, has all of them, including the changes to this website,
-            which are left out here. The whole history is the repository&rsquo;s commit log.
+            , read when this site was built, has every entry in full, with the reasoning and the
+            invariants behind it, and the changes to this website, which are left out here.
           </Source>
         </div>
       </section>
@@ -237,7 +242,7 @@ export default function StatusPage() {
         <SectionHead id="limits-title" title="What it does not protect against">
           <p>
             The full list is in the{' '}
-            <Link href="/docs/threat-model" className="sheet-link">
+            <Link href="/docs/threat-model" className="link">
               threat model
             </Link>
             , and it is long on purpose. If a limit there is understated, that is worth reporting:

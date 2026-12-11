@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { readFacts } from '../lib/facts'
 import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
-import { docHref } from '../lib/docbook'
+import { docCite, docHref } from '../lib/docbook'
 import { REPO_URL, START_HREF } from '../lib/site'
 import { HERO_VIEWBOX, heroFrame, partsFrame } from '../lib/drawing/scenes'
 import { AssemblingBuild } from '../components/drawing/Moving'
@@ -28,8 +28,8 @@ import { Hash } from '../components/report'
  * THE NUMBERS ARE STILL READ, NOT WRITTEN. The root, the counts, the parts,
  * the phases and the changelog come from the repository at build time; the
  * root is quoted whole because check-site-root holds the built page to its
- * tree, and every specification row cites its document through docHref,
- * which stops the build if the anchor is gone.
+ * tree, and every specification row cites its section through docCite,
+ * which names the section and stops the build if the anchor is gone.
  *
  * HONEST ABOUT STATE IN THE FIRST SCREEN, beside the call to action.
  */
@@ -39,7 +39,9 @@ interface Row {
   readonly term: string
   readonly value: string
   readonly body: ReactNode
-  readonly cite: string
+  /** The heading that says it in full, its chapter, and where it is published. */
+  readonly label: string
+  readonly chapter: string
   readonly href: string
 }
 
@@ -56,7 +58,7 @@ const REVIEW: readonly Callout[] = [
   {
     id: 'psbt-blocking',
     side: 'left',
-    note: 'A refusal comes first, with its reason in words.',
+    note: 'A block comes first, with its reason in words.',
   },
   {
     id: 'psbt-warnings',
@@ -66,7 +68,7 @@ const REVIEW: readonly Callout[] = [
   {
     id: 'psbt-override-note',
     side: 'left',
-    note: 'What signing anyway would mean, next to the reason it refuses.',
+    note: 'What signing anyway means, said before you can tick it.',
   },
   {
     id: 'psbt-refusal',
@@ -81,7 +83,7 @@ const REVIEW: readonly Callout[] = [
   {
     id: 'psbt-sign',
     side: 'bottom',
-    note: 'Sign stays disabled while a refusal stands.',
+    note: 'Sign stays disabled until the tick.',
   },
 ]
 
@@ -98,6 +100,7 @@ function kitChanges(profile: ReturnType<typeof readProfile>): string {
 
 export default async function Home() {
   const facts = readFacts()
+  const checkedBy = await docCite('docs/VERIFICATION.md', '3-the-verification-report')
   const phases = readPhases()
   const profile = readProfile()
   const { parts, cost } = readParts()
@@ -114,29 +117,25 @@ export default async function Home() {
       term: 'Network',
       value: 'None in the image',
       body: 'No Wi-Fi or Bluetooth driver or firmware, no SSH, no DHCP client. The radio chip is still on the board, so anyone who can rewrite the card can put them back.',
-      cite: 'VERIFICATION.md',
-      href: await docHref('docs/VERIFICATION.md', 'hardware'),
+      ...(await docCite('docs/VERIFICATION.md', 'hardware')),
     },
     {
       term: 'Transport',
       value: 'QR codes, both ways',
       body: 'The screen shows them and a USB webcam reads them. A transaction too big for one code goes as animated BBQr or UR, which Sparrow, Nunchuk, Coldcard, SeedSigner, Jade and Keystone read. No camera has streamed on a Pi yet.',
-      cite: 'USING.md',
-      href: await docHref('docs/USING.md', 'codes-too-large-for-one-frame'),
+      ...(await docCite('docs/USING.md', 'codes-too-large-for-one-frame')),
     },
     {
       term: 'Seed',
       value: 'SHA-256 of a hundred d6 rolls',
       body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. You can let the device choose the seed instead, and it warns first that its choice cannot be checked by hand.',
-      cite: 'ENTROPY.md',
-      href: await docHref('docs/ENTROPY.md', 'mode-a-dice-only'),
+      ...(await docCite('docs/ENTROPY.md', 'mode-a-dice-only')),
     },
     {
       term: 'Review',
       value: 'Every output, change marked, the fee in BTC, sat/vB and percent',
       body: 'On the device’s own screen, with a quorum’s signatures so far. A blocking warning disables Sign; going past it takes a tick for that one signature.',
-      cite: 'USING.md',
-      href: await docHref('docs/USING.md', 'signing-a-transaction'),
+      ...(await docCite('docs/USING.md', 'signing-a-transaction')),
     },
     {
       term: 'Signatures',
@@ -144,12 +143,12 @@ export default async function Home() {
       body: (
         <>
           RFC 6979 for ECDSA; BIP-340 with <code className="code">aux_rand</code> fixed to 32 zero
-          bytes for Schnorr. Anyone with the seed can recompute the bytes, and on the kit&rsquo;s
-          six test transactions Bitcoin Core&rsquo;s own code writes the same signatures.
+          bytes for Schnorr. Anyone with the seed can recompute the bytes, and on the conformance
+          kit&rsquo;s six test transactions Bitcoin Core&rsquo;s own code writes the same
+          signatures.
         </>
       ),
-      cite: 'VERIFICATION.md',
-      href: await docHref('docs/VERIFICATION.md', '4-reproducing-a-signature'),
+      ...(await docCite('docs/VERIFICATION.md', '4-reproducing-a-signature')),
     },
     {
       term: 'Multisig',
@@ -160,50 +159,43 @@ export default async function Home() {
           refuses a quorum it is not part of.
         </>
       ),
-      cite: 'USING.md',
-      href: await docHref('docs/USING.md', 'multisig'),
+      ...(await docCite('docs/USING.md', 'multisig')),
     },
     {
       term: 'Standards',
       value: 'BIP-322 messages, BIP-85 child seeds, BIP-329 labels',
       body: 'Signing a message, and checking someone else’s proof with the wallet locked.',
-      cite: 'USING.md',
-      href: await docHref('docs/USING.md', 'proving-an-address-and-checking-a-proof'),
+      ...(await docCite('docs/USING.md', 'proving-an-address-and-checking-a-proof')),
     },
     {
       term: 'Storage',
       value: 'AES-256-GCM under Argon2id, 64 MiB and three passes',
       body: 'No secure element. The seed is encrypted on the card under a key stretched from your passphrase, so a copied card is held back by your passphrase and nothing else.',
-      cite: 'THREAT-MODEL.md',
-      href: await docHref('docs/THREAT-MODEL.md', 'out-of-scope'),
+      ...(await docCite('docs/THREAT-MODEL.md', 'out-of-scope')),
     },
     {
       term: 'Quantum',
       value: 'Not quantum-safe: secp256k1',
       body: 'A large enough quantum computer would break it, and no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain, points out a transaction that pays back to an address it spends from, and warns on a payment to an output type no soft fork has defined, as BIP-360’s would be before it activates. None of that protects a coin.',
-      cite: 'THREAT-MODEL.md',
-      href: await docHref('docs/THREAT-MODEL.md', 'quantum-computers'),
+      ...(await docCite('docs/THREAT-MODEL.md', 'quantum-computers')),
     },
     {
       term: 'Integrity',
       value: 'Two roots on the lock screen, before the PIN',
       body: 'The manifest root, and the dm-verity root of the system partition read from the running kernel, so far under QEMU and not yet on a Pi. dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
-      cite: 'USING.md',
-      href: await docHref('docs/USING.md', 'the-lock-screen'),
+      ...(await docCite('docs/USING.md', 'the-lock-screen')),
     },
     {
       term: 'Recovery',
       value: 'Your words and a BIP-380 descriptor, in other software',
       body: 'Each wallet the device creates is recovered in Bitcoin Core from its words and its descriptor, with no nullroute code in the path.',
-      cite: 'VERIFICATION.md',
-      href: await docHref('docs/VERIFICATION.md', '5-recovering-without-nullroute'),
+      ...(await docCite('docs/VERIFICATION.md', '5-recovering-without-nullroute')),
     },
     {
       term: 'Cryptography',
       value: '@noble and @scure only',
       body: <>Every primitive from Paul Miller&rsquo;s libraries, and none written here.</>,
-      cite: 'CONTRIBUTING.md',
-      href: await docHref('CONTRIBUTING.md', 'the-pinned-stack'),
+      ...(await docCite('CONTRIBUTING.md', 'the-pinned-stack')),
     },
   ]
 
@@ -217,24 +209,34 @@ export default async function Home() {
             <p className="hero-lead">
               The seed comes from a hundred rolls of a die, by arithmetic you can redo on any
               computer. Transactions cross by QR code. Before it asks for a PIN, the device shows
-              one hash over all of its own code, so you can check it against the source.
+              one hash over all of its own code, so you can check it against the source. That
+              catches a mistake or a crude swap, not someone who replaced the code that draws it.
             </p>
             {/* Before the buttons, in ink: what a stranger needs to know
                 before following any of them. */}
             <p className="hero-state">
-              Pre-release and unaudited, with hardware bring-up on a Pi&nbsp;5 and a Pi&nbsp;4 next.
-              Keep real money off it until both are done.
+              Pre-release and unaudited. Keep real money off it until it has run on real hardware
+              and someone other than the author has reviewed it.
             </p>
             <div className="hero-cta">
-              <Link href={START_HREF} className="btn btn-primary">
-                Get started
+              {/* The most concrete thing on offer: the whole device in a browser,
+                  in three commands, before anyone buys a part. */}
+              <Link
+                href={await docHref('docs/INSTALL.md', 'running-it-on-your-computer')}
+                className="btn btn-primary"
+              >
+                Run it in your browser
               </Link>
-              <Link href="/docs" className="sheet-link">
-                Read the docs
-              </Link>
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="sheet-link">
-                Source <span aria-hidden="true">&#8599;</span>
-              </a>
+              {/* The two links wrap as one: alone, Source fell to a line of
+                  its own under a phone's button. */}
+              <span className="hero-cta-links">
+                <Link href={START_HREF} className="sheet-link">
+                  Build one
+                </Link>
+                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="sheet-link">
+                  Source <span aria-hidden="true">&#8599;</span>
+                </a>
+              </span>
             </div>
           </div>
           <figure className="hero-figure">
@@ -274,14 +276,14 @@ export default async function Home() {
             <AnnotatedFigure
               file="review"
               className="annotated-figure--wide"
-              title="The device's review screen for a transaction it refuses to sign, as its own frontend draws it on the 7 inch panel, with the parts the notes describe numbered."
+              title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on the 7 inch panel, with the parts the notes describe numbered."
               callouts={REVIEW}
               marks={reviewMarks}
             />
             <AnnotatedFigure
               file="review-portrait"
               className="annotated-figure--narrow"
-              title="The device's review screen for a transaction it refuses to sign, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
+              title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
               callouts={REVIEW}
               marks={reviewPortraitMarks}
               sides={{ 'psbt-override': 'left' }}
@@ -305,7 +307,7 @@ export default async function Home() {
             The manifest root at the top of this page is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
             packages, specifications and provisioning, and the lockfile that pins every dependency),
-            and the lock screen shows the same number. Build the source, run one command, compare.
+            and the lock screen shows the same number. Clone the source, run one command, compare.
             If the two differ, do not type your PIN.
           </p>
         </SectionHead>
@@ -320,7 +322,7 @@ export default async function Home() {
                 href={await docHref('docs/VERIFICATION.md', 'the-five-things-you-can-check')}
                 className="sheet-link"
               >
-                The five checks you can run
+                Five things you can check
               </Link>
               <Link href={await docHref('docs/THREAT-MODEL.md')} className="sheet-link">
                 The threat model
@@ -340,7 +342,10 @@ export default async function Home() {
             {'\n'}
             <span className="terminal-ok">package.json: OK</span>
             {'\n'}
-            <span className="terminal-p">{`… and ${String(facts.files - 2)} more, each OK`}</span>
+            {/* A comment, not output: sha256sum prints every line, and a
+                made-up summary line on the block that says "check it
+                yourself" is invented output. */}
+            <span className="terminal-p">{`# ${String(facts.files - 2)} more lines, each ending OK`}</span>
             {'\n'}
             <span className="terminal-p">$ </span>sha256sum MANIFEST.lock
             {'\n'}
@@ -354,9 +359,9 @@ export default async function Home() {
       <section className="sheet">
         <SectionHead id="specification" title="Specification">
           <p>
-            What it does, what it refuses, and where it is weak. Each line names the document that
+            What it does, what it refuses, and where it is weak. Each line names the section that
             says it in full, and{' '}
-            <Link href={await docHref('docs/THREAT-MODEL.md')} className="sheet-link">
+            <Link href={await docHref('docs/THREAT-MODEL.md')} className="link">
               the threat model
             </Link>{' '}
             says what it does not protect against.
@@ -368,7 +373,7 @@ export default async function Home() {
               <th scope="col">Parameter</th>
               <th scope="col">Value</th>
               <th scope="col" className="spec-ref">
-                Document
+                In full
               </th>
             </tr>
           </thead>
@@ -381,7 +386,8 @@ export default async function Home() {
                   <span className="spec-detail">{row.body}</span>
                 </td>
                 <td className="spec-ref">
-                  <Link href={row.href}>{row.cite}</Link>
+                  <Link href={row.href}>{row.label}</Link>
+                  <span className="spec-ref-chapter">{row.chapter}</span>
                 </td>
               </tr>
             ))}
@@ -396,32 +402,37 @@ export default async function Home() {
                 </span>
               </td>
               <td className="spec-ref">
-                <Link href={await docHref('docs/VERIFICATION.md', '3-the-verification-report')}>
-                  VERIFICATION.md
-                </Link>
+                <Link href={checkedBy.href}>{checkedBy.label}</Link>
+                <span className="spec-ref-chapter">{checkedBy.chapter}</span>
               </td>
             </tr>
           </tbody>
         </table>
-        <div className="spec-note">
+      </section>
+
+      {/* --- Signer profile ---------------------------------------------- */}
+      {/* Its own sheet, not a note under the specification: the profile is
+          the project's second deliverable, and under the table it read as a
+          footnote to "Checked by". */}
+      <section className="sheet">
+        <SectionHead id="profile" title="The signer profile">
           <p>
-            What any air-gapped signer should show you and refuse to do is written down apart from
-            this one, in a draft signer profile: {profile.requirementCount} requirements and{' '}
-            {profile.caseCount} portable test cases whose expected values come from Bitcoin Core and
-            the BIP texts, never from nullroute.
+            A separate draft standard for what any air-gapped signer should show you and refuse to
+            do: {profile.requirementCount} requirements and {profile.caseCount} portable test cases,
+            whose expected values come from Bitcoin Core and the BIP texts, never from nullroute.
             {profile.others.length === 0
-              ? ' The kit runs against any signer through an adapter.'
-              : ` The kit already runs against ${profile.others.map((o) => `${o.label}’s`).join(' and ')} own code${kitChanges(profile)}.`}
+              ? ' The conformance kit runs against any signer through an adapter.'
+              : ` The conformance kit already runs against ${profile.others.map((o) => `${o.label}’s`).join(' and ')} own code${kitChanges(profile)}.`}
           </p>
           <p className="sheet-links">
             <Link href="/profile" className="sheet-link">
-              Read the profile
+              Status and results
             </Link>
             <Link href={await docHref('conformance/README.md')} className="sheet-link">
               Run the kit
             </Link>
           </p>
-        </div>
+        </SectionHead>
       </section>
 
       {/* --- Parts ------------------------------------------------------ */}
@@ -483,8 +494,8 @@ export default async function Home() {
         <SectionHead id="status" title="Where it stands">
           <p>
             Phases 1 to {built} of {phases.length} are built, apart from signing and publishing a
-            release. One person has written it and nobody else has reviewed it yet, so keep real
-            money off it until hardware bring-up and an outside review are both done.
+            release. Next comes hardware bring-up on a Pi&nbsp;5 and a Pi&nbsp;4, then a review by
+            someone other than the author, then a first signed release.
           </p>
         </SectionHead>
         <p className="sheet-links">

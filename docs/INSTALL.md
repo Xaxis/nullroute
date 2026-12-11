@@ -7,7 +7,8 @@ bring-up.
 Pick a way in:
 
 1. [Run it on your computer](#running-it-on-your-computer) with `make dev`.
-2. Take the UNSIGNED card CI built: [A card from CI](#a-card-from-ci-for-bring-up).
+2. Download an unsigned card image that the project's automated build made and
+   booted in an emulator: [A card from CI](#a-card-from-ci-for-bring-up).
 3. [Build a card yourself](#building-a-card) with Docker.
 
 For a card, check [What you need](#what-you-need), then
@@ -66,7 +67,7 @@ $ sha256sum -c SHA256SUMS
 You get `nullroute.img`, its dm-verity `root-hash` and the QEMU boot log. Flash
 `nullroute.img` as in [Flashing it](#flashing-it).
 
-**UNSIGNED is the point of the name.** Only CI built it. It answers "does this
+**Unsigned means nobody has vouched for it.** Only CI built it. It answers "does this
 boot on my board" and nothing about whether it is the card it should be. For
 that, build it yourself and check with `make image-repro`.
 
