@@ -487,9 +487,13 @@ keys, and a key is only as safe as the moment its public half becomes known.
 
 ### What nullroute does about it
 
-Today, nothing beyond telling you this. It signs with secp256k1 because that is
-the only thing Bitcoin accepts: no post-quantum output type is active on the
-network. Two proposals are in the BIPs repository, both in Draft status:
+Nothing that protects a coin. It signs with secp256k1 because that is the only
+thing Bitcoin accepts: no post-quantum output type is active on the network.
+What it does is tell you where your keys are exposed. The wallet screen's
+Export tab says, beside the script type you choose, when that type puts each
+address's key on chain (INV-ADDR-7, INV-UI-120). The descriptor and xpub
+exports each say that whoever holds them can compute every public key in the
+wallet. Two proposals are in the BIPs repository, both in Draft status:
 [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki)
 (Pay-to-Merkle-Root, a Taproot-like output with the key path removed, which
 protects coins whose key has not appeared but adds no post-quantum signature
@@ -500,11 +504,8 @@ script nobody enforces are protected by nothing.
 
 Planned, not built:
 
-- Labelling each address type, on the device, with when its key reaches the
-  chain: at once for Taproot, at the first spend for the others.
 - Warning on review when a transaction pays to a script one of its own inputs
   spends from, which is address reuse within one transaction.
-- Saying on every xpub and descriptor export what the export reveals.
 - Signing releases with a hash-based signature (SLH-DSA, FIPS 205) beside the
   classical one, once releases are signed at all. None is signed today.
 

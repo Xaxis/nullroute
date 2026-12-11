@@ -224,6 +224,39 @@ describe('ui.screens.wallet xpub', () => {
     expect(screen.queryByTestId('xpub')).toBeNull()
   })
 
+  /**
+   * INV-UI-120. When a key reaches the chain differs between the types this
+   * picker offers, which is the moment a future quantum computer could start
+   * on it, so Export says it beside the choice and follows the choice.
+   */
+  it('says-when-the-chosen-type-puts-each-key-on-chain', () => {
+    withXpub()
+    // Not on Addresses, where the list has no line to spare on a small panel.
+    expect(screen.queryByTestId('script-note')).toBeNull()
+    fireEvent.click(screen.getByTestId('tab-export'))
+    const note = (): string => screen.getByTestId('script-note').textContent
+    expect(note()).toContain('bc1q')
+    expect(note()).toContain('when you first spend from it')
+    fireEvent.click(screen.getByTestId('script-p2tr'))
+    expect(note()).toContain('bc1p')
+    expect(note()).toContain('as soon as coins arrive')
+    expect(note()).not.toContain('when you first spend')
+    fireEvent.click(screen.getByTestId('script-p2pkh'))
+    expect(note()).toContain('when you first spend from it')
+  })
+
+  it('says-an-export-reveals-every-public-key', async () => {
+    withXpub()
+    fireEvent.click(screen.getByTestId('tab-export'))
+    await waitFor(() => {
+      expect(screen.getByTestId('descriptor-note').textContent).toContain('every public key')
+    })
+    fireEvent.click(screen.getByTestId('xpub-show'))
+    await waitFor(() => {
+      expect(screen.getByTestId('xpub-note').textContent).toContain('every public key')
+    })
+  })
+
   it('is-absent-rather-than-dead-when-there-is-nowhere-to-get-one', async () => {
     render(
       <WalletScreen

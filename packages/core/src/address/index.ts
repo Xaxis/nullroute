@@ -1,5 +1,6 @@
 export {
   PURPOSE,
+  KEY_EXPOSURE,
   accountPath,
   branchPath,
   addressFromKey,
@@ -7,4 +8,10 @@ export {
   singleKeyScriptType,
   addressForm,
 } from './address.js'
-export type { ScriptType, AddressInfo, AddressForm, DeriveAddressesOptions } from './address.js'
+export type {
+  ScriptType,
+  KeyExposure,
+  AddressInfo,
+  AddressForm,
+  DeriveAddressesOptions,
+} from './address.js'

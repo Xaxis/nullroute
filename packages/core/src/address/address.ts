@@ -52,6 +52,26 @@ export const PURPOSE: Readonly<Record<ScriptType, number>> = {
 }
 
 /**
+ * When a script type's public key first appears on chain: from then on, a
+ * quantum computer able to run Shor's algorithm could work on it
+ * (docs/THREAT-MODEL.md, "Quantum computers"). INV-ADDR-7.
+ *
+ * `receipt`: the output script is the key itself (taproot's tweaked output
+ * key), so it is public from the moment coins arrive and for as long as they
+ * stay. `spend`: the output commits only to a hash, and the key appears in the
+ * transaction that spends it. Neither is a protection against anything once
+ * the key is out, and an xpub reveals every key in its account regardless.
+ */
+export type KeyExposure = 'receipt' | 'spend'
+
+export const KEY_EXPOSURE: Readonly<Record<ScriptType, KeyExposure>> = {
+  p2pkh: 'spend',
+  'p2sh-p2wpkh': 'spend',
+  p2wpkh: 'spend',
+  p2tr: 'receipt',
+}
+
+/**
  * The network shape `@scure/btc-signer` expects.
  *
  * Built from nullroute's own Network so the two cannot drift, and so `wif` is

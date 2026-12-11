@@ -141,6 +141,15 @@ cannot know which addresses were paid. **Check this address is really mine**
 searches the addresses the device's keys derive. That proves the address on
 this screen is yours, and nothing about any other screen.
 
+**The address type decides when each address's key goes on chain.** For
+Taproot that is as soon as coins arrive; for the other three it is the first
+spend. A large enough quantum computer could work on a key from then on, and
+neither kind protects anything once you have handed out the descriptor or xpub,
+which reveal every key in the wallet. **Export** says this under the script
+type you pick.
+[THREAT-MODEL.md](THREAT-MODEL.md#quantum-computers) says what that means and
+what it does not.
+
 ## Signing a transaction
 
 The review shows where the money goes, which outputs leave the wallet and which

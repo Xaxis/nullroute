@@ -814,6 +814,17 @@ invariants:
       - packages/ui/test/wallet-screen.test.tsx::drops-the-xpub-when-the-script-type-changes
       - packages/ui/test/wallet-screen.test.tsx::is-absent-rather-than-dead-when-there-is-nowhere-to-get-one
 
+  - id: INV-UI-120
+    statement: >
+      The wallet screen's Export tab says, beside the script type picker,
+      when the chosen type puts each address's key on chain, in words taken from core's
+      exposure table (INV-ADDR-7), and says it again for the type picked
+      next. The descriptor and the xpub each say that whoever holds them can
+      work out every public key in the wallet.
+    tests:
+      - packages/ui/test/wallet-screen.test.tsx::says-when-the-chosen-type-puts-each-key-on-chain
+      - packages/ui/test/wallet-screen.test.tsx::says-an-export-reveals-every-public-key
+
   - id: INV-UI-105
     statement: >
       The wallet screen's address list and descriptor belong to the script type

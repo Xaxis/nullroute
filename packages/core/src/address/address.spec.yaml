@@ -17,6 +17,7 @@ covers:
   - packages/core/src/address/address.ts::accountPath
   - packages/core/src/address/address.ts::branchPath
   - packages/core/src/address/address.ts::PURPOSE
+  - packages/core/src/address/address.ts::KEY_EXPOSURE
 
 algorithm: >
   Standard BIP-44 style paths: m / purpose' / coin_type' / account' / change /
@@ -73,6 +74,17 @@ invariants:
       as none.
     tests:
       - packages/core/test/vectors.address.test.ts::reads-which-single-key-type-an-address-can-be
+
+  - id: INV-ADDR-7
+    statement: >
+      Each single-key script type states when its public key first appears
+      on chain, and the statement is checked against the output script it
+      derives: taproot carries its output key in the script and is public on
+      receipt, and native segwit, nested segwit and legacy carry neither the
+      key nor its x coordinate nor its taproot tweak, so theirs appears only
+      when they are spent.
+    tests:
+      - packages/core/test/vectors.address.test.ts::says-when-each-type-puts-its-key-on-chain
 
   - id: INV-ADDRV-1
     statement: >

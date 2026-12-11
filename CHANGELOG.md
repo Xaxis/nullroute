@@ -15,6 +15,14 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-10** Export says, under the script type you pick, when that type
+  puts each address's key on chain: Taproot as soon as coins arrive, the other
+  three at the first spend (INV-ADDR-7, INV-UI-120). That is the moment a large
+  enough quantum computer could start work on a key. The table lives in core,
+  and a test checks it against the output script each type derives. The
+  descriptor and the xpub each say that whoever holds them can work out every
+  public key in the wallet. None of this protects a coin, and
+  docs/THREAT-MODEL.md says what would.
 - **2026-12-10** docs/THREAT-MODEL.md says what a large enough quantum
   computer would break here and what it would not: every secp256k1 key whose
   public half is known, but not SHA-256 or the AES-256 seal on the card. It

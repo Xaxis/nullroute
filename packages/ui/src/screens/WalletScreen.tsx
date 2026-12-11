@@ -6,6 +6,7 @@ import {
   useState,
   useEffectEvent,
 } from 'react'
+import { KEY_EXPOSURE, type KeyExposure } from '@nullroute/core'
 import { Screen } from '../components/Screen.js'
 import { Refusal } from '../components/Refusal.js'
 import { Button } from '../components/Button.js'
@@ -107,6 +108,18 @@ export interface WalletScreenProps {
   readonly banner?: ReactElement | null
   /** The navigation rail, forwarded to Screen. */
   readonly nav?: ReactElement | null
+}
+
+/**
+ * When the selected type puts each address's key on chain, read from core's
+ * table (INV-ADDR-7) rather than restated here. That moment is when a future
+ * quantum computer could start on a key (docs/THREAT-MODEL.md, "Quantum
+ * computers"), and it differs between the types this picker offers, so it is
+ * said beside the choice (INV-UI-120).
+ */
+const EXPOSURE_WORDS: Readonly<Record<KeyExposure, string>> = {
+  receipt: 'Each address\u2019s key is on chain as soon as coins arrive.',
+  spend: 'Each address\u2019s key goes on chain when you first spend from it.',
 }
 
 const SCRIPT_TYPES: { id: ScriptType; label: string; note: string }[] = [
@@ -390,31 +403,32 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
           look-alike controls at two different levels of meaning directly on
           top of each other. Labelled and set apart instead. */}
       {tab !== 'verify' && (
-        <div className="nr-pickers">
-          <div className="nr-picker" data-testid="script-picker">
-            <span className="nr-picker__label">Script type</span>
-            {SCRIPT_TYPES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className="nr-picker__option"
-                aria-pressed={scriptType === s.id}
-                onClick={() => {
-                  setScriptType(s.id)
-                  setStart(0)
-                  // The xpub on screen belongs to the previous script type, and an
-                  // xpub read under the wrong heading is exactly the mistake the
-                  // note beneath it warns about.
-                  setXpub(null)
-                }}
-                data-testid={`script-${s.id}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+        <>
+          <div className="nr-pickers">
+            <div className="nr-picker" data-testid="script-picker">
+              <span className="nr-picker__label">Script type</span>
+              {SCRIPT_TYPES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="nr-picker__option"
+                  aria-pressed={scriptType === s.id}
+                  onClick={() => {
+                    setScriptType(s.id)
+                    setStart(0)
+                    // The xpub on screen belongs to the previous script type, and an
+                    // xpub read under the wrong heading is exactly the mistake the
+                    // note beneath it warns about.
+                    setXpub(null)
+                  }}
+                  data-testid={`script-${s.id}`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
 
-          {/* WHICH BRANCH, as its own labelled picker.
+            {/* WHICH BRANCH, as its own labelled picker.
           
           It used to be a single button in the row above, in the same pill as
           the four script types and separated from them only by a spacer, so a
@@ -427,25 +441,26 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
           are looking at change" or "tap to change something", and
           `aria-pressed` was tracking a third thing again. Two options with one
           pressed says which branch you are on and cannot be read as a verb. */}
-          <div className="nr-picker" data-testid="branch-picker">
-            <span className="nr-picker__label">Branch</span>
-            {BRANCHES.map((b) => (
-              <button
-                key={b.label}
-                type="button"
-                className="nr-picker__option"
-                aria-pressed={change === b.change}
-                onClick={() => {
-                  setChange(b.change)
-                  setStart(0)
-                }}
-                data-testid={b.testId}
-              >
-                {b.label}
-              </button>
-            ))}
+            <div className="nr-picker" data-testid="branch-picker">
+              <span className="nr-picker__label">Branch</span>
+              {BRANCHES.map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  className="nr-picker__option"
+                  aria-pressed={change === b.change}
+                  onClick={() => {
+                    setChange(b.change)
+                    setStart(0)
+                  }}
+                  data-testid={b.testId}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* THE LIST SCROLLS, THE CONTROLS DO NOT. `nr-fill` hands this the
@@ -555,8 +570,20 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
           were taller than the room left: the region went to zero, taking the
           code with it, and the end of the paragraph saying the mnemonics are
           not enough was cut off where nothing could scroll to it. */}
-      {tab === 'export' && (quorums.length > 0 || descriptor !== null) && (
+      {/* Always drawn on Export, because the note opens it. */}
+      {tab === 'export' && (
         <div className="nr-fill nr-fill--stack nr-scrolls" ref={moreBelow}>
+          {/* What the chosen type is, and when it puts each key on chain
+              (INV-UI-120). Export only: exporting the descriptor is where a
+              wallet commits to a type, and on Addresses this line cost the
+              list one of the two rows a 360x601 panel has for it. At the top
+              of what scrolls, not above it: with a refusal shown as well, two
+              lines here left the region 22px short on a 360x601 panel, and
+              Nested segwit's note runs to three. */}
+          <p className="nr-note" data-testid="script-note">
+            {SCRIPT_TYPES.find((t) => t.id === scriptType)?.note}{' '}
+            {EXPOSURE_WORDS[KEY_EXPOSURE[scriptType]]}
+          </p>
           {quorums.length > 0 && (
             <div className="nr-card nr-card--tight" data-testid="export-quorum">
               <span className="nr-card__label">Back this up: your quorum</span>
@@ -604,13 +631,14 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
                 </div>
                 <QrDisplay text={descriptor.descriptor} fileType="unicode" testId="descriptor-qr" />
               </div>
-              <p className="nr-note">
+              <p className="nr-note" data-testid="descriptor-note">
                 {quorums.length > 0
                   ? 'This describes a single-signature wallet holding only this device’s key. It is not your quorum and backing it up does not back your quorum up.'
                   : 'This is what a coordinator needs, and it is what makes this wallet recoverable without nullroute.'}{' '}
                 The eight characters after the <span className="nr-mono">#</span> are a checksum:
                 compare them with the other party out of band, because a single mistyped character
-                produces a valid descriptor for a different wallet.
+                produces a valid descriptor for a different wallet. Whoever holds it can work out
+                every public key in this wallet, spent from or not.
               </p>
 
               {/* Behind a disclosure, and second. The descriptor is the export
@@ -664,7 +692,9 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
                         different script type from the one above builds a watch-only wallet with a
                         zero balance for a wallet that has coins in it, and nothing about that looks
                         like an error. Give the descriptor instead wherever it is accepted, and give
-                        the origin in brackets alongside this wherever it is not.
+                        the origin in brackets alongside this wherever it is not. Either one lets
+                        whoever holds it work out every public key in this account, so give it only
+                        to software that needs it.
                       </p>
                     </>
                   )}

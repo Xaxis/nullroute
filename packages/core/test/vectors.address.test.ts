@@ -12,11 +12,16 @@ import { join } from 'node:path'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
 import { DerivationError, rootFromSeed } from '../src/derive/hd.js'
 import { MAINNET, SIGNET } from '../src/network/networks.js'
+import * as btc from '@scure/btc-signer'
 import {
+  KEY_EXPOSURE,
   accountPath,
   addressForm,
+  addressFromKey,
   deriveAddresses,
   singleKeyScriptType,
+  toBtcNetwork,
+  type ScriptType,
 } from '../src/address/address.js'
 
 const REPO_ROOT = new URL('../../../', import.meta.url).pathname
@@ -218,5 +223,30 @@ describe('core.address.derive official vectors', () => {
       expect(singleKeyScriptType(text, MAINNET)).toBeUndefined()
       expect(addressForm(text, MAINNET)).toBeUndefined()
     }
+  })
+  // INV-ADDR-7: the exposure each type claims is read off its own script.
+  it('says-when-each-type-puts-its-key-on-chain', () => {
+    using seed = mnemonicToSeed(V.mnemonic, '')
+    const key = rootFromSeed(seed, MAINNET).derive(`${V.bip84.accountPath}/0/0`)
+    const pub = key.publicKey
+    if (pub === null) throw new Error('no public key')
+    const x = pub.slice(1)
+    const tweaked = btc.p2tr(x, undefined, toBtcNetwork(MAINNET)).tweakedPubkey
+    const contains = (hay: Uint8Array, needle: Uint8Array): boolean =>
+      hay.length >= needle.length &&
+      Array.from({ length: hay.length - needle.length + 1 }, (_, i) => i).some((i) =>
+        needle.every((b, j) => hay[i + j] === b)
+      )
+    const types: ScriptType[] = ['p2pkh', 'p2sh-p2wpkh', 'p2wpkh', 'p2tr']
+    const seen = types.map((type) => {
+      const { address } = addressFromKey(key, type, MAINNET, 'm/0')
+      const script = btc.OutScript.encode(btc.Address(toBtcNetwork(MAINNET)).decode(address))
+      const onChain = [pub, x, tweaked].some((k) => contains(script, k))
+      return [type, onChain ? 'receipt' : 'spend']
+    })
+    expect(Object.fromEntries(seen)).toEqual(KEY_EXPOSURE)
+    // Not vacuous: one type of each kind, so a table that said the same of
+    // all four would fail here rather than pass by agreeing with itself.
+    expect(new Set(Object.values(KEY_EXPOSURE))).toEqual(new Set(['receipt', 'spend']))
   })
 })
