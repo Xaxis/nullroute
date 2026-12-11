@@ -52,17 +52,24 @@ const MANIFEST_ROOT = createHash('sha256')
 /**
  * The screens the site shows, in the order the argument needs them.
  *
- * SIX, NOT A HUNDRED AND FOUR. The gallery holds every state the checks
- * measure, including a dozen refusals; a landing page that showed all of them
- * would be the wall of prose again in a different medium. These are the ones a
- * stranger needs to understand what the device is: the number it shows before
- * you trust it, where a seed comes from, what it makes you read before signing,
- * and what checking somebody else's proof looks like.
+ * SEVEN SCREENS, NOT A HUNDRED AND FOUR. The gallery holds every state the
+ * checks measure, including a dozen refusals; a landing page that showed all of
+ * them would be the wall of prose again in a different medium. These are the
+ * ones a stranger needs to understand what the device is: the number it shows
+ * before you trust it, where a seed comes from, what it makes you read before
+ * signing on an ordinary day and on a bad one, and what checking somebody
+ * else's proof looks like. Two are drawn twice, on a portrait panel as well.
  */
 /** The reference build's panel, which every shot is drawn on unless it says otherwise. */
 const PANEL = { w: 800, h: 480 }
 
-/** Measured on the review screen for the front page's callouts: see `marks` below. */
+/**
+ * Measured on the review screen for the front page's callouts: see `marks`
+ * below. A mark is a test id, or a name and a selector for a part that has no
+ * test id of its own. Selectors live here rather than as new ids in
+ * packages/ui, because an id added for a website picture would move the
+ * manifest root a user compares before entering their PIN.
+ */
 const REVIEW_MARKS = [
   'psbt-blocking',
   'psbt-warnings',
@@ -72,6 +79,12 @@ const REVIEW_MARKS = [
   'psbt-sign',
 ]
 
+/** Measured on the ordinary review, for the figure beside the blocked one. */
+const CLEAN_MARKS = [
+  'psbt-quorum',
+  ['psbt-first-output', '[data-testid="psbt-outputs"] tbody tr'],
+  'psbt-refusal',
+]
 const SCREENS = [
   { name: 'lock-passing', as: 'lock', caption: 'The hash before the PIN' },
   { name: 'dice', as: 'dice', caption: 'A hundred rolls' },
@@ -102,6 +115,26 @@ const SCREENS = [
     reach: ['psbt-review'],
     panel: { w: 360, h: 640 },
     mark: REVIEW_MARKS,
+  },
+  /*
+   * AN ORDINARY DAY, beside the blocked one. A front page whose only review
+   * was a refusal showed what the device stops and never what it shows you
+   * when nothing is wrong, which is what a person reads every other time.
+   */
+  {
+    name: 'psbt-clean',
+    as: 'review-clean',
+    caption: 'An ordinary review',
+    reach: ['psbt-review'],
+    mark: CLEAN_MARKS,
+  },
+  {
+    name: 'psbt-clean',
+    as: 'review-clean-portrait',
+    caption: 'An ordinary review',
+    reach: ['psbt-review'],
+    panel: { w: 360, h: 640 },
+    mark: CLEAN_MARKS,
   },
   { name: 'receive', as: 'receive', caption: 'An address to check' },
   { name: 'verify-message', as: 'verify', caption: "Somebody else's proof" },
@@ -308,8 +341,9 @@ async function main() {
     }
     if (screen.mark !== undefined) {
       const measured = await cdp(page, 'Runtime.evaluate', {
-        expression: `JSON.stringify(${JSON.stringify(screen.mark)}.map((id) => {
-          const el = document.querySelector('[data-testid="' + id + '"]')
+        expression: `JSON.stringify(${JSON.stringify(screen.mark)}.map((mark) => {
+          const [id, selector] = typeof mark === 'string' ? [mark, '[data-testid="' + mark + '"]'] : mark
+          const el = document.querySelector(selector)
           if (el === null) return [id, null]
           const b = el.getBoundingClientRect()
           // Under the fixed action bar counts as off the panel: on it and

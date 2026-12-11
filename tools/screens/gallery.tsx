@@ -370,6 +370,33 @@ const REVIEW = {
   ],
 }
 
+/*
+ * A review with nothing wrong in it, for the website's figure of what a person
+ * reads on an ordinary day. Not REVIEW with its warnings removed: that fee is
+ * 8.4 percent of the spend, and a picture of it with no warning would show the
+ * device staying quiet about something it never stays quiet about. Here the
+ * fee is 1,404 sats (0.4 percent at 4.5 sat/vB), the bare-script output and
+ * its warning are gone, and the change takes up the difference, so the
+ * figures add up as the daemon's would.
+ */
+const CLEAN_REVIEW = {
+  ...REVIEW,
+  signable: true,
+  fee: {
+    feeBtc: '0.00001404',
+    feeSats: '1,404',
+    vsize: 312,
+    satsPerVbyte: 4.5,
+    percentOfSpend: 0.4,
+  },
+  outputs: REVIEW.outputs
+    .filter((o) => o.address !== null)
+    .map((o) =>
+      o.kind === 'change' ? { ...o, index: 2, amountBtc: '0.00190596', amountSats: '190,596' } : o
+    ),
+  warnings: [],
+}
+
 const QUORUM = {
   descriptor: DESCRIPTOR,
   threshold: 2,
@@ -1256,6 +1283,18 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       onBack={noop}
     />
   ),
+  // Nothing wrong: what the review looks like on an ordinary day.
+  'psbt-clean': () => (
+    <PsbtScreen
+      identity={DEVICE}
+      nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
+      initialPsbt="cHNidP8BAHUCAAAAAQ=="
+      onScan={noop}
+      onReview={async () => Promise.resolve(CLEAN_REVIEW)}
+      onSign={never}
+      onBack={noop}
+    />
+  ),
   multisig: () => (
     <MultisigScreen
       identity={DEVICE}
@@ -1994,6 +2033,7 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
     ['psbt-review', 'psbt-override', 'scroll', 'psbt-sign'],
   ],
   'psbt-signed-partial': [['psbt-review'], ['psbt-review', 'scroll', 'psbt-sign']],
+  'psbt-clean': [['psbt-review'], ['psbt-review', 'scroll']],
   // Into the review, which is where the header has the least room to spare.
   'psbt-idle': [['psbt-review']],
   // The failure paths. Each taps the control whose handler rejects, so the
@@ -2306,6 +2346,7 @@ const IN_A_JOURNEY = new Set([
   'psbt',
   'psbt-idle',
   'psbt-review',
+  'psbt-clean',
   'psbt-signed-partial',
   'receive',
   'receive-quorum',

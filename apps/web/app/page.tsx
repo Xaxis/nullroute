@@ -54,6 +54,25 @@ const ITEM: Record<string, number> = { Screen: 1, Board: 2, Storage: 3, Camera: 
  * say what the screen does, not what this fixture's numbers are, so they hold
  * when the fixture changes.
  */
+/** The review on an ordinary day: what a person reads every other time. */
+const CLEAN: readonly Callout[] = [
+  {
+    id: 'psbt-quorum',
+    side: 'left',
+    note: 'Signatures so far, and how many the quorum needs.',
+  },
+  {
+    id: 'psbt-first-output',
+    side: 'left',
+    note: 'Every output: the amount, the address in full, your note, and whether it leaves the wallet.',
+  },
+  {
+    id: 'psbt-refusal',
+    side: 'bottom',
+    note: 'Sign stays off until you have scrolled to the end, past the change and the fee.',
+  },
+]
+
 const REVIEW: readonly Callout[] = [
   {
     id: 'psbt-blocking',
@@ -104,6 +123,9 @@ export default async function Home() {
   const phases = readPhases()
   const profile = readProfile()
   const { parts, cost } = readParts()
+  const cleanIds = CLEAN.map((c) => c.id)
+  const cleanMarks = readMarks('review-clean', cleanIds)
+  const cleanPortraitMarks = readMarks('review-clean-portrait', cleanIds)
   const reviewIds = REVIEW.map((c) => c.id)
   const reviewMarks = readMarks('review', reviewIds)
   const reviewPortraitMarks = readMarks('review-portrait', reviewIds)
@@ -270,32 +292,65 @@ export default async function Home() {
         {/* The notes beside the balloons on a wide screen, and under the
             figure on a phone, which gets the same screen as the device draws
             it on a portrait panel: the landscape one at a phone's width put
-            its text at four pixels. */}
-        <div className="sheet-body annotated-split">
-          <div className="annotated-figures">
-            <AnnotatedFigure
-              file="review"
-              className="annotated-figure--wide"
-              title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on the 7 inch panel, with the parts the notes describe numbered."
-              callouts={REVIEW}
-              marks={reviewMarks}
-            />
-            <AnnotatedFigure
-              file="review-portrait"
-              className="annotated-figure--narrow"
-              title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
-              callouts={REVIEW}
-              marks={reviewPortraitMarks}
-              sides={{ 'psbt-override': 'left' }}
-            />
+            its text at four pixels.
+
+            An ordinary review first. With only the blocked one, the page
+            showed what the device stops and never what it shows you when
+            nothing is wrong, which is every other time. */}
+        <div className="sheet-body figure-block">
+          <h3 className="figure-head figure-head--top">An ordinary transaction</h3>
+          <div className="annotated-split">
+            <div className="annotated-figures">
+              <AnnotatedFigure
+                file="review-clean"
+                className="annotated-figure--wide"
+                title="The device's review screen for an ordinary transaction with nothing wrong in it, as its own frontend draws it on the 7 inch panel, with the parts the notes describe numbered."
+                callouts={CLEAN}
+                marks={cleanMarks}
+              />
+              <AnnotatedFigure
+                file="review-clean-portrait"
+                className="annotated-figure--narrow"
+                title="The device's review screen for an ordinary transaction with nothing wrong in it, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
+                callouts={CLEAN}
+                marks={cleanPortraitMarks}
+              />
+            </div>
+            <div className="sheet-aside annotated-notes">
+              <h3 className="figure-head figure-head--side">An ordinary transaction</h3>
+              <Callouts callouts={CLEAN} />
+            </div>
           </div>
-          <div className="sheet-aside annotated-notes">
-            <Callouts callouts={REVIEW} />
-            <p className="sheet-links">
-              <Link href={await docHref('docs/USING.md')} className="sheet-link">
-                Every screen, and what each one refuses
-              </Link>
-            </p>
+        </div>
+        <div className="sheet-body figure-block">
+          <h3 className="figure-head figure-head--top">One it blocks</h3>
+          <div className="annotated-split">
+            <div className="annotated-figures">
+              <AnnotatedFigure
+                file="review"
+                className="annotated-figure--wide"
+                title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on the 7 inch panel, with the parts the notes describe numbered."
+                callouts={REVIEW}
+                marks={reviewMarks}
+              />
+              <AnnotatedFigure
+                file="review-portrait"
+                className="annotated-figure--narrow"
+                title="The device's review screen for a transaction it blocks until you override, as its own frontend draws it on a 5 inch portrait panel, with the parts the notes describe numbered."
+                callouts={REVIEW}
+                marks={reviewPortraitMarks}
+                sides={{ 'psbt-override': 'left' }}
+              />
+            </div>
+            <div className="sheet-aside annotated-notes">
+              <h3 className="figure-head figure-head--side">One it blocks</h3>
+              <Callouts callouts={REVIEW} />
+              <p className="sheet-links">
+                <Link href={await docHref('docs/USING.md')} className="sheet-link">
+                  Every screen, and what each one refuses
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </section>

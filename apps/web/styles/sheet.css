@@ -441,6 +441,35 @@
 .annotated-figures {
   grid-area: fig;
 }
+/* Two figures in one section, the ordinary review and the blocked one, each
+   under its own short head and the second ruled off from the first. The head
+   is the notes' own from lg, where the notes sit beside the figure: above
+   both, it hung a screen's height away from them. Below lg it stays over the
+   figure. One copy is display: none at each width, which also takes it out
+   of what a screen reader hears. */
+.figure-head {
+  margin: 0 0 1.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.figure-head--side {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .figure-head--top {
+    display: none;
+  }
+  .figure-head--side {
+    display: block;
+    margin-bottom: 1.25rem;
+  }
+}
+.figure-block + .figure-block {
+  padding-top: 2.75rem;
+  border-top: 1px solid var(--line);
+}
 .annotated-notes {
   grid-area: notes;
 }
