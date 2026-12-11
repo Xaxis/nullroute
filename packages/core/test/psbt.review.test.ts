@@ -917,7 +917,11 @@ describe('core.psbt.review', () => {
     })
     const warned = reuse(back)
     expect(warned).toHaveLength(1)
-    expect(warned[0]?.message).toContain('Output 1 pays back to the address input 0 spends from')
+    // Whole, so the claim about the key is held to its wording: "is on chain
+    // once this is broadcast" is true whether or not the key was there before.
+    expect(warned[0]?.message).toBe(
+      'Output 1 pays back to the address input 0 spends from, whose key is on chain once this is broadcast.'
+    )
     expect(warned[0]?.blocking).toBe(false)
     const review = reviewTransaction(back, { network: MAINNET, isChange: changePathOf })
     expect(signVerdict(review, 1)).toBe('allow')

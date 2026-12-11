@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-11** The review's note on coins paid back to an address being spent
+  from says in one short sentence that the address's key is on chain once the
+  transaction is broadcast (INV-PSBT-32). It used to say the coins "stay at a
+  public key", which a first read did not parse.
 - **2026-12-11** The signer profile asks any signer to flag a payment to a
   witness version no soft fork defines as spendable by anyone today, never as
   protected from a quantum computer, and to point out coins paid back to a key

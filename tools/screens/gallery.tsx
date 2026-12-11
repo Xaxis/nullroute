@@ -364,7 +364,7 @@ const REVIEW = {
       // is measured with three warnings stacked.
       kind: 'address-reuse' as const,
       message:
-        'Output 3 pays back to the address input 0 spends from, so the coins it sends there stay at a public key once this is broadcast.',
+        'Output 3 pays back to the address input 0 spends from, whose key is on chain once this is broadcast.',
       blocking: false,
     },
   ],

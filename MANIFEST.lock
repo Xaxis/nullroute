@@ -61,7 +61,7 @@ c1cd95d5fe46a7b7f559464e714c21f677e9d0e35688ec35bfe9201946a44bbf  packages/core/
 d3701e233ead0310b13196198740111fd7a7422f2b587a37d86efd78f1ec4ff3  packages/core/src/psbt/quorum.spec.yaml
 9ac7b6a92f8fcf841c219162e60171d92015193019d80f1460d0b9d7f9655315  packages/core/src/psbt/quorum.ts
 0809dba528bf5105a250c62a6a8c3b283f1c102e55ba675310cf008ffd8eeb65  packages/core/src/psbt/review.spec.yaml
-84ed0735c025513707705b8e7100855bc20707e1984ac3f29d92639fd0002944  packages/core/src/psbt/review.ts
+6dbdac761f436954917ae4e678998b6182c455cecfb401411b9321820543a775  packages/core/src/psbt/review.ts
 2fac06cfe516894f9d275af6fc9d6d0371d05336ab2d99d7b2f76788272b4b24  packages/core/src/psbt/sign.spec.yaml
 28a7591a54ef16b443a25ece33b4fffacdf984d01c2005b7f64e36299c621ff5  packages/core/src/psbt/sign.ts
 8017b9275ad1ef2fed88476b79da842903a01f9c14ace2fcdc53eecb793f4706  packages/core/src/qr/bbqr.spec.yaml
@@ -113,7 +113,7 @@ b58f737d233c6efb960443a99a6929517fc54b09246599908aaa21215d975049  packages/core/
 00a27acd44c506f25bdd77b23c14533f6520fd4225e4d75a7b34b0f436537d12  packages/core/test/psbt.fee-attack.test.ts
 a366bf11cec71c2f2f72be5be40ca205f020d77ec30c0d2faddc740dbaca3586  packages/core/test/psbt.parse.test.ts
 adc2c47e31f7cf01abcb86aa01dbba2773013195f2ba225be63d224b141f9d6a  packages/core/test/psbt.quorum.test.ts
-944d13a7820d179353ae3b4d23dc5eae1bae8f2ccc1eea960c8c3dd48435015e  packages/core/test/psbt.review.test.ts
+3cac577b309985a3a55650006d551bf754632f5ddeb05a61e2635af4987bb08c  packages/core/test/psbt.review.test.ts
 33a25ebe615815223f1ef6d1e8cfa8e9badf6e633d5cec547f1bc6a37cb2a178  packages/core/test/psbt.sign.taproot.test.ts
 79644e26779218ca9bce8b39d13c4bae45aafbfaf8fe88d19f78da83c23a1169  packages/core/test/psbt.sign.test.ts
 f3a10670cd012c0bb38b6b5fbc202b332d98bcfed107ec0fd9ba36b8e0c15ad4  packages/core/test/qr.bbqr.test.ts

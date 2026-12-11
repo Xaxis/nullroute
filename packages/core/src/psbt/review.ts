@@ -732,11 +732,13 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     warnings.push({
       kind: 'address-reuse',
       // One sentence: it shares a 360x601 panel with the must-see warnings
-      // above it (INV-UI-122), and docs/USING.md says why it matters.
+      // above it (INV-UI-122), and docs/USING.md says why it matters. "Is on
+      // chain once this is broadcast", not "this puts on chain": a taproot
+      // address, or one spent from before, has its key there already.
       message:
         `Output ${String(output.index)} pays back to the address ${which} ` +
-        `${from.length === 1 ? 'spends' : 'spend'} from, so the coins it sends there stay ` +
-        `at a public key once this is broadcast.`,
+        `${from.length === 1 ? 'spends' : 'spend'} from, whose key is on chain once this ` +
+        `is broadcast.`,
       blocking: false,
     })
   }
