@@ -657,7 +657,9 @@ async function main() {
      * "no seed words on screen to read" on a device that showed them a moment
      * later.
      */
-    const readUntil = async (expression, ok, timeoutMs = 30_000) => {
+    // Two minutes for the same reason as check-responsive: a local page on a
+    // loaded machine, where a slow answer is the box and not the device.
+    const readUntil = async (expression, ok, timeoutMs = 120_000) => {
       const deadline = Date.now() + timeoutMs
       for (;;) {
         const read = String(await evaluate(expression))

@@ -192,7 +192,8 @@ const profiles = new Set()
  * The first non-empty answer is returned, or the empty one at the deadline,
  * which each check still refuses as blind.
  */
-export async function galleryScreens(read, { timeoutMs = 30_000, gap = 200 } = {}) {
+// Two minutes, as in check-responsive: a slow answer here is a loaded machine.
+export async function galleryScreens(read, { timeoutMs = 120_000, gap = 200 } = {}) {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const screens = await read()

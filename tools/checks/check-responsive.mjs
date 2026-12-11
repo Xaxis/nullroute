@@ -184,7 +184,11 @@ async function cdp(ws, id, method, params = {}) {
  * (2026-11-20, /docs/entropy/mode-a-dice-only at 768px). This waits for the
  * load event instead, as tools/gen-brand.mjs does.
  */
-function nextEvent(ws, method, ms = 30_000) {
+// Two minutes, not thirty seconds: the pages are static files on loopback, so
+// a slow load is the machine, not the page. Under a loaded box a thirty second
+// wait aborted make check on a page that was fine (2026-12-10). A page that
+// never loads still fails, two minutes later.
+function nextEvent(ws, method, ms = 120_000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       ws.removeEventListener('message', onMessage)
