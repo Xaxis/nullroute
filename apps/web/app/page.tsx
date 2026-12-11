@@ -180,7 +180,7 @@ export default async function Home() {
     {
       term: 'Quantum',
       value: 'Not quantum-safe: secp256k1',
-      body: 'A large enough quantum computer would break it, and no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain and points out a transaction that pays back to an address it spends from; neither protects a coin.',
+      body: 'A large enough quantum computer would break it, and no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain, points out a transaction that pays back to an address it spends from, and warns on a payment to an output type no soft fork has defined, as BIP-360’s would be before it activates. None of that protects a coin.',
       cite: 'THREAT-MODEL.md',
       href: await docHref('docs/THREAT-MODEL.md', 'quantum-computers'),
     },
