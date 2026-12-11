@@ -493,7 +493,11 @@ What it does is tell you where your keys are exposed. The wallet screen's
 Export tab says, beside the script type you choose, when that type puts each
 address's key on chain (INV-ADDR-7, INV-UI-120). The descriptor and xpub
 exports each say that whoever holds them can compute every public key in the
-wallet. Two proposals are in the BIPs repository, both in Draft status:
+wallet. Review points out an output that pays back to an address the
+transaction spends from, because the spend puts that key on chain if it was not
+there already and the coins paid back stay at it (INV-PSBT-32).
+
+Two proposals are in the BIPs repository, both in Draft status:
 [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki)
 (Pay-to-Merkle-Root, a Taproot-like output with the key path removed, which
 protects coins whose key has not appeared but adds no post-quantum signature
@@ -504,8 +508,6 @@ script nobody enforces are protected by nothing.
 
 Planned, not built:
 
-- Warning on review when a transaction pays to a script one of its own inputs
-  spends from, which is address reuse within one transaction.
 - Signing releases with a hash-based signature (SLH-DSA, FIPS 205) beside the
   classical one, once releases are signed at all. None is signed today.
 

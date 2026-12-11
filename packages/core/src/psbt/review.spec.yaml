@@ -80,6 +80,18 @@ invariants:
       - packages/core/test/psbt.review.test.ts::names-the-sighash-of-the-inputs-it-signs
       - packages/daemon/test/phase4.ipc.test.ts::names-this-wallets-sighash-and-signs-under-the-override
 
+  - id: INV-PSBT-32
+    statement: >
+      An output paying to the script an input this device signs spends from
+      is reported, naming the output and the inputs, as a warning that does
+      not block signing: spending puts that key on chain, so the coins paid
+      back to it sit at a public key. The script is read from the input's
+      witness UTXO or, without one, from its previous transaction. Another
+      wallet's input paying back to its own address is not reported, and
+      change to a new address is not either.
+    tests:
+      - packages/core/test/psbt.review.test.ts::warns-when-it-pays-back-to-an-address-it-spends-from
+
   - id: INV-PSBT-29
     statement: >
       A sighash value Bitcoin does not define, anything but 0x00 to 0x03 and

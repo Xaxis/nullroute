@@ -836,6 +836,70 @@ describe('core.psbt.review', () => {
     expect(review.outputs[0]?.changeRejectedBecause).toContain('does not derive from this wallet')
   })
 
+  /**
+   * INV-PSBT-32. Paying back to an address this spend reveals the key of.
+   */
+  it('warns-when-it-pays-back-to-an-address-it-spends-from', () => {
+    const { receive, change, changePathOf } = ourAddresses()
+    const reuse = (tx: btc.Transaction, signs?: number[]) =>
+      reviewTransaction(tx, {
+        network: MAINNET,
+        isChange: changePathOf,
+        ...(signs === undefined ? {} : { signs }),
+      }).warnings.filter((w) => w.kind === 'address-reuse')
+
+    // `build` funds input 0 from receive[0]. Change back to that address is
+    // reported, by output and input, and does not stop the signature.
+    const back = build({
+      outputs: [
+        { address: STRANGER, amount: 60_000n },
+        { address: receive[0] ?? '', amount: 30_000n },
+      ],
+    })
+    const warned = reuse(back)
+    expect(warned).toHaveLength(1)
+    expect(warned[0]?.message).toContain('Output 1 pays back to the address input 0 spends from')
+    expect(warned[0]?.blocking).toBe(false)
+    const review = reviewTransaction(back, { network: MAINNET, isChange: changePathOf })
+    expect(signVerdict(review, 1)).toBe('allow')
+
+    // Change to a new address says nothing.
+    expect(
+      reuse(
+        build({
+          outputs: [
+            { address: STRANGER, amount: 60_000n },
+            { address: change[0] ?? '', amount: 30_000n },
+          ],
+        })
+      )
+    ).toEqual([])
+
+    // Another wallet's input paying back to its own address is its business:
+    // input 1 spends from STRANGER's script and output 0 pays it, so with this
+    // device signing input 0 alone nothing is said, and signing input 1 it is.
+    const strangerScript = btc.OutScript.encode(btc.Address(btc.NETWORK).decode(STRANGER))
+    const joint = build({ outputs: [{ address: STRANGER, amount: 140_000n }] })
+    joint.addInput(fundedBy(strangerScript, 50_000n, 7))
+    expect(reuse(joint, [0])).toEqual([])
+    expect(reuse(joint, [1])[0]?.message).toContain('Output 0 pays back to the address input 1')
+
+    // An input carrying only its previous transaction, as a legacy input
+    // does, is read from that.
+    const legacy = build({
+      outputs: [
+        { address: STRANGER, amount: 60_000n },
+        { address: receive[0] ?? '', amount: 30_000n },
+      ],
+    })
+    const ownScript = legacy.getInput(0).witnessUtxo?.script
+    if (ownScript === undefined) throw new Error('no script')
+    const { txid, index, nonWitnessUtxo } = fundedBy(ownScript, 40_000n, 9)
+    legacy.addInput({ txid, index, nonWitnessUtxo })
+    expect(legacy.getInput(1).witnessUtxo).toBeUndefined()
+    expect(reuse(legacy, [1])[0]?.message).toContain('Output 1 pays back to the address input 1')
+  })
+
   it('says-nothing-when-every-field-is-understood', () => {
     const { changePathOf } = ourAddresses()
     const tx = build({ outputs: [{ address: STRANGER, amount: 90_000n }] })

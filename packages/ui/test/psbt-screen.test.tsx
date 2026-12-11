@@ -475,6 +475,41 @@ describe('ui.screens.psbt', () => {
     expect(onSign).not.toHaveBeenCalled()
   })
 
+  // INV-UI-122. The must-see marker says acting without reading it loses the
+  // money, so a warning that cannot does not wear it, and one that can does.
+  it('marks-a-warning-must-see-only-when-signing-past-it-can-cost-the-money', async () => {
+    setup({
+      signable: true,
+      warnings: [
+        {
+          kind: 'address-reuse',
+          message: 'Output 1 pays back to the address input 0 spends from.',
+          blocking: false,
+        },
+        {
+          kind: 'no-change-verified',
+          message: 'No output could be verified as change.',
+          blocking: false,
+        },
+      ],
+    })
+    await reachReview()
+
+    const marked = screen.getByTestId('psbt-warnings')
+    expect(marked.hasAttribute('data-must-see')).toBe(true)
+    expect(marked.textContent).toContain('No output could be verified as change.')
+    expect(marked.textContent).not.toContain('pays back')
+
+    const notes = screen.getByTestId('psbt-notes')
+    expect(notes.textContent).toContain('Output 1 pays back to the address input 0 spends from.')
+    expect(notes.closest('[data-must-see]')).toBeNull()
+    // Read before the outputs it is about, not after them.
+    expect(
+      notes.compareDocumentPosition(screen.getByTestId('psbt-outputs')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
   // The override exists, is explicit, and applies to one signature.
   it('allows-an-explicit-override-of-a-blocking-warning', async () => {
     const { onSign } = setup({

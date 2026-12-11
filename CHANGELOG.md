@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-10** Review points out an output that pays back to an address one
+  of this device's inputs spends from, naming both, without blocking the
+  signature (INV-PSBT-32). Spending puts that address's key on chain if it was
+  not there already, so the coins paid back stay at a public key. The address
+  is read from the input's witness UTXO or, without one, its previous
+  transaction, and another wallet's input paying back to its own address is
+  not reported. It is a note under the warnings rather than one of them,
+  because signing past it cannot cost this transaction's money (INV-UI-122).
+  docs/USING.md says why it matters.
 - **2026-12-10** Export says, under the script type you pick, when that type
   puts each address's key on chain: Taproot as soon as coins arrive, the other
   three at the first spend (INV-ADDR-7, INV-UI-120). That is the moment a large

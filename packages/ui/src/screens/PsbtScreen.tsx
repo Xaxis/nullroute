@@ -156,6 +156,33 @@ const WARNING_LABELS: Record<ReviewWarning['kind'], string> = {
   'relative-locktime': 'an input is time locked',
   'no-change-verified': 'change could not be verified',
   'unverified-amount': 'input amounts could not be checked',
+  'address-reuse': 'it pays back to an address it spends from',
+}
+
+/**
+ * Whether signing past a warning can cost this transaction's money, which is
+ * what the must-see marker claims (INV-UI-122).
+ *
+ * Address reuse is the one that cannot: the coins go where the outputs say,
+ * and what it costs is privacy and a key already on chain for whatever is
+ * sent there later (INV-PSBT-32). Marked, it pushed the warnings that do cost
+ * money under the fold of a 360x601 panel with the idle banner up.
+ *
+ * Typed against the core union for the reason WARNING_LABELS is: a new kind
+ * fails this build until somebody decides which it is.
+ */
+const MONEY_AT_STAKE: Record<ReviewWarning['kind'], boolean> = {
+  sighash: true,
+  'high-fee': true,
+  'high-fee-rate': true,
+  'unknown-fields': true,
+  'not-replaceable': true,
+  locktime: true,
+  'locktime-not-enforced': true,
+  'relative-locktime': true,
+  'no-change-verified': true,
+  'unverified-amount': true,
+  'address-reuse': false,
 }
 
 /**
@@ -338,7 +365,8 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
      this device refusing and belongs above the evidence; an advisory one is
      something to look at while reading it, and belongs beside what it is
      about. */
-  const advisory = review?.warnings.filter((w) => !w.blocking) ?? []
+  const advisory = review?.warnings.filter((w) => !w.blocking && MONEY_AT_STAKE[w.kind]) ?? []
+  const notes = review?.warnings.filter((w) => !w.blocking && !MONEY_AT_STAKE[w.kind]) ?? []
 
   /**
    * Whether signing is allowed, decided by core's `signVerdict` rather than
@@ -874,6 +902,20 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               {advisory.map((w) => (
                 <div key={w.kind + w.message} className="nr-banner nr-banner--caution">
                   <strong>Check this</strong>
+                  <span>{w.message}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Warnings that leave this transaction's money where the outputs
+              say (MONEY_AT_STAKE). Still above the evidence, and Sign still
+              waits for the end of the review, so they are read on the way. */}
+          {notes.length > 0 && (
+            <div data-testid="psbt-notes">
+              {notes.map((w) => (
+                <div key={w.kind + w.message} className="nr-banner nr-banner--info">
+                  <strong>Note</strong>
                   <span>{w.message}</span>
                 </div>
               ))}

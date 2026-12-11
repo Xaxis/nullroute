@@ -160,6 +160,13 @@ far.
 Signing past one takes an explicit tick for that signature alone, which is not
 remembered.
 
+**A transaction that pays back to an address it spends from is pointed out**,
+in a note under the warnings that can cost money, without blocking the
+signature. Spending puts that address's public key on
+chain, so whatever is paid back to it sits at a key anyone can read, and the
+chain shows the two belong together. Most coordinators send change to a new
+address unless told otherwise.
+
 Signatures are deterministic: RFC 6979 for ECDSA, BIP-340 with `aux_rand` fixed
 to 32 zero bytes for Schnorr. Anyone with the seed can recompute the identical
 bytes and confirm nothing was hidden in them.

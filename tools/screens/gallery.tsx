@@ -347,6 +347,14 @@ const REVIEW = {
         'Output 2 has no address this device can render. It is a bare script, and nothing here can tell you where that money goes.',
       blocking: false,
     },
+    {
+      // Review's message (INV-PSBT-32) word for word, so the tightest screen
+      // is measured with three warnings stacked.
+      kind: 'address-reuse' as const,
+      message:
+        'Output 3 pays back to the address input 0 spends from, so the coins it sends there stay at a public key once this is broadcast.',
+      blocking: false,
+    },
   ],
 }
 

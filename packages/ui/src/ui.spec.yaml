@@ -267,6 +267,16 @@ invariants:
       - packages/ui/test/psbt-screen.test.tsx::allows-an-explicit-override-of-a-blocking-warning
       - packages/ui/test/psbt-screen.test.tsx::forgets-the-override-when-the-next-transaction-arrives
 
+  - id: INV-UI-122
+    statement: >
+      The review screen marks every warning it would sign despite as must-see,
+      above the evidence, except one that leaves the transaction's money where
+      the outputs say. Address reuse (INV-PSBT-32) is that one: it is drawn
+      after them, unmarked, still above the evidence. Every warning kind
+      declares which it is, so a new kind fails the build until it does.
+    tests:
+      - packages/ui/test/psbt-screen.test.tsx::marks-a-warning-must-see-only-when-signing-past-it-can-cost-the-money
+
   - id: INV-UI-14
     statement: >
       A transaction with no inputs belonging to this wallet cannot be signed,

@@ -222,6 +222,7 @@ export interface ReviewWarning {
     | 'relative-locktime'
     | 'no-change-verified'
     | 'unverified-amount'
+    | 'address-reuse'
   readonly message: string
   /** True when the device will refuse to sign rather than merely warn. */
   readonly blocking: boolean
@@ -357,6 +358,9 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
   let ownInputs = 0
   let taprootInputs = 0
   const singleWithoutOutput: number[] = []
+  // The scripts the inputs this device signs spend from, by input, for the
+  // address reuse check (INV-PSBT-32).
+  const ownSpent: { readonly input: number; readonly script: string }[] = []
   let replaceable = false
   let everyInputFinal = true
   const relativeLocks: RelativeLock[] = []
@@ -397,6 +401,8 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
       else if (intent !== ownIntent) mixedOwn = true
       sighashType ??= input.sighashType
       if (isTaproot(input.witnessUtxo?.script)) taprootInputs += 1
+      const spent = spentScript(input)
+      if (spent !== undefined) ownSpent.push({ input: i, script: hex.encode(spent) })
       // SINGLE commits to the output at the input's own index. With none
       // there, taproot has no signature to make and older scripts sign the
       // constant 1, which any transaction spending this output can reuse.
@@ -707,6 +713,29 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
     })
   }
 
+  // ADDRESS REUSE INSIDE ONE TRANSACTION (INV-PSBT-32). Spending from an
+  // address puts its public key on chain if it was not already, so coins this
+  // pays back to it sit at a key anyone can read from then on, which is what
+  // a quantum computer running Shor's algorithm would need
+  // (docs/THREAT-MODEL.md, "Quantum computers"). It also ties the two
+  // together for anyone reading the chain. A warning, not a refusal: the
+  // coins are this wallet's either way, and some people choose it.
+  for (const output of outputs) {
+    const from = ownSpent.filter((s) => s.script === output.script).map((s) => s.input)
+    if (from.length === 0) continue
+    const which = from.length === 1 ? `input ${String(from[0])}` : `inputs ${from.join(', ')}`
+    warnings.push({
+      kind: 'address-reuse',
+      // One sentence: it shares a 360x601 panel with the must-see warnings
+      // above it (INV-UI-122), and docs/USING.md says why it matters.
+      message:
+        `Output ${String(output.index)} pays back to the address ${which} ` +
+        `${from.length === 1 ? 'spends' : 'spend'} from, so the coins it sends there stay ` +
+        `at a public key once this is broadcast.`,
+      blocking: false,
+    })
+  }
+
   // An output that could not be checked at all is worth saying out loud.
   if (outputs.some((o) => o.address === undefined)) {
     warnings.push({
@@ -774,6 +803,32 @@ function isTaproot(script: Uint8Array | undefined): boolean {
  * states neither, which the caller treats as a refusal rather than a zero: a
  * wallet that assumed zero could be made to pay an arbitrary fee.
  */
+/**
+ * The output script an input spends, from whichever record of the previous
+ * output it carries. Read the way `inputAmount` reads the amount, for the
+ * same reason: the PSBT library types these loosely.
+ */
+function spentScript(input: ReturnType<btc.Transaction['getInput']>): Uint8Array | undefined {
+  const witness: unknown = input.witnessUtxo
+  if (witness !== null && typeof witness === 'object' && 'script' in witness) {
+    const script: unknown = witness.script
+    if (script instanceof Uint8Array) return script
+  }
+  const previous: unknown = input.nonWitnessUtxo
+  const index = typeof input.index === 'number' ? input.index : 0
+  if (previous !== null && typeof previous === 'object' && 'outputs' in previous) {
+    const outputs: unknown = previous.outputs
+    if (Array.isArray(outputs)) {
+      const output: unknown = outputs[index]
+      if (output !== null && typeof output === 'object' && 'script' in output) {
+        const script: unknown = output.script
+        if (script instanceof Uint8Array) return script
+      }
+    }
+  }
+  return undefined
+}
+
 function inputAmount(input: ReturnType<btc.Transaction['getInput']>): bigint | undefined {
   const witness: unknown = input.witnessUtxo
   if (witness !== null && typeof witness === 'object' && 'amount' in witness) {
