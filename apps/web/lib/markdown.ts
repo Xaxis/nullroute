@@ -10,14 +10,21 @@ import type { Root, Element, ElementContent } from 'hast'
  */
 
 /**
- * Wrap every table so it scrolls inside its own box. The threat model and the
- * profile carry wide tables, and a table wider than a phone used to push the
- * whole document sideways.
+ * Wrap every table so it scrolls inside its own box, and label every body
+ * cell with its column's header.
+ *
+ * The box is for a wide screen: a table wider than its column used to push
+ * the whole document sideways. The labels are for a phone, where the rows
+ * stack and each cell shows its header above it (globals.css). Scrolling
+ * alone was not enough there: the quantum table's third column, the one that
+ * answers the question, sat past the right edge of a scroller nothing
+ * announced.
  */
-export function rehypeScrollableTables() {
+export function rehypeTables() {
   return (tree: Root): void => {
     visit(tree, 'element', (node: Element, index, parent) => {
       if (node.tagName !== 'table' || parent === undefined || index === undefined) return
+      labelCells(node)
       const wrapper: Element = {
         type: 'element',
         tagName: 'div',
@@ -26,6 +33,27 @@ export function rehypeScrollableTables() {
       }
       parent.children[index] = wrapper
     })
+  }
+}
+
+function children(node: Element, tagName: string): Element[] {
+  return node.children.filter(
+    (child): child is Element => child.type === 'element' && child.tagName === tagName
+  )
+}
+
+function labelCells(table: Element): void {
+  const head = children(table, 'thead')[0]
+  const headerRow = head === undefined ? undefined : children(head, 'tr')[0]
+  if (headerRow === undefined) return
+  const headers = children(headerRow, 'th').map((th) => textOf(th).trim())
+  for (const body of children(table, 'tbody')) {
+    for (const row of children(body, 'tr')) {
+      children(row, 'td').forEach((cell, i) => {
+        const label = headers[i]
+        if (label !== undefined && label !== '') cell.properties.dataLabel = label
+      })
+    }
   }
 }
 

@@ -616,6 +616,51 @@ body {
 .prose-doc tbody tr:last-child td {
   border-bottom: none;
 }
+/* On a phone each row stacks, and each cell shows its column's header
+   (lib/markdown.ts labels them). Scrolled sideways instead, the column that
+   answers the question was the one past the edge. */
+@media (max-width: 639px) {
+  .prose-doc .table-scroll {
+    overflow-x: visible;
+  }
+  .prose-doc table,
+  .prose-doc tbody,
+  .prose-doc tr,
+  .prose-doc td {
+    display: block;
+  }
+  .prose-doc thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .prose-doc tbody tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .prose-doc tbody tr:last-child {
+    border-bottom: none;
+  }
+  .prose-doc td,
+  .prose-doc .table-scroll td:first-child {
+    padding: 0.25rem 0;
+    border-bottom: none;
+  }
+  .prose-doc td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
 
 /* Requirement ids in the signer profile, made addressable. */
 .prose-doc .req {

@@ -11,6 +11,25 @@ const TONE: Record<PhaseState, { className: string; label: string }> = {
   'not-started': { className: 'bg-transparent border-muted', label: 'Not started' },
 }
 
+/** A phase's state in the same words wherever a page states it in short. */
+export function phaseLabel(kind: PhaseState): string {
+  return TONE[kind].label
+}
+
+/**
+ * The state as a dot, the same on the front page as here. Drawn, not typed:
+ * the subset fonts carry no geometric shapes, so a circle character falls back
+ * to whatever the reader's system has.
+ */
+export function PhaseDot({ kind }: { kind: PhaseState }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`mt-[0.32em] size-[0.6rem] shrink-0 rounded-full border-[1.5px] ${TONE[kind].className}`}
+    />
+  )
+}
+
 /*
  * Below sm each row stacks, scope over state beside the phase number. As three
  * columns at 390px the state, the column that matters, ran off the right edge
@@ -50,13 +69,7 @@ export function PhaseTable({ phases }: { phases: readonly Phase[] }) {
                 </td>
                 <td className="px-3.5 py-3 sm:min-w-[12rem] max-sm:pb-0 max-sm:pt-1.5 max-sm:pl-0">
                   <span className="flex gap-2">
-                    {/* Drawn, not typed: the subset fonts carry no geometric
-                        shapes, so a circle character falls back to whatever
-                        the reader's system has. */}
-                    <span
-                      aria-hidden="true"
-                      className={`mt-[0.32em] size-[0.6rem] shrink-0 rounded-full border-[1.5px] ${tone.className}`}
-                    />
+                    <PhaseDot kind={phase.kind} />
                     <span className="text-ink">
                       <span className="sr-only">{tone.label}: </span>
                       {phase.state}

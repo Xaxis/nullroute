@@ -59,6 +59,19 @@ const MANIFEST_ROOT = createHash('sha256')
  * you trust it, where a seed comes from, what it makes you read before signing,
  * and what checking somebody else's proof looks like.
  */
+/** The reference build's panel, which every shot is drawn on unless it says otherwise. */
+const PANEL = { w: 800, h: 480 }
+
+/** Measured on the review screen for the front page's callouts: see `marks` below. */
+const REVIEW_MARKS = [
+  'psbt-blocking',
+  'psbt-warnings',
+  'psbt-override-note',
+  'psbt-refusal',
+  'psbt-override',
+  'psbt-sign',
+]
+
 const SCREENS = [
   { name: 'lock-passing', as: 'lock', caption: 'The hash before the PIN' },
   { name: 'dice', as: 'dice', caption: 'A hundred rolls' },
@@ -71,15 +84,24 @@ const SCREENS = [
     as: 'review',
     caption: 'Read before signing',
     reach: ['psbt-review'],
-    // Measured for the front page's callouts: see `marks` below.
-    mark: [
-      'psbt-blocking',
-      'psbt-warnings',
-      'psbt-override-note',
-      'psbt-refusal',
-      'psbt-override',
-      'psbt-sign',
-    ],
+    mark: REVIEW_MARKS,
+  },
+  /*
+   * THE SAME SCREEN ON A 360 BY 640 PANEL, for the front page on a phone. The
+   * 800 by 480 picture scaled to a phone's width put the screen's text at
+   * about four pixels, so the one figure that shows what the device makes you
+   * read could not be read. The device lays itself out for portrait panels
+   * (the small builds), and that layout is phone shaped: drawn near its own
+   * size, its text is legible. Not a crop of the landscape one, which would be
+   * a screen this device never draws.
+   */
+  {
+    name: 'psbt-review',
+    as: 'review-portrait',
+    caption: 'Read before signing',
+    reach: ['psbt-review'],
+    panel: { w: 360, h: 640 },
+    mark: REVIEW_MARKS,
   },
   { name: 'receive', as: 'receive', caption: 'An address to check' },
   { name: 'verify-message', as: 'verify', caption: "Somebody else's proof" },
@@ -169,14 +191,6 @@ async function main() {
   const page = new WebSocket(targets.find((t) => t.id === targetId).webSocketDebuggerUrl)
   await new Promise((r) => page.addEventListener('open', r, { once: true }))
 
-  // The panel's real size, at 2x so the images hold up on a retina display.
-  await cdp(page, 'Emulation.setDeviceMetricsOverride', {
-    width: 800,
-    height: 480,
-    deviceScaleFactor: 2,
-    mobile: false,
-  })
-
   /*
    * WHAT THESE IMAGES WERE RENDERED FROM, AND WHERE.
    *
@@ -230,14 +244,22 @@ async function main() {
   const stale = []
   /*
    * WHERE THE PARTS OF A SCREEN ARE, for the callouts the front page draws on
-   * it. Measured from the same render as the picture, in the panel's 800x480
-   * CSS pixels, so a balloon cannot go on pointing at where an element used
+   * it. Measured from the same render as the picture, in the panel's own CSS
+   * pixels, so a balloon cannot go on pointing at where an element used
    * to be after the screen changes: every run that rewrites the image
    * rewrites these.
    */
   const marks = {}
   const marksFile = join(OUT, 'marks.json')
   for (const screen of SCREENS) {
+    const panel = screen.panel ?? PANEL
+    // The panel's real size, at 2x so the images hold up on a retina display.
+    await cdp(page, 'Emulation.setDeviceMetricsOverride', {
+      width: panel.w,
+      height: panel.h,
+      deviceScaleFactor: 2,
+      mobile: false,
+    })
     await cdp(page, 'Page.navigate', {
       // `as=shot`: the realistic fixture rather than the worst-case header the
       // layout checks measure. See the comment where the gallery reads it.
@@ -290,8 +312,8 @@ async function main() {
           const el = document.querySelector('[data-testid="' + id + '"]')
           if (el === null) return [id, null]
           const b = el.getBoundingClientRect()
-          // Under the fixed action bar counts as off the panel: inside 800x480
-          // and drawn over is not something a callout can point at.
+          // Under the fixed action bar counts as off the panel: on it and
+          // drawn over is not something a callout can point at.
           const seen = [b.y + 2, b.y + b.height / 2, b.y + b.height - 2].every((y) => {
             const hit = document.elementFromPoint(b.x + b.width / 2, y)
             return hit !== null && el.contains(hit)
@@ -306,7 +328,8 @@ async function main() {
       // something off the screen, under another element, or absent from it,
       // points at nothing.
       const off = boxes.filter(
-        ([, b]) => b === null || b[0] < 0 || b[1] < 0 || b[0] + b[2] > 800 || b[1] + b[3] > 480
+        ([, b]) =>
+          b === null || b[0] < 0 || b[1] < 0 || b[0] + b[2] > panel.w || b[1] + b[3] > panel.h
       )
       if (off.length > 0) {
         console.error(`\ngen-device-shots: on ${screen.name}, not wholly on the panel:`)
@@ -318,7 +341,9 @@ async function main() {
         server.close()
         finish(1)
       }
-      marks[screen.as] = Object.fromEntries(boxes)
+      // The panel with the boxes, so the site draws on the size they were
+      // measured on rather than assuming one.
+      marks[screen.as] = { panel: [panel.w, panel.h], boxes: Object.fromEntries(boxes) }
     }
     const shot = await cdp(page, 'Page.captureScreenshot', { format: 'png' })
     const bytes = Buffer.from(shot.data, 'base64')
@@ -408,7 +433,7 @@ async function main() {
     )
   } else {
     console.log(
-      `gen-device-shots: ${String(SCREENS.length)} screens rendered at 800x480 into apps/web/public/device`
+      `gen-device-shots: ${String(SCREENS.length)} screens rendered into apps/web/public/device`
     )
   }
   finish(0)

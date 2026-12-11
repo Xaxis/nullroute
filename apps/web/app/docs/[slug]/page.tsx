@@ -58,27 +58,34 @@ export default async function ChapterPage({ params }: Props) {
           <div className="prose-doc mt-8" dangerouslySetInnerHTML={{ __html: chapter.introHtml }} />
         )}
 
-        <h2 className="label mt-10">In this chapter</h2>
-        <ol className="mt-3 border-t border-line">
-          {/* No numbers of our own: the sections that are steps carry theirs
+        {/* The sections, with what each says, where the sidebar does not list
+            them: under lg, or on a chapter with no introduction of its own,
+            which would otherwise be a title and nothing to read. */}
+        <div className={chapter.introHtml.trim() === '' ? undefined : 'lg:hidden'}>
+          <h2 className="mt-10 font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
+            In this chapter
+          </h2>
+          <ol className="mt-3 border-t-[1.5px] border-ink">
+            {/* No numbers of our own: the sections that are steps carry theirs
               in the title, and a second count beside it ran one ahead. */}
-          {chapter.sections.map((section) => (
-            <li key={section.href} className="border-b border-line">
-              <Link href={section.href} className="group flex py-4">
-                <span className="min-w-0">
-                  <span className="block font-semibold text-ink leading-snug group-hover:text-link">
-                    {section.title}
-                  </span>
-                  {section.summary === '' ? null : (
-                    <span className="mt-1 block text-[0.9375rem] leading-snug text-body">
-                      {section.summary}
+            {chapter.sections.map((section) => (
+              <li key={section.href} className="border-b border-line">
+                <Link href={section.href} className="group flex py-4">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink leading-snug group-hover:text-link">
+                      {section.title}
                     </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+                    {section.summary === '' ? null : (
+                      <span className="mt-1 block text-[0.9375rem] leading-snug text-body">
+                        {section.summary}
+                      </span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <PrevNext book={book} here={chapter.href} />
         <SourceNote chapter={chapter} />

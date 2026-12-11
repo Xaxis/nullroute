@@ -130,7 +130,10 @@
 
 /* --- Links, tags, the one button ------------------------------------------ */
 
-.text-link {
+/* Not `.text-link`, which is also Tailwind's link colour utility: unlayered,
+   this outranked it and set every coloured link on the docs and the profile
+   in bold 15px ink, inside 11px text. */
+.sheet-link {
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--ink);
@@ -140,11 +143,11 @@
   text-decoration-color: var(--border);
   transition: text-decoration-color 0.15s;
 }
-.text-link:hover {
+.sheet-link:hover {
   text-decoration-color: var(--ink);
 }
-.sheet-lead .text-link,
-.sheet-aside .text-link {
+.sheet-lead .sheet-link,
+.sheet-aside .sheet-link {
   font-size: inherit;
 }
 
@@ -244,44 +247,18 @@
   }
 }
 
-/* The build's title block. */
+/* The build's title block: the one number that identifies this tree. */
 .titleblock {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 2.5rem 0 0;
+  padding: 0.875rem 0 1rem;
   border-top: 1.5px solid var(--ink);
   border-bottom: 1.5px solid var(--ink);
 }
-.titleblock > div {
-  min-width: 0;
-  padding: 0.75rem 1rem 0.875rem;
-  border-top: 1px solid var(--line);
-}
-.titleblock > div:nth-child(odd) {
-  padding-left: 0;
-}
-.titleblock > div:nth-child(even) {
-  border-left: 1px solid var(--line);
-}
-.titleblock-root {
-  grid-column: 1 / -1;
-  border-top: 0 !important;
-  padding-left: 0 !important;
-}
 @media (min-width: 1024px) {
-  .titleblock {
-    grid-template-columns: minmax(0, 2.6fr) repeat(4, minmax(0, 1fr));
-  }
-  .titleblock > div,
-  .titleblock > div:nth-child(odd),
-  .titleblock > div:nth-child(even) {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-    padding-left: 1rem;
-  }
   .titleblock-root {
-    grid-column: auto;
-    border-left: 0 !important;
+    display: flex;
+    gap: 2rem;
+    align-items: baseline;
   }
 }
 .titleblock dt {
@@ -504,13 +481,49 @@
 }
 
 /* The review screen, large, with balloons on leaders to what the notes say.
-   Drawn in the panel's own pixels (components/AnnotatedScreen.tsx). */
-.annotated {
+   Drawn in the panel's own pixels (components/AnnotatedScreen.tsx). The
+   sequence, the figure and the notes: notes under the sequence on a wide
+   screen, where the column beside the figure is otherwise empty, and under
+   the figure on anything narrower. */
+.annotated-split {
   display: grid;
-  gap: 1.75rem;
+  gap: 2.5rem 1.5rem;
+  grid-template-areas: 'seq' 'fig' 'notes';
+}
+@media (min-width: 1024px) {
+  .annotated-split {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'seq fig' 'notes fig';
+    align-items: start;
+  }
+}
+.annotated-seq {
+  grid-area: seq;
+}
+.annotated-figures {
+  grid-area: fig;
+}
+.annotated-notes {
+  grid-area: notes;
 }
 .annotated-figure {
   margin: 0;
+}
+/* The landscape screen down to a tablet; below that, the device's own
+   portrait layout, which a phone can draw near its real size. */
+.annotated-figure--narrow {
+  display: none;
+}
+@media (max-width: 639px) {
+  .annotated-figure--wide {
+    display: none;
+  }
+  .annotated-figure--narrow {
+    display: block;
+    max-width: 26rem;
+    margin-inline: -0.5rem;
+  }
 }
 .annotated-figure svg {
   display: block;
@@ -530,7 +543,7 @@
   padding: 0;
   list-style: none;
 }
-@media (min-width: 640px) {
+@media (min-width: 640px) and (max-width: 1023px) {
   .callouts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -549,19 +562,6 @@
   font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--body);
-}
-/* A third of its width on a phone: balloons drawn at 16 units would be 6
-   pixels. In the drawing's units, as for the parts drawing above. */
-@media (max-width: 767px) {
-  .annotated .drawing .balloon {
-    r: 30px;
-  }
-  .annotated .drawing .balloon-text {
-    font-size: 30px;
-  }
-  .annotated .drawing .leader-dot {
-    r: 5px;
-  }
 }
 
 .spec-note {
@@ -634,6 +634,19 @@
 }
 .spec td {
   color: var(--body);
+}
+/* The value in a few words, read down the column; what qualifies it under. */
+.spec-value {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+.spec-detail {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
 }
 .spec thead th {
   padding: 0 0 0.5rem;
@@ -798,6 +811,9 @@
   color: var(--muted);
 }
 .phase-state {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.375rem 0 0.75rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
@@ -811,17 +827,6 @@
 }
 .phase--not-started .phase-state {
   color: var(--muted);
-}
-.phase-bar {
-  height: 4px;
-  margin: 0.625rem 0 0.75rem;
-  background: var(--line);
-}
-.phase--complete .phase-bar {
-  background: var(--verify-line);
-}
-.phase--partial .phase-bar {
-  background: linear-gradient(90deg, var(--signal) 0 70%, var(--line) 70%);
 }
 .phase-scope {
   font-size: 0.875rem;

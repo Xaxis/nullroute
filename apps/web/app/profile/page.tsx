@@ -134,14 +134,14 @@ export default async function ProfilePage() {
           <Link href={fullText} className="btn btn-primary">
             Read the profile
           </Link>
-          <Link href={kit} className="text-link">
+          <Link href={kit} className="sheet-link">
             Run the kit
           </Link>
           <a
             href={`${REPO_URL}/issues`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-link"
+            className="sheet-link"
           >
             Argue with it <span aria-hidden="true">&#8599;</span>
           </a>

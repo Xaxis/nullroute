@@ -9,7 +9,7 @@ import rehypeStringify from 'rehype-stringify'
 import { visit } from 'unist-util-visit'
 import type { Element, ElementContent, Root, RootContent } from 'hast'
 import { DOCS, GROUPS, type DocGroup, type DocMeta } from './docs'
-import { rehypeRequirementAnchors, rehypeScrollableTables } from './markdown'
+import { rehypeRequirementAnchors, rehypeTables } from './markdown'
 import { readRepoFile } from './repo'
 import { repoBlobUrl } from './site'
 
@@ -154,7 +154,7 @@ async function parse(meta: DocMeta): Promise<Parsed> {
     .use(remarkGfm)
     .use(remarkRehype)
     .use(rehypeSlug)
-    .use(rehypeScrollableTables)
+    .use(rehypeTables)
   if (meta.requirements === true) pipeline.use(rehypeRequirementAnchors)
   const tree = await pipeline.run(pipeline.parse(source))
   return {

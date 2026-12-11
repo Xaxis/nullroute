@@ -54,7 +54,10 @@ export default async function DocsHome() {
       </header>
 
       <section aria-labelledby="tasks" className="mt-10">
-        <h2 id="tasks" className="label">
+        <h2
+          id="tasks"
+          className="font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink"
+        >
           Start with a task
         </h2>
         <ul className="mt-3 border-t-[1.5px] border-ink">
@@ -78,9 +81,14 @@ export default async function DocsHome() {
         </ul>
       </section>
 
+      {/* Every chapter, by group, under a phone's width only: from lg the
+          sidebar beside this lists the same twelve, and the page said them
+          twice. */}
       {book.groups.map((group) => (
-        <section key={group.name} aria-label={group.name} className="mt-12">
-          <h2 className="label">{group.name}</h2>
+        <section key={group.name} aria-label={group.name} className="mt-12 lg:hidden">
+          <h2 className="font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
+            {group.name}
+          </h2>
           <ul className="mt-3 border-t-[1.5px] border-ink">
             {group.chapters.map((chapter) => (
               <li key={chapter.href} className="border-b border-line">
