@@ -22,9 +22,10 @@ sole custody. The intended deployment is 2-of-3 or 3-of-5 where the other keys
 live on hardware from other vendors, and nullroute is the signer you can fully
 audit yourself.
 
-Using it for sole custody of a meaningful amount is a use we do not recommend
-and have not designed for. There is no secure element (see below), so a single
-nullroute holding everything is a single physical point of failure.
+Using it for sole custody of a meaningful amount is a use this project does
+not recommend and was not designed for. There is no secure element (see
+[Out of scope](#out-of-scope)), so a single nullroute holding everything is a
+single physical point of failure.
 
 ---
 
@@ -67,7 +68,7 @@ section says which.
 | Fee drain | Fee derived from inputs minus outputs and shown in sats, BTC, sat/vB, and as a percentage of spend, with a warning above a threshold (a warning, not a block). A segwit v0 input whose PSBT does not carry the transaction it spends blocks until overridden, because its amount could be understated | INV-PSBT-4, INV-PSBT-5, INV-PSBT-17 |
 | Sighash abuse | Any flag other than `SIGHASH_ALL` or `SIGHASH_DEFAULT` blocks signing. The block lifts only for a request that carries an explicit override for that one signature, and nothing stores it. A type Bitcoin does not define is refused even then, as are a set mixed among this device's own inputs and `SIGHASH_SINGLE` with no output at its index | INV-PSBT-3, INV-PSBT-29, INV-PSBT-31, INV-SIG-3 |
 | Hidden timelock or RBF state | BIP-125 replaceability, an `nLockTime` that consensus enforces (and one it ignores, said as ignored), and BIP-68 relative locks on inputs, in human terms on the review screen | INV-PSBT-7, INV-PSBT-20, INV-PSBT-21 |
-| Signing for a script we do not own | Only inputs whose script the wallet derives are signed, one at a time by index. Every other input is left unsigned, and a transaction with none of ours is refused | INV-PSBT-1, INV-SIG-13 |
+| Signing for a script the wallet does not own | Only inputs whose script the wallet derives are signed, one at a time by index. Every other input is left unsigned, and a transaction with none of ours is refused | INV-PSBT-1, INV-SIG-13 |
 | Hostile input parsing (PSBT, QR) | Size limits, parsers that fail closed, published invalid vectors, a memory-safe language, and a seeded mutation fuzz test that checks only that a parser fails with its own error. Not coverage-guided, and no SD card parser exists | INV-PSBT-1, INV-PSBT-24 |
 | Network exfiltration | No network code paths at all, enforced by a lint rule and a runtime listener assertion, not by convention. The one listener is a loopback bridge on 127.0.0.1, whose host is a constant | INV-NET-1, INV-NET-2, INV-NET-3, INV-BRIDGE-1 |
 | Key material reaching the frontend | The frontend receives xpubs, addresses, descriptors and PSBTs, plus three named exceptions: the mnemonic once at setup so you can write it down, a BIP-85 child mnemonic, and a backup you asked to include the seed, sealed under your passphrase. Asserted against serialized responses | INV-KEY-1 |
@@ -164,7 +165,7 @@ software.
 
 The wallet closes itself after ten minutes with nobody touching the screen, and
 the seed's buffers are zeroized when it does, with the limits given under data
-remanence in the table above. Before that existed, a device unlocked to
+remanence in [the threats it defends against](#in-scope-threats-the-design-must-defend-against). Before that existed, a device unlocked to
 check one address stayed unlocked until somebody remembered to lock it or pulled
 the power, and the screen that displays a mnemonic for backup was one of the
 places it could be left.
@@ -554,7 +555,10 @@ says what it holds in those words before it writes anything.
 ### What it stops, and what it does not
 
 The air gap stops one thing: a remote attacker reaching your keys over a
-network. It is very good at that, because there is no network.
+network. It is very good at that, because the image carries no network
+drivers, firmware or services. The radio chip is still on the board, so this
+holds only while the image is the one you checked; see
+[the assumptions](#assumptions-the-design-makes).
 
 It does not stop:
 
@@ -576,7 +580,7 @@ nothing about the transport matters. See [Verification](VERIFICATION.md).
 device sees everything the device shows, which includes your extended public key
 and therefore every address you will ever use. It does not include your seed.
 
-**Someone with physical access.** See [Out of scope](#out-of-scope) below,
+**Someone with physical access.** See [Out of scope](#out-of-scope),
 which is specific about this and about how little any of it helps against a
 determined adversary who has the device and has you.
 
@@ -625,7 +629,7 @@ keep your wallet software on a separate machine.
 
 ---
 
-## Assumptions we are making
+## Assumptions the design makes
 
 The design assumes, among other things, that its hashes and curve are unbroken,
 that Argon2id makes a PIN attack expensive, that the libraries it uses are
@@ -638,7 +642,7 @@ challenged:
 - Argon2id with the configured parameters makes an offline PIN attack expensive
   enough to matter. This assumption weakens over time as hardware improves, and
   it is worthless if your PIN is short.
-- The audited implementations we depend on (`@noble/*`, `@scure/*`) are correct.
+- The audited implementations it depends on (`@noble/*`, `@scure/*`) are correct.
   We cross-check derivation, address generation, and signing against
   `bitcoinjs-lib` as an independent implementation, which catches disagreement
   but would not catch both being wrong in the same way.

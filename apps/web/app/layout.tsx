@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 /** The footer's map of the site, in three columns. */
 const FOOTER: readonly { title: string; links: readonly { href: string; label: string }[] }[] = [
   {
-    title: 'Product',
+    title: 'Device',
     links: [
       { href: '/', label: 'Overview' },
       { href: START_HREF, label: 'Install' },

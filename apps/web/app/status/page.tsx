@@ -94,7 +94,7 @@ const NOT_COVERED: readonly (readonly [string, string])[] = [
     'Power, electromagnetic and timing attacks against the Pi, and sophisticated attacks on the card or the chip, are out of scope and stated so.',
   ],
   [
-    'A person who knows the code',
+    'Coercion',
     'Hidden profiles and a wipe PIN are planned for phase 7. When they exist they buy time against somebody unsophisticated and nothing more, because this codebase is public.',
   ],
 ]
@@ -147,8 +147,9 @@ export default function StatusPage() {
       <section className="sheet" id="next" aria-labelledby="next-title">
         <SectionHead id="next-title" title="What comes next">
           <p>
-            {open} of the profile&rsquo;s {profile.conformance.length} conformance rows for this
-            device are not yet met without qualification, most of them waiting on the board.{' '}
+            This device fully meets {profile.conformance.length - open} of the profile&rsquo;s{' '}
+            {profile.conformance.length} requirements. Most of the other {open} wait on the board or
+            a manual check.{' '}
             <Link href="/profile#conformance" className="link">
               Which ones, and why
             </Link>
@@ -165,7 +166,7 @@ export default function StatusPage() {
             >
               <span />
               <span className="label">Milestone</span>
-              <span className="label">When it lands</span>
+              <span className="label">What changes</span>
             </li>
             {NEXT.map((step, i) => (
               <li
@@ -182,7 +183,7 @@ export default function StatusPage() {
                   <p className="mt-2 text-[1rem] leading-relaxed text-body">{step.proves}</p>
                 </div>
                 <div className="min-w-0">
-                  <div className="label md:sr-only">When it lands</div>
+                  <div className="label md:sr-only">What changes</div>
                   <p className="mt-1.5 font-sans text-[0.9375rem] leading-relaxed text-body">
                     {step.changes}
                   </p>

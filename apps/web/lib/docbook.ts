@@ -285,12 +285,17 @@ async function build(): Promise<Book> {
         href: sectionHref,
         html: stringify(part.nodes),
         headings: headingsOf(part.nodes),
-        summary: summarise(part.nodes),
+        summary: meta.sectionSummaries?.[id] ?? summarise(part.nodes),
       }
     })
     const slugs = new Set(sections.map((s) => s.slug))
     if (slugs.size !== sections.length) {
       throw new Error(`${meta.file}: two sections reduce to the same page name`)
+    }
+    for (const id of Object.keys(meta.sectionSummaries ?? {})) {
+      if (!sections.some((s) => s.id === id)) {
+        throw new Error(`${meta.file}: a hand-written summary names #${id}, which is not a section`)
+      }
     }
     return { meta, href, introHtml: stringify(intro), sections, digest }
   })

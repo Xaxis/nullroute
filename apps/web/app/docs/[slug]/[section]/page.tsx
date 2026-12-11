@@ -52,7 +52,7 @@ const SECTION_SCREENS: Readonly<Record<string, readonly string[]>> = {
   'using/the-lock-screen': ['lock'],
   'using/making-a-wallet': ['dice', 'seed'],
   'using/receiving': ['receive'],
-  'using/signing-a-transaction': ['review'],
+  'using/signing-a-transaction': ['review-clean', 'review'],
 }
 
 function screensFor(chapter: string, section: string): readonly Screen[] {
@@ -63,6 +63,19 @@ function screensFor(chapter: string, section: string): readonly Screen[] {
     if (screen === undefined) throw new Error(`docs: no device screen named ${file}`)
     return screen
   })
+}
+
+/**
+ * The screens' captions as one phrase: "An ordinary transaction, and a
+ * transaction it blocks until you override". Joined with a semicolon, the
+ * second began with a capital mid-sentence.
+ */
+function captionOf(screens: readonly Screen[]): string {
+  return screens
+    .map((screen, i) =>
+      i === 0 ? screen.caption : screen.caption.charAt(0).toLowerCase() + screen.caption.slice(1)
+    )
+    .join(', and ')
 }
 
 /**
@@ -96,11 +109,14 @@ export default async function SectionPage({ params }: Props) {
                 <Shot key={screen.file} screen={screen} />
               ))}
             </div>
+            {/* Says only what is true of the screens above it: the line
+                about the lock screen's root sat under a review screen too. */}
             <figcaption className="mt-3 font-sans text-[0.8125rem] leading-relaxed text-muted">
-              {screens.map((screen) => screen.caption).join('; ')}. Rendered from the device
-              frontend at the panel&rsquo;s 800 by 480 and opened full size from here. The manifest
-              root on the lock screen is this build&rsquo;s; every other hash and amount is a
-              sample.
+              {captionOf(screens)}. Rendered from the device frontend at the panel&rsquo;s 800 by
+              480 and opened full size from here.{' '}
+              {screens.some((screen) => screen.file === 'lock')
+                ? 'The manifest root on the lock screen is this build’s; every other hash and amount is a sample.'
+                : 'Every hash, address and amount is a sample.'}
             </figcaption>
           </figure>
         )}

@@ -5,12 +5,19 @@ import { usePathname } from 'next/navigation'
 import { NAV } from '@/lib/site'
 
 /**
- * Whether a header item names the page being read. Verify is a chapter of
- * the docs, so it claims its own pages and Docs claims every other one.
+ * Whether a header item names the page being read. Some items are chapters of
+ * the docs, so each claims its own pages and Docs claims every other one.
  */
 function isCurrent(href: string, path: string): boolean {
   const within = (base: string) => path === base || path.startsWith(`${base}/`)
-  if (href === '/docs') return within('/docs') && !within('/docs/verification')
+  if (href === '/docs') {
+    return (
+      within('/docs') &&
+      !NAV.some(
+        (item) => item.href !== '/docs' && item.href.startsWith('/docs/') && within(item.href)
+      )
+    )
+  }
   return within(href)
 }
 

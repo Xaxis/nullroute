@@ -749,8 +749,9 @@
 /* --- Header and footer ---------------------------------------------------- */
 
 .site-header {
-  position: sticky;
-  top: 0;
+  /* Sticky only from 640px: on a phone the nav wraps to a second row, and a
+     header that stayed put took a seventh of the screen on every page. */
+  position: relative;
   z-index: 30;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 92%, transparent);
@@ -784,6 +785,10 @@
   font-size: 0.875rem;
 }
 @media (min-width: 640px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
   .site-nav {
     order: 0;
     flex-basis: auto;

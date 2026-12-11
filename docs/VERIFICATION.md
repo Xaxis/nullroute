@@ -336,8 +336,9 @@ no longer match their sources.
 
 ## Building a device
 
-Everything above checks a device you were handed or built. This part builds
-one whose image a stranger can check.
+[The five checks](#the-five-things-you-can-check) at the start of this
+document check a device you were handed or built. This part builds one whose
+image a stranger can check.
 
 ### Hardware
 

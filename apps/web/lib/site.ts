@@ -83,6 +83,10 @@ export const CONTACT_TOPICS: readonly (readonly [string, string])[] = [
  */
 export const NAV: readonly { href: string; label: string }[] = [
   { href: '/docs', label: 'Docs' },
+  // The two chapters a newcomer and a reviewer each come for. Without them
+  // the only way to the install steps on a phone was a small link in the hero.
+  { href: '/docs/install', label: 'Install' },
+  { href: '/docs/threat-model', label: 'Threat model' },
   { href: '/docs/verification', label: 'Verification' },
   { href: '/profile', label: 'Signer profile' },
   { href: '/status', label: 'Status' },

@@ -16,15 +16,11 @@ import { readRepoFile } from './repo'
  * gives the whole file, so a link written in the repository still lands on
  * the right paragraph here.
  */
-export type DocGroup = 'Start here' | 'Use it' | 'Trust it' | 'Standards' | 'Project'
+// No "Start here" group: it held Install alone, straight under the docs
+// home's "Start with a task", which is where a newcomer starts.
+export type DocGroup = 'Use it' | 'Trust it' | 'Standards' | 'Project'
 
-export const GROUPS: readonly DocGroup[] = [
-  'Start here',
-  'Use it',
-  'Trust it',
-  'Standards',
-  'Project',
-]
+export const GROUPS: readonly DocGroup[] = ['Use it', 'Trust it', 'Standards', 'Project']
 
 export interface DocMeta {
   readonly slug: string
@@ -35,6 +31,14 @@ export interface DocMeta {
   readonly summary: string
   /** Requirement ids (SP-ENT-1) become link targets. The signer profile only. */
   readonly requirements?: boolean
+  /**
+   * Summaries written by hand, keyed by section id, for the sections whose
+   * opening sentences mislead on their own: "Not built yet" over a section
+   * three quarters built, "One of them exists", a bare requirement id. Every
+   * other section is summarised from its first sentences. A key that names no
+   * section stops the build, so a renamed heading cannot strand its summary.
+   */
+  readonly sectionSummaries?: Readonly<Record<string, string>>
 }
 
 export const DOCS: readonly DocMeta[] = [
@@ -42,9 +46,13 @@ export const DOCS: readonly DocMeta[] = [
     slug: 'install',
     file: 'docs/INSTALL.md',
     title: 'Install',
-    group: 'Start here',
+    group: 'Use it',
     summary:
       'Run the whole device on your computer, build or download a card, flash it, and what the device does at first boot.',
+    sectionSummaries: {
+      'running-it-on-your-computer':
+        'The device’s own interface in a browser window, from a clone of the source and four commands. Needs Node 24 and git.',
+    },
   },
   {
     slug: 'using',
@@ -69,6 +77,14 @@ export const DOCS: readonly DocMeta[] = [
     group: 'Trust it',
     summary:
       'What the device defends against, what it only mitigates, and what it cannot do, the air gap included.',
+    sectionSummaries: {
+      'partially-in-scope-mitigated-but-do-not-rely-on-it':
+        'Device substitution, a device left unlocked, and hostile QR codes are mitigated in part. The features for someone under coercion are planned for phase 7 and not built.',
+      'what-the-air-gap-does-and-does-not-do':
+        'What crosses between the device and your computer, in which direction, what the gap stops, and the attacks it leaves open.',
+      'the-trust-boundary-between-the-signer-and-the-wallet-layer':
+        'The design keeps a signer and a lower-assurance wallet layer apart, so the wallet can propose transactions and never sign them. Only the signer has been written.',
+    },
   },
   {
     slug: 'verification',
@@ -77,6 +93,10 @@ export const DOCS: readonly DocMeta[] = [
     group: 'Trust it',
     summary:
       'Five checks you can run yourself, with or without this project’s tools, and how to build a device a stranger can check.',
+    sectionSummaries: {
+      'building-a-device':
+        'Building a card whose image a stranger can check: the hardware, what the hardening does, the three provisioning tiers, and verifying an image.',
+    },
   },
   {
     slug: 'security',
@@ -92,8 +112,16 @@ export const DOCS: readonly DocMeta[] = [
     title: 'Signer profile',
     group: 'Standards',
     summary:
-      'A draft standard for what any air-gapped signer must show and refuse, written to be met by more than one device.',
+      'A draft standard for what any air-gapped signer should show you and refuse to do, written to be met by more than one device.',
     requirements: true,
+    sectionSummaries: {
+      '2-entropy':
+        'How a signer turns dice into a seed that anyone can recompute, and what it must say before it chooses a seed itself.',
+      '3-pre-signing-review':
+        'What a signer shows before it signs: every output and address, change it can prove, the fee, locks, and the warnings that block signing.',
+      '6-transport':
+        'How transactions and keys cross by QR code: a bare code when one frame holds it, animated BBQr or UR when it does not, and never two transfers mixed into one.',
+    },
   },
   {
     slug: 'conformance',

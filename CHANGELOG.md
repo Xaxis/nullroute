@@ -25,9 +25,9 @@ status and home pages.
   its own spend puts on chain (SP-REV-16, SP-REV-17). nullroute meets both
   through INV-PSBT-33 and INV-PSBT-32, and the profile now lists a quantum
   computer as out of scope.
-- **2026-12-11** The review labels a warning the override lifts Blocked, and
-  says Will not sign only where no override exists (INV-UI-123). Both used to
-  say Will not sign, beside a tick that signed it anyway.
+- **2026-12-11** Warnings an override can lift are labelled "Blocked", and
+  "Will not sign" appears only where no override exists (INV-UI-123). Both used
+  to say "Will not sign", beside a tick that signed anyway.
 - **2026-12-11** nullroute.diy is laid out as the build's datasheet: paper and
   ink, ruled tables, and drawings made from Raspberry Pi's mechanical drawings.
   The review screen is drawn large with numbered callouts, and on a phone as
@@ -40,9 +40,9 @@ status and home pages.
   (INV-PSBT-33). It does not block: BIP-350 asks senders to accept higher
   versions, and the device cannot know whether a soft fork has activated since
   it was built. Taproot and pay-to-anchor outputs are defined and say nothing.
-- **2026-12-10** Once fifteen wrong words close the backup check, the seed
-  screen offers the whole paper instead: every word typed back, one verdict from
-  the daemon for all of them (seed.checkPaper, INV-SESS-7, INV-UI-121). Before,
+- **2026-12-10** After fifteen wrong words in the backup check, the seed screen
+  asks you to type the whole paper back instead, and the daemon gives one
+  verdict for all of it (seed.checkPaper, INV-SESS-7, INV-UI-121). Before,
   the screen stopped there with no way forward: confirming the backup is reached
   only through a check, the seed screen has no menu, and a power cut discards an
   unsaved seed. The whole-paper check has no budget, because one answer for the

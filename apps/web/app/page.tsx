@@ -106,15 +106,18 @@ const REVIEW: readonly Callout[] = [
   },
 ]
 
-/** ", and three of its findings have changed the profile or its vectors", or nothing. */
+/**
+ * ", and three results from running it have changed the profile or its
+ * vectors", or nothing. Not "their findings": read after the other signers'
+ * names, that credited their teams with runs this project made.
+ */
 function kitChanges(profile: ReturnType<typeof readProfile>): string {
   const n = profile.others.reduce(
     (sum, o) => sum + changedTheProfile(profile.findings.get(o.label) ?? []),
     0
   )
   if (n === 0) return ''
-  const whose = profile.others.length === 1 ? 'its' : 'their'
-  return `, and ${countWord(n)} of ${whose} findings ${n === 1 ? 'has' : 'have'} changed the profile or its vectors`
+  return `, and ${countWord(n)} ${n === 1 ? 'result' : 'results'} from running it ${n === 1 ? 'has' : 'have'} changed the profile or its vectors`
 }
 
 export default async function Home() {
@@ -144,13 +147,13 @@ export default async function Home() {
     {
       term: 'Transport',
       value: 'QR codes, both ways',
-      body: 'The screen shows them and a USB webcam reads them. A transaction too big for one code goes as animated BBQr or UR, which Sparrow, Nunchuk, Coldcard, SeedSigner, Jade and Keystone read. No camera has streamed on a Pi yet.',
+      body: 'The screen shows them and a USB webcam reads them. A transaction too big for one code goes as animated BBQr or UR, which Sparrow, Nunchuk, Coldcard, SeedSigner, Jade and Keystone read.',
       ...(await docCite('docs/USING.md', 'codes-too-large-for-one-frame')),
     },
     {
       term: 'Seed',
       value: 'SHA-256 of a hundred d6 rolls',
-      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. You can let the device choose the seed instead, and it warns first that its choice cannot be checked by hand.',
+      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. The device can choose instead, and warns first that its choice cannot be checked by hand.',
       ...(await docCite('docs/ENTROPY.md', 'mode-a-dice-only')),
     },
     {
@@ -198,13 +201,13 @@ export default async function Home() {
     {
       term: 'Quantum',
       value: 'Not quantum-safe: secp256k1',
-      body: 'A large enough quantum computer would break it, and no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain, points out a transaction that pays back to an address it spends from, and warns on a payment to an output type no soft fork has defined, as BIP-360’s would be before it activates. None of that protects a coin.',
+      body: 'A large enough quantum computer would break it, and no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain, points out coins paid back to an address being spent from, and warns on a payment to an output type no soft fork defines, as BIP-360’s would be before it activates. None of that protects a coin.',
       ...(await docCite('docs/THREAT-MODEL.md', 'quantum-computers')),
     },
     {
       term: 'Integrity',
       value: 'Two roots on the lock screen, before the PIN',
-      body: 'The manifest root, and the dm-verity root of the system partition read from the running kernel, so far under QEMU and not yet on a Pi. dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
+      body: 'The manifest root, and the dm-verity root of the system partition read from the running kernel (so far under QEMU). dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
       ...(await docCite('docs/USING.md', 'the-lock-screen')),
     },
     {
@@ -228,26 +231,32 @@ export default async function Home() {
         <div className="hero">
           <div className="hero-copy">
             <h1 id="title">An air-gapped Bitcoin signer you build from a Raspberry&nbsp;Pi</h1>
+            {/* What sets it apart, first: "air-gapped signer on a Pi" also
+                describes signers that cost less, and the reason to choose
+                this one was the thirteenth row of the specification. */}
             <p className="hero-lead">
-              The seed comes from a hundred rolls of a die, by arithmetic you can redo on any
-              computer. Transactions cross by QR code. Before it asks for a PIN, the device shows
-              one hash over all of its own code, so you can check it against the source. That
-              catches a mistake or a crude swap, not someone who replaced the code that draws it.
+              It refuses to start unless a passing verification report matches the code it carries:{' '}
+              {facts.specs} specifications and {facts.invariants} invariants, each bound to tests.
+              Its review blocks a transaction that looks wrong until you override it, for that one
+              signature. Before it asks for a PIN, it shows one hash over all of its own code.
             </p>
             {/* Before the buttons, in ink: what a stranger needs to know
                 before following any of them. */}
             <p className="hero-state">
-              Pre-release and unaudited. Keep real money off it until it has run on real hardware
+              Pre-release and unaudited. It runs on your computer today and its card boots under
+              QEMU; Pi bring-up is next. Keep real money off it until it has run on real hardware
               and someone other than the author has reviewed it.
             </p>
             <div className="hero-cta">
-              {/* The most concrete thing on offer: the whole device in a browser,
-                  in three commands, before anyone buys a part. */}
+              {/* The most concrete thing on offer: the whole device on your
+                  own computer, before anyone buys a part. Not "in your
+                  browser": the page behind it starts with git clone, and a
+                  button that promised a demo broke trust on the first click. */}
               <Link
                 href={await docHref('docs/INSTALL.md', 'running-it-on-your-computer')}
                 className="btn btn-primary"
               >
-                Run it in your browser
+                Run it on your computer
               </Link>
               {/* The two links wrap as one: alone, Source fell to a line of
                   its own under a phone's button. */}
@@ -265,14 +274,16 @@ export default async function Home() {
             <Drawing prims={heroFrame().prims} viewBox={HERO_VIEWBOX} />
             <figcaption>
               The reference build from the front, from Raspberry Pi&rsquo;s mechanical drawings, in
-              millimetres. On its screen, the lock screen as the device draws it.
+              millimetres. On its screen, the lock screen as the device draws it. Its hash is the
+              manifest root printed below, which catches a mistake or a crude swap, not someone who
+              replaced the code that draws it.
             </figcaption>
           </figure>
         </div>
         {/* The build's title block: what identifies this exact tree. */}
         <dl className="titleblock" aria-label="This build">
           <div className="titleblock-root">
-            <dt>Manifest root of this build</dt>
+            <dt>Manifest root of the current source</dt>
             <dd>
               <Hash value={facts.rootHash} className="hash-grid titleblock-hash" />
             </dd>
@@ -323,7 +334,7 @@ export default async function Home() {
           </div>
         </div>
         <div className="sheet-body figure-block">
-          <h3 className="figure-head figure-head--top">One it blocks</h3>
+          <h3 className="figure-head figure-head--top">A transaction it blocks</h3>
           <div className="annotated-split">
             <div className="annotated-figures">
               <AnnotatedFigure
@@ -343,7 +354,7 @@ export default async function Home() {
               />
             </div>
             <div className="sheet-aside annotated-notes">
-              <h3 className="figure-head figure-head--side">One it blocks</h3>
+              <h3 className="figure-head figure-head--side">A transaction it blocks</h3>
               <Callouts callouts={REVIEW} />
               <p className="sheet-links">
                 <Link href={await docHref('docs/USING.md')} className="sheet-link">
@@ -362,7 +373,7 @@ export default async function Home() {
             The manifest root at the top of this page is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
             packages, specifications and provisioning, and the lockfile that pins every dependency),
-            and the lock screen shows the same number. Clone the source, run one command, compare.
+            and the lock screen shows the same number. Clone the source, run two commands, compare.
             If the two differ, do not type your PIN.
           </p>
         </SectionHead>
@@ -372,12 +383,16 @@ export default async function Home() {
               Nothing has been released yet, so this is the root of the code as it stands, read from
               the repository when this page was built. Signed releases are planned, not built.
             </p>
+            <p>
+              The five checks the lock screen counts are the device checking itself. The ones below
+              are yours, and need nothing from this project but its source.
+            </p>
             <p className="sheet-links">
               <Link
                 href={await docHref('docs/VERIFICATION.md', 'the-five-things-you-can-check')}
                 className="sheet-link"
               >
-                Five things you can check
+                The checks you run yourself
               </Link>
               <Link href={await docHref('docs/THREAT-MODEL.md')} className="sheet-link">
                 The threat model
@@ -494,9 +509,9 @@ export default async function Home() {
       <section className="sheet">
         <SectionHead id="hardware" title="Parts">
           <p>
-            Off the shelf, nothing to solder, roughly {cost}. Flash the image to the card, check it,
-            and assemble. The same card carries a smaller build, a Zero&nbsp;2&nbsp;W behind a 4
-            inch panel, in bring-up with the rest.
+            Off the shelf, nothing to solder, roughly {cost} at list prices. Flash the image to the
+            card, check it, and assemble. The same card carries a smaller build, a
+            Zero&nbsp;2&nbsp;W or a Pi&nbsp;3 with a 4 or 5 inch panel, in bring-up with the rest.
           </p>
         </SectionHead>
         <div className="sheet-body bom">

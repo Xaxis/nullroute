@@ -27,7 +27,7 @@ const HELP: readonly (readonly [string, string])[] = [
   ],
   [
     'Read the code that holds keys',
-    'packages/core and the signing paths in packages/daemon are small on purpose. Read them against their specs and tell us where a spec is wrong, not only where the code is.',
+    'packages/core and the signing paths in packages/daemon are small on purpose. Read them against their specs and open an issue where a spec is wrong, not only where the code is.',
   ],
   [
     'Bring up a board',
@@ -103,8 +103,8 @@ export default function AboutPage() {
               GitHub
             </A>
             , under the MIT licence. One person has written it, and so far only that person has
-            reviewed it. That is the main reason to keep real money off it, and the reason an
-            outside review is the milestone after hardware bring-up.
+            reviewed it. That is the main reason to keep real money off it, and the reason a review
+            by someone other than the author is the milestone after hardware bring-up.
           </p>
           <p>
             Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>: the
@@ -116,13 +116,13 @@ export default function AboutPage() {
       </section>
 
       <section className="sheet" id="stops" aria-labelledby="stops-title">
-        <SectionHead id="stops-title" title="If the project stops">
+        <SectionHead id="stops-title" title="Your funds if the project stops">
           <p>
-            Nothing. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor, and that
-            is a rule rather than a habit: a feature that would make funds recoverable only by
-            nullroute is forbidden (INV-INTEROP-1). The recovery drill restores and spends
-            single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C> and taproot
-            with Bitcoin Core alone, on every push to <C>main</C>.
+            Nothing happens to them. A wallet here is a BIP-39 mnemonic and a canonical BIP-380
+            descriptor, and that is a rule rather than a habit: a feature that would make funds
+            recoverable only by nullroute is forbidden (INV-INTEROP-1). The recovery drill restores
+            and spends single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C>{' '}
+            and taproot with Bitcoin Core alone, on every push to <C>main</C>.
           </p>
           <p>
             The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}

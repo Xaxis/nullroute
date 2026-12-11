@@ -20,12 +20,12 @@ export default async function DocsHome() {
   const tasks = [
     {
       title: 'Try it on your computer',
-      body: 'The whole device in a browser, in three commands.',
+      body: 'The device’s own interface in a browser window, from a clone and four commands.',
       href: await docHref('docs/INSTALL.md', 'running-it-on-your-computer'),
     },
     {
       title: 'Get a card for a Pi',
-      body: 'Download an unsigned image the automated build made and booted, or build your own.',
+      body: 'Download an unsigned image the automated build made and booted in an emulator, or build your own.',
       href: await docHref('docs/INSTALL.md', 'a-card-from-ci-for-bring-up'),
     },
     {

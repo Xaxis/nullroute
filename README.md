@@ -134,7 +134,13 @@ boots on it with its panel lit; [research/pi-boards.md](research/pi-boards.md)
 and [research/small-boards.md](research/small-boards.md) say what each one
 needs first.
 
-Roughly $100 to $120.
+Roughly $180 to $200.
+
+At list prices in December 2026: the board $75 (Pi 4, 4GB) or $85 (Pi 5, 4GB),
+the 7 inch panel $60 ($40 for the 5 inch), a webcam and an SD card about $30
+together, Raspberry Pi's supply $8 (Pi 4) or $12 (Pi 5), and a case about $10.
+Raspberry Pi raised board prices during 2026 as memory got dearer, and says it
+will lower them when memory gets cheaper.
 
 | Part | What to get | Notes |
 | --- | --- | --- |
@@ -143,7 +149,7 @@ Roughly $100 to $120.
 | Storage | 16GB+ A2 SD card | The image is about 1.6GB. |
 | Dice | One d6 | Casino grade if you care. Any die works. |
 | Camera | A USB (UVC) webcam | How transactions reach the device. Raspberry Pi CSI camera modules come later: the pinned Debian kernel builds neither the Pi's CSI receiver nor a driver for their sensors. The card carries the UVC driver, the kiosk's permission for video devices and a browser policy that grants the camera to the device's own page only. It carries udev, which loads that driver when a camera is plugged in and gives the video node its group. None has streamed on a Pi yet. Without a camera it can still show codes, but receives nothing: an SD card transport is planned and not built. |
-| Case and power | Any case. Raspberry Pi's own supply for the board | An underpowered supply causes strange slowness. |
+| Case and power | Any case, and Raspberry Pi's own supply for the board | An underpowered supply causes strange slowness. |
 
 For a smaller device, in bring-up like everything above:
 
@@ -182,13 +188,13 @@ and anything involving a cloud.
 
 ## Status
 
-**Phases 1 through 4 complete.**
+**Phases 1 through 4 complete in software. Pi bring-up is next.**
 
 | Phase | Scope | State |
 | --- | --- | --- |
 | 1 | Spec system, entropy, BIP-39/32, daemon, lock screen, mainnet and test networks | **Complete** |
 | 2 | Descriptors, addresses, PSBT review, signing. Provisioning tier 0. | **Complete**, except tier 0 signing and publishing, which are planned. PSBT version 2 is refused by decision, not supported |
-| 3 | Encrypted store, passphrase, multisig, cosigner registration, tier 1 boot attestation | **Complete** |
+| 3 | Encrypted store, passphrase, multisig, cosigner registration, tier 1 boot attestation | **Complete**, except that tier 1 boot attestation has run under QEMU and waits for Pi bring-up |
 | 4 | BIP-322 message signing, BIP-85 child seeds, BIP-329 labels | **Complete** |
 | 5 | Wallet layer, optional and lower assurance | Not started |
 | 6 | Bridge companion, runs on a networked machine | Not started |

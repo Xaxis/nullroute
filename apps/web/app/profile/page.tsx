@@ -113,10 +113,10 @@ export default async function ProfilePage() {
     <>
       <PageHead title="The signer profile">
         <p className="mt-6 max-w-2xl text-[1.125rem] leading-relaxed text-body">
-          What an air-gapped signer should have to show you, and what it should refuse to do.
-          Air-gapped signers agree by convention on things no BIP writes down. The profile writes
-          them down as requirements, each naming the check that decides it, and the conformance kit
-          turns the testable ones into JSON vectors any signer can run.
+          What any air-gapped signer should show you, and what it should refuse to do. Air-gapped
+          signers agree by convention on things no BIP writes down. The profile writes them down as
+          requirements, each naming the check that decides it, and the conformance kit turns the
+          testable ones into JSON vectors any signer can run.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <Link href={fullText} className="btn btn-primary">
@@ -185,6 +185,34 @@ export default async function ProfilePage() {
         </SectionHead>
         <div className="sheet-body">
           <Ruled items={QUESTIONS} />
+        </div>
+      </section>
+
+      {/* The positions straight after the questions they answer: after the
+          results, the part a signer's developer most wants to argue with sat
+          some 8,000 pixels down. */}
+      <section className="sheet" id="positions" aria-labelledby="positions-title">
+        <SectionHead id="positions-title" title="Positions others may reject">
+          <p>
+            A profile nobody has argued with is not yet worth adopting. These are the positions
+            people who build signers and coordinators may reasonably dispute.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <Ruled items={POSITIONS} />
+          <p className="mt-8 max-w-2xl text-body">
+            If you build a signer or a coordinator, the most useful thing you can do is run the kit
+            against it, or{' '}
+            <a
+              href={`${REPO_URL}/issues`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link"
+            >
+              open an issue
+            </a>{' '}
+            saying which requirement is wrong.
+          </p>
         </div>
       </section>
 
@@ -263,15 +291,22 @@ export default async function ProfilePage() {
             {openRows.map((row) => (
               <li
                 key={row.id}
-                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-line py-2.5 last:border-b-0"
+                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-line py-3 last:border-b-0"
               >
                 <a
                   href={requirementHref(hrefs, row.id)}
-                  className="font-mono text-[0.8125rem] text-link hover:text-link-hover"
+                  className="font-mono text-[0.8125rem] leading-snug text-link hover:text-link-hover"
                 >
                   {row.id}
                 </a>
-                <span className="text-[0.875rem] leading-snug text-body">{row.status}</span>
+                <span className="min-w-0">
+                  <span className="block text-[0.875rem] leading-snug text-ink">
+                    {profile.openings.get(row.id)}
+                  </span>
+                  <span className="mt-1 block text-[0.8125rem] leading-snug text-muted">
+                    {row.status}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
@@ -293,7 +328,10 @@ export default async function ProfilePage() {
               they put it a screen further down. */}
           <div className="sheet-aside max-lg:order-last">
             <p>
-              nullroute is this build&rsquo;s <code className="code">make conformance</code>.
+              nullroute is this build&rsquo;s <code className="code">make conformance</code>. It was
+              built against these vectors, so its column is a regression check, not evidence that it
+              meets the profile: the requirements it does not fully meet are listed above, and no
+              vector covers most of them.
             </p>
             {profile.others.map((o) => (
               <p key={o.label}>
@@ -304,8 +342,9 @@ export default async function ProfilePage() {
             ))}
             <p>
               A pass means the verdict matched, not that the signer refused for the reason the case
-              exists: a refusal that ends in a crash counts, and the findings below say where. A
-              column for your signer is one adapter away.
+              exists: a refusal that ends in a crash counts, and the findings below say where.
+              &ldquo;Known&rdquo; counts the failures listed in advance with the code that decides
+              each. A column for your signer is one adapter away.
             </p>
           </div>
           <ResultsTable profile={profile} hrefs={hrefs} />
@@ -367,31 +406,6 @@ export default async function ProfilePage() {
           </p>
         </section>
       ))}
-
-      <section className="sheet" id="positions" aria-labelledby="positions-title">
-        <SectionHead id="positions-title" title="Positions others may reject">
-          <p>
-            A profile nobody has argued with is not yet worth adopting. These are the positions
-            people who build signers and coordinators may reasonably dispute.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <Ruled items={POSITIONS} />
-          <p className="mt-8 max-w-2xl text-body">
-            If you build a signer or a coordinator, the most useful thing you can do is run the kit
-            against it, or tell us which requirement is wrong.{' '}
-            <a
-              href={`${REPO_URL}/issues`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link"
-            >
-              Open an issue
-            </a>
-            .
-          </p>
-        </div>
-      </section>
     </>
   )
 }

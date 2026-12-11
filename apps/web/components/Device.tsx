@@ -63,6 +63,13 @@ const SCREENS: readonly Screen[] = [
     specs: ['core.bip39.mnemonic'],
   },
   {
+    file: 'review-clean',
+    caption: 'An ordinary transaction',
+    detail:
+      'Every output with its amount, its address in full and whether it leaves the wallet, the change marked as change, and the fee in BTC, sat/vB and percent. Sign stays off until you have scrolled to the end.',
+    specs: ['core.psbt.review', 'core.psbt.sign'],
+  },
+  {
     file: 'review',
     caption: 'A transaction it blocks until you override',
     detail:

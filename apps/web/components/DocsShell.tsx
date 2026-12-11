@@ -31,7 +31,7 @@ export function DocsShell({
   return (
     <div className="frame">
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[15rem_minmax(0,1fr)_12.5rem]">
-        <aside className="hidden lg:block sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto overflow-x-hidden py-10 pl-3 pr-3 -ml-3">
+        <aside className="hidden lg:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto overflow-x-hidden py-10 pl-3 pr-3 -ml-3">
           <DocsNav book={book} here={here} />
         </aside>
 
@@ -73,7 +73,7 @@ export function DocsShell({
         </div>
 
         {shown.length > 1 ? (
-          <aside className="hidden xl:block sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
+          <aside className="hidden xl:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
             <div className="label mb-3">On this page</div>
             <ul className="space-y-2 border-l border-line font-sans text-[0.8125rem]">
               {shown.map((heading) => (
@@ -193,6 +193,13 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
   const prev = index > 0 ? book.pages[index - 1] : undefined
   const next = index >= 0 ? book.pages[index + 1] : undefined
   if (prev === undefined && next === undefined) return null
+  // A link into another chapter names it: "Previous: References" on the
+  // threat model's first page read as the threat model's own references.
+  const chapter = book.pages[index]?.chapter
+  const titled = (page: { href: string; title: string; chapter: Chapter }) =>
+    page.chapter === chapter || page.href === page.chapter.href
+      ? page.title
+      : `${page.chapter.meta.title}: ${page.title}`
   return (
     // Ruled like the rest of the site, not two boxed cards: an ink rule, and
     // each way on under a label in the table heads' style.
@@ -204,7 +211,7 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
         <Link href={prev.href} className="group block py-4">
           <span className="label block">Previous</span>
           <span className="mt-1.5 block font-sans font-semibold text-ink leading-snug group-hover:text-link">
-            {prev.title}
+            {titled(prev)}
           </span>
         </Link>
       ) : (
@@ -217,7 +224,7 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
         >
           <span className="label block">Next</span>
           <span className="mt-1.5 block font-sans font-semibold text-ink leading-snug group-hover:text-link">
-            {next.title}
+            {titled(next)}
           </span>
         </Link>
       ) : null}

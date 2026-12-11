@@ -93,6 +93,11 @@ export interface Profile {
   readonly header: ProfileHeader
   readonly areas: readonly RequirementArea[]
   readonly requirementCount: number
+  /**
+   * Each requirement's first sentence, so a list of ids says what each one
+   * asks. "SP-ATT-12: Manual" meant nothing without the profile open beside it.
+   */
+  readonly openings: ReadonlyMap<string, string>
   readonly conformance: readonly ConformanceRow[]
   readonly vectors: readonly VectorFile[]
   readonly caseCount: number
@@ -341,6 +346,12 @@ export function readProfile(): Profile {
   const header = readHeader(text)
 
   const ids = [...text.matchAll(/^\*\*(SP-[A-Z]+-\d+)\.\*\*/gm)].map((m) => m[1] ?? '')
+  const openings = new Map(
+    [...text.matchAll(/^\*\*(SP-[A-Z]+-\d+)\.\*\* ([\s\S]*?)(?=\n\n|(?![\s\S]))/gm)].map((m) => [
+      m[1] ?? '',
+      firstSentence(m[2] ?? ''),
+    ])
+  )
   if (ids.length === 0) throw new Error(`nullroute.diy: read no requirements from ${PROFILE}.`)
   if (new Set(ids).size !== ids.length) {
     throw new Error(`nullroute.diy: ${PROFILE} declares a requirement id twice.`)
@@ -412,6 +423,7 @@ export function readProfile(): Profile {
     header,
     areas,
     requirementCount: ids.length,
+    openings,
     conformance,
     vectors,
     caseCount: vectors.reduce((n, v) => n + v.cases, 0),
@@ -421,6 +433,22 @@ export function readProfile(): Profile {
     others,
     findings,
   }
+}
+
+/**
+ * The first sentence of a requirement, as plain text. Whole, never cut: a
+ * requirement's first sentence carries its MUST or SHOULD, and half of it can
+ * say the opposite of the whole.
+ */
+function firstSentence(paragraph: string): string {
+  const plain = paragraph
+    .replace(/\s+/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*\*([^*]*)\*\*/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .trim()
+  // The project's name is the one sentence opener written in lower case.
+  return plain.split(/(?<=[a-z0-9)"'”’]\.)\s+(?=[A-Z]|nullroute\b)/)[0] ?? plain
 }
 
 /** The status of a requirement that no conformance table mentions. */
