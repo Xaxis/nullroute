@@ -135,13 +135,14 @@ export default async function ProfilePage() {
           </a>
         </div>
       </PageHead>
-      <div className="frame">
-        <div>
-          {/* THE DOCUMENT'S STATE, AT THE TOP, the way a standards body puts it
-            on a draft. A reader should not have to reach the change log to
-            learn that nobody has adopted this yet. */}
-          <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
-            {[
+      {/* THE DOCUMENT'S STATE, AT THE TOP, the way a standards body puts it
+          on a draft. A reader should not have to reach the change log to learn
+          that nobody has adopted this yet. The same title block as the front
+          page's and the about page's, so a fact reads the same everywhere. */}
+      <div className="sheet">
+        <dl className="titleblock titleblock--facts" aria-label="The profile's state">
+          {(
+            [
               ['State', `Draft ${profile.header.version}`],
               ['Last changed', profile.header.changed],
               [
@@ -153,17 +154,26 @@ export default async function ProfilePage() {
                 `${String(profile.caseCount)} in ${String(profile.vectors.length)} files`,
               ],
               ['Adopted by', 'No one yet'],
-              ['Discussion', 'GitHub issues'],
-            ].map(([k, v]) => (
-              <div key={k} className="min-w-0 border-t border-ink pt-3">
-                <dt className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-muted">
-                  {k}
-                </dt>
-                <dd className="mt-1 text-[0.9375rem] font-semibold leading-snug text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+              [
+                'Discussion',
+                <a
+                  key="issues"
+                  href={`${REPO_URL}/issues`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link"
+                >
+                  GitHub issues
+                </a>,
+              ],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       <section className="sheet" aria-labelledby="questions">
