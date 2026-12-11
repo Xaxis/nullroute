@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-11** nullroute.diy is laid out as the build's datasheet: paper and
+  ink, ruled tables, and drawings made from Raspberry Pi's mechanical drawings.
+  The review screen is drawn large with numbered callouts, and on a phone as
+  the device lays it out on a portrait panel. Each specification line leads
+  with its value. The profile and the roadmap use the same sections and tables
+  as the front page, and docs tables stack on a phone with every column named.
 - **2026-12-10** Review warns on an output paying to a witness version no soft
   fork has defined, which anyone can spend until one does, and for version 2
   says that it is the version BIP-360's proposed post-quantum output uses
