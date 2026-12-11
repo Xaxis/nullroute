@@ -563,6 +563,13 @@ The device picks the positions, so writing only the first three does not get you
 past it. It catches carelessness, but not a wrong word at a position it did not
 ask about, and it cannot tell paper from a photograph.
 
+**After fifteen wrong words, you type the whole paper back instead.** The
+one-word check closes for the session, and the button becomes **Type the whole
+paper**. Enter every word in order; the device says only whether all of them
+match, never which one does not, so a paper that does not match sends you back
+to the list to compare it word by word. A wrong paper costs nothing and can be
+typed again.
+
 ### Changing the passphrase
 
 Under **Name or erase this wallet**: the current passphrase, then the new one

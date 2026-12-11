@@ -3,7 +3,7 @@
  *
  * A user has to write their mnemonic down, so they have to see it. Gated by
  * session state rather than by a parameter, refused once backup is confirmed,
- * and refused outright for a seed loaded from storage. Four methods, in one
+ * and refused outright for a seed loaded from storage. Five methods, in one
  * file, so the exception is a place a reviewer can read end to end.
  *
  * One of thirteen tables that make up the IPC surface. See ipc/context.ts for
@@ -11,7 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import { requireString, requireNumber } from '../params.js'
+import { params, requireString, requireNumber } from '../params.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
 export function seedMethods(ctx: HandlerContext): MethodTable {
@@ -96,6 +96,24 @@ export function seedMethods(ctx: HandlerContext): MethodTable {
       // budget the method is the mnemonic itself in about 25,000 calls.
       if (!correct) session.recordWrongWord()
       return { correct }
+    },
+
+    /**
+     * Check the whole paper, every word in order, once word checking is spent
+     * (INV-SESS-7).
+     *
+     * One verdict for the whole list, never which word differs: naming the
+     * position would make this the one-word check again, without its budget.
+     * Somebody told only "it does not match" finds the word by comparing the
+     * paper with the screen, which still shows the list.
+     */
+    'seed.checkPaper': (request) => {
+      const raw = params(request)['words']
+      if (!Array.isArray(raw) || raw.length > 24 || !raw.every((w) => typeof w === 'string')) {
+        throw new Error('Parameter "words" is required and must be a list of at most 24 words.')
+      }
+      const typed = (raw as readonly string[]).map((word) => word.trim().toLowerCase())
+      return { correct: session.matchesWholeMnemonic(typed) }
     },
   }
 }

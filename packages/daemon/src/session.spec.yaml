@@ -25,7 +25,14 @@ algorithm: >
 
   peekWordsForVerification is separate and is used only by seed.checkWord, which
   compares one word and returns a boolean, so words do not cross the IPC
-  boundary through that path.
+  boundary through that path. It is open only for a generated seed whose backup
+  is not yet confirmed, and closes for the session after fifteen wrong words,
+  with a WordChecksSpentError whose name the seed screen reads.
+
+  matchesWholeMnemonic, behind seed.checkPaper, is the way on from there: it
+  answers one boolean for the whole phrase in order, on the same two gates and
+  without the budget, because one bit for the whole phrase gives a caller
+  nothing to walk.
 
   lock() zeroizes the seed AND resets the network to mainnet, so a subsequent
   wallet cannot silently inherit the previous one's network.
@@ -70,6 +77,19 @@ invariants:
       Checking a word of the mnemonic returns a verdict and never a word.
     tests:
       - packages/daemon/test/ipc.test.ts::checks-a-word-without-revealing-one
+
+  - id: INV-SESS-7
+    statement: >
+      Once fifteen wrong words have closed word checking, it refuses with a
+      WordChecksSpentError, and the whole paper can still be checked: one
+      verdict for every word in order, never a word or a position, refused
+      wherever word checking is refused for any other reason, and never
+      spending or bound by the wrong-word budget.
+    tests:
+      - packages/daemon/test/phase4.ipc.test.ts::closes-word-checking-after-too-many-wrong-answers
+      - packages/daemon/test/phase4.ipc.test.ts::checks-the-whole-paper-once-word-checks-are-spent
+      - packages/daemon/test/phase4.ipc.test.ts::spends-nothing-on-a-paper-that-does-not-match
+      - packages/daemon/test/phase4.ipc.test.ts::refuses-the-whole-paper-where-word-checking-refuses
 
   - id: INV-SESS-6
     statement: >

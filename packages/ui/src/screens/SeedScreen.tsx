@@ -4,6 +4,7 @@ import { Button } from '../components/Button.js'
 import { WordKeyboard } from '../components/WordKeyboard.js'
 import { Info } from '../components/Info.js'
 import { Refusal } from '../components/Refusal.js'
+import { IpcCallError } from '../lib/client.js'
 
 /**
  * The seed, shown once.
@@ -36,6 +37,12 @@ import { Refusal } from '../components/Refusal.js'
  * is a check against carelessness, which is what loses most coins, and not
  * against anything adversarial: the person answering is the person who was just
  * shown the words.
+ *
+ * AND IT HAD NO WAY ON ONCE IT CLOSED. Fifteen wrong words close the one-word
+ * check for the session, and confirming the backup is reached only through a
+ * check, so the screen stopped there: no menu, no other button, and a power
+ * cut discards the seed. The whole paper is the way on (INV-UI-121): every
+ * word typed back, one verdict from the daemon for all of them.
  */
 
 export interface SeedScreenProps {
@@ -59,6 +66,14 @@ export interface SeedScreenProps {
    * randomBytes and already holds the words.
    */
   readonly onCheckPositions?: ((count: number) => Promise<readonly number[]>) | undefined
+  /**
+   * Check every word typed back, in order, as one answer.
+   *
+   * Offered once the daemon has closed the one-word check. Goes to the daemon
+   * for the same reason a single word does, and the answer is one boolean for
+   * the whole list: the daemon never says which word differs.
+   */
+  readonly onCheckPaper?: ((words: readonly string[]) => Promise<boolean>) | undefined
   readonly onConfirm: () => void
   /** Where this screen sits in a journey, when it is part of one. */
   readonly steps?: ReactElement | null
@@ -76,9 +91,29 @@ export interface SeedScreenProps {
  */
 const CHECKED_WORDS = 3
 
+/**
+ * The daemon's name for the one refusal the whole paper answers. Its error
+ * name crosses the socket as the code, so the wording can change without this
+ * screen losing the way on.
+ */
+const WORD_CHECKS_SPENT = 'WordChecksSpentError'
+
+function spent(err: unknown): boolean {
+  return err instanceof IpcCallError && err.code === WORD_CHECKS_SPENT
+}
+
 export function SeedScreen(props: SeedScreenProps): ReactElement {
-  const { words, fingerprint, onCheckWord, onCheckPositions, onConfirm, steps, identity, banner } =
-    props
+  const {
+    words,
+    fingerprint,
+    onCheckWord,
+    onCheckPositions,
+    onCheckPaper,
+    onConfirm,
+    steps,
+    identity,
+    banner,
+  } = props
   const [acknowledged, setAcknowledged] = useState(false)
   const [checking, setChecking] = useState(false)
   const [asked, setAsked] = useState<readonly number[]>([])
@@ -90,9 +125,16 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
   // and no catch, so a refusal from the daemon, a wallet that locked or a
   // seed already confirmed, put the button back with nothing said (INV-UI-118).
   const [checkError, setCheckError] = useState<string | null>(null)
+  // The one-word check is closed for the session, so the button offers the
+  // whole paper instead. It does not reopen: nothing on the daemon resets it.
+  const [closed, setClosed] = useState(false)
+  const [paper, setPaper] = useState(false)
+  const [paperTyped, setPaperTyped] = useState<readonly string[]>([])
+  const [paperWrong, setPaperWrong] = useState(false)
 
   /** Whether this build can check at all. Without it the words are not hidden. */
   const canCheck = onCheckWord !== undefined && onCheckPositions !== undefined
+  const offerPaper = closed && onCheckPaper !== undefined
 
   const begin = async (): Promise<void> => {
     if (onCheckPositions === undefined) return
@@ -110,6 +152,8 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
       // did not match and then this, and both banners together left the
       // reason under the fold on every small panel.
       setWrong(false)
+      setPaperWrong(false)
+      if (spent(err)) setClosed(true)
       setCheckError((err as Error).message)
     } finally {
       setBusy(false)
@@ -147,11 +191,87 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
       // word too, so the keyboard is no use, and above it the reason pushed
       // the keys under the action bar on every small panel.
       setWrong(false)
+      setPaperWrong(false)
+      if (spent(err)) setClosed(true)
       setCheckError((err as Error).message)
       setChecking(false)
     } finally {
       setBusy(false)
     }
+  }
+
+  const comparePaper = async (): Promise<void> => {
+    if (onCheckPaper === undefined) return
+    setBusy(true)
+    try {
+      const correct = await onCheckPaper(paperTyped)
+      if (correct) {
+        // Every word, in order. The other path to hiding them.
+        onConfirm()
+        return
+      }
+      // Back to the list, which is what has to be compared with the paper.
+      // Cleared, so the next attempt is read off the corrected paper rather
+      // than edited from what was typed.
+      setPaperTyped([])
+      setPaperWrong(true)
+      setCheckError(null)
+      setPaper(false)
+      setAcknowledged(false)
+    } catch (err) {
+      setPaperWrong(false)
+      setCheckError((err as Error).message)
+      setPaper(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // --- Typing the whole paper back ------------------------------------------
+  if (paper) {
+    return (
+      <Screen
+        title="Your whole paper"
+        subtitle={`All ${String(words.length)} words, in order, read off the paper.`}
+        banner={banner}
+        identity={identity}
+        steps={steps}
+        testId="seed-paper"
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setPaper(false)
+              }}
+              testId="seed-paper-back"
+            >
+              Show the words again
+            </Button>
+            <div className="nr-spacer" />
+            <Button
+              variant="primary"
+              disabled={paperTyped.length !== words.length || busy}
+              onClick={() => {
+                void comparePaper()
+              }}
+              testId="seed-paper-submit"
+            >
+              {busy ? 'Comparing' : 'Compare'}
+            </Button>
+          </>
+        }
+      >
+        {/* The keyboard alone. A note under it, that the device names no word,
+            sat half under the action bar at 800x480; the banner a paper that
+            does not match comes back to says it when it matters. */}
+        <WordKeyboard
+          words={paperTyped}
+          onChange={setPaperTyped}
+          target={words.length}
+          testId="seed-paper-keyboard"
+        />
+      </Screen>
+    )
   }
 
   // --- Checking a word back -------------------------------------------------
@@ -242,6 +362,10 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
             variant="danger"
             disabled={!acknowledged || busy}
             onClick={() => {
+              if (offerPaper) {
+                setPaper(true)
+                return
+              }
               if (!canCheck) {
                 // No check available in this build. Confirming anyway would be
                 // the old behaviour wearing a new label, so it says so instead.
@@ -251,7 +375,13 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
             }}
             testId="seed-confirm"
           >
-            {busy ? 'Starting' : canCheck ? 'Check my backup' : 'Cannot check'}
+            {busy
+              ? 'Starting'
+              : offerPaper
+                ? 'Type the whole paper'
+                : canCheck
+                  ? 'Check my backup'
+                  : 'Cannot check'}
           </Button>
         </>
       }
@@ -259,6 +389,7 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
       {checkError !== null && (
         <Refusal title="Not checked" testId="seed-check-error">
           {checkError}
+          {offerPaper && ' Type the whole paper back instead.'}
         </Refusal>
       )}
 
@@ -266,6 +397,16 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
           no explanation would assume they mistyped on the keyboard, look at
           the words for a second, and try again. The point is that their paper
           is wrong, and that is worth a sentence. */}
+      {paperWrong && (
+        <div className="nr-banner nr-banner--danger" data-testid="seed-paper-failed">
+          <strong>Your paper does not match</strong>
+          <span>
+            At least one word differs from what this device generated, and it will not say which.
+            Compare your paper with the list below, word by word, and correct it.
+          </span>
+        </div>
+      )}
+
       {wrong && (
         <div className="nr-banner nr-banner--danger" data-testid="seed-check-failed">
           <strong>That word did not match</strong>
@@ -308,7 +449,7 @@ export function SeedScreen(props: SeedScreenProps): ReactElement {
           is about to be written again. A word that did not match adds a longer
           one in the same place. */}
       <div
-        className={`nr-split nr-split--even ${wrong || checkError !== null ? 'nr-lead' : 'nr-lead-narrow'}`}
+        className={`nr-split nr-split--even ${wrong || paperWrong || checkError !== null ? 'nr-lead' : 'nr-lead-narrow'}`}
       >
         {/* SHORT ENOUGH TO BE ON THE PANEL, which is the only property that
             matters for a sentence like this one. The longer version ran 29px

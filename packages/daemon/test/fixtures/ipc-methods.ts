@@ -85,6 +85,7 @@ export const PARAMS: Record<string, Record<string, unknown> | undefined> = {
   'seed.confirmBackup': undefined,
   'seed.checkPositions': undefined,
   'seed.checkWord': { index: 0, word: 'legal' },
+  'seed.checkPaper': { words: ['legal', 'winner'] },
   'psbt.review': { psbt: 'cHNidP8BAHUCAAAAAQ==' },
   'psbt.sign': { psbt: 'cHNidP8BAHUCAAAAAQ==' },
   'multisig.ourKey': undefined,

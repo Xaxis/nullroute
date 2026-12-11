@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-10** Once fifteen wrong words close the backup check, the seed
+  screen offers the whole paper instead: every word typed back, one verdict from
+  the daemon for all of them (seed.checkPaper, INV-SESS-7, INV-UI-121). Before,
+  the screen stopped there with no way forward: confirming the backup is reached
+  only through a check, the seed screen has no menu, and a power cut discards an
+  unsaved seed. The whole-paper check has no budget, because one answer for the
+  whole phrase gives a caller nothing to walk, and it closes where word checking
+  does. The budget's refusal is now a WordChecksSpentError, whose name the
+  screen reads. docs/USING.md says what to do.
 - **2026-12-10** Review points out an output that pays back to an address one
   of this device's inputs spends from, naming both, without blocking the
   signature (INV-PSBT-32). Spending puts that address's key on chain if it was

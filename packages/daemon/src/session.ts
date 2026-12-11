@@ -184,6 +184,23 @@ export class SessionError extends Error {
   }
 }
 
+/**
+ * The wrong-word budget is spent (INV-SESS-7).
+ *
+ * Its own class because its name crosses the socket as the error's code, and
+ * the seed screen has to tell this refusal from the others: it is the one
+ * where checking the whole paper is the way on, and matching the message
+ * text instead would break the first time the wording changed.
+ */
+export class WordChecksSpentError extends SessionError {
+  constructor() {
+    super(
+      'Too many words did not match, so checking one word at a time is closed for this session.'
+    )
+    this.name = 'WordChecksSpentError'
+  }
+}
+
 export class Session {
   #wallet: WalletSession | undefined
   #network: Network = MAINNET
@@ -610,6 +627,42 @@ export class Session {
    * that a boolean repeated enough times is the same information.
    */
   peekWordsForVerification(): readonly string[] {
+    const { wallet, words } = this.#wordsToCheck()
+    if (wallet.wordChecksLeft <= 0) {
+      // It also said to lock and open the wallet again, which never reopens
+      // this: a wallet opened from the store has no words to check, and one
+      // not yet sealed is gone once locked. The way on is the whole paper
+      // (matchesWholeMnemonic), which this error's name tells the screen.
+      throw new WordChecksSpentError()
+    }
+    return words
+  }
+
+  /**
+   * Whether the words typed back are the whole mnemonic, in order (INV-SESS-7).
+   *
+   * The way on once the wrong-word budget is spent. Without it, somebody whose
+   * paper failed fifteen words had no route forward: confirming the backup is
+   * reached only through a check, and the check was closed for the session.
+   *
+   * NO BUDGET HERE, and that is not an oversight. A single word answered yes
+   * or no can be walked: 2048 guesses at one position find it, and then the
+   * next. This answers one bit for the whole phrase, so nothing short of the
+   * phrase itself ever gets a yes, and the search is the seed's own entropy,
+   * 2^128 at the least. It also opens nothing new: in the same window
+   * seed.reveal hands the words over, and both close together, on the same
+   * two gates as word checking (#wordsToCheck).
+   */
+  matchesWholeMnemonic(typed: readonly string[]): boolean {
+    const { words } = this.#wordsToCheck()
+    return typed.length === words.length && words.every((word, at) => word === typed[at])
+  }
+
+  /**
+   * The first two gates on checking words against the mnemonic, shared by the
+   * one-word check and the whole-paper check. See peekWordsForVerification.
+   */
+  #wordsToCheck(): { readonly wallet: WalletSession; readonly words: readonly string[] } {
     const wallet = this.#wallet
     if (wallet === undefined) throw new SessionError('No wallet is loaded.')
     if (wallet.provenance !== 'generated' || wallet.mnemonic === undefined) {
@@ -625,15 +678,7 @@ export class Session {
           'again. Restore from your written words if you need to know they are right.'
       )
     }
-    if (wallet.wordChecksLeft <= 0) {
-      // It also said to lock and open the wallet again, which never reopens
-      // this: a wallet opened from the store has no words to check (above),
-      // and one not yet sealed is gone once locked.
-      throw new SessionError(
-        'Too many words did not match, so checking is closed for this session.'
-      )
-    }
-    return wallet.mnemonic.split(' ')
+    return { wallet, words: wallet.mnemonic.split(' ') }
   }
 
   /**

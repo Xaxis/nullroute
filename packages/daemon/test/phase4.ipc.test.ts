@@ -984,9 +984,13 @@ describe('seed.checkWord is not an oracle', () => {
         correct: false,
       })
     }
-    await expect(call('seed.checkWord', { index: 0, word: 'wrong' })).rejects.toThrow(
-      /closed for this session/
-    )
+    // By name as well as by wording: the name crosses the socket as the
+    // error's code, and it is what the seed screen reads to offer the whole
+    // paper instead (INV-SESS-7).
+    await expect(call('seed.checkWord', { index: 0, word: 'wrong' })).rejects.toMatchObject({
+      name: 'WordChecksSpentError',
+      message: expect.stringMatching(/closed for this session/) as unknown,
+    })
 
     /*
      * Closed for a RIGHT answer too, which is the half that matters: a caller
@@ -999,6 +1003,74 @@ describe('seed.checkWord is not an oracle', () => {
     await expect(call('seed.checkWord', { index: 0, word: first })).rejects.toThrow(
       /closed for this session/
     )
+  })
+})
+
+/*
+ * INV-SESS-7. The way on once the word budget is spent: the whole paper, one
+ * verdict for every word in order. Without it a paper that failed fifteen
+ * words left the person with no route to confirming the backup at all.
+ */
+describe('seed.checkPaper', () => {
+  it('checks-the-whole-paper-once-word-checks-are-spent', async () => {
+    await generateSeed()
+    const { words } = (await call('seed.reveal')) as { words: string[] }
+    const [first, second] = words
+    if (first === undefined || second === undefined || first === second) {
+      throw new Error('the fixture seed needs two different leading words')
+    }
+
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      await call('seed.checkWord', { index: 0, word: `wrong${String(attempt)}` })
+    }
+    await expect(call('seed.checkWord', { index: 0, word: first })).rejects.toMatchObject({
+      name: 'WordChecksSpentError',
+    })
+
+    // Every way a paper can be wrong is a plain no: a word changed, two
+    // swapped, one missing. One extra is a twenty fifth word, which the
+    // method refuses as a parameter before comparing, so the session's own
+    // length check is asked directly.
+    const changed = [...words.slice(0, -1), words.at(-1) === first ? second : first]
+    const swapped = [second, first, ...words.slice(2)]
+    for (const paper of [changed, swapped, words.slice(0, -1)]) {
+      expect(await call('seed.checkPaper', { words: paper })).toEqual({ correct: false })
+    }
+    expect(session.matchesWholeMnemonic([...words, first])).toBe(false)
+
+    // Spelled the way a person types it, and then exactly.
+    const typed = words.map((word) => ` ${word.toUpperCase()} `)
+    expect(await call('seed.checkPaper', { words: typed })).toEqual({ correct: true })
+    expect(await call('seed.checkPaper', { words })).toEqual({ correct: true })
+  })
+
+  // No budget: a wrong paper costs nothing, here or in the one-word check.
+  it('spends-nothing-on-a-paper-that-does-not-match', async () => {
+    await generateSeed()
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      expect(await call('seed.checkPaper', { words: ['abandon', `x${String(attempt)}`] })).toEqual({
+        correct: false,
+      })
+    }
+    expect(await call('seed.checkWord', { index: 0, word: 'nope' })).toEqual({ correct: false })
+  })
+
+  it('refuses-the-whole-paper-where-word-checking-refuses', async () => {
+    await call('wallet.import', { mnemonic: MNEMONIC, passphrase: '' })
+    await expect(call('seed.checkPaper', { words: MNEMONIC.split(' ') })).rejects.toThrow(
+      /part of creating a wallet/
+    )
+
+    await generateSeed()
+    const { words } = (await call('seed.reveal')) as { words: string[] }
+    await expect(call('seed.checkPaper', { words: 'not a list' })).rejects.toThrow(/at most 24/)
+    await expect(call('seed.checkPaper', { words: [...words, 'abandon'] })).rejects.toThrow(
+      /at most 24/
+    )
+    await expect(call('seed.checkPaper', { words: [1, 2, 3] })).rejects.toThrow(/at most 24/)
+
+    await call('seed.confirmBackup')
+    await expect(call('seed.checkPaper', { words })).rejects.toThrow(/already confirmed/)
   })
 })
 

@@ -1274,6 +1274,13 @@ export function App() {
           })
           return verdict.correct === true
         }}
+        onCheckPaper={async (words: readonly string[]) => {
+          // The daemon again, and one answer for the whole list (INV-SESS-7).
+          const verdict = await call<{ correct: boolean }>(transport, 'seed.checkPaper', {
+            words,
+          })
+          return verdict.correct === true
+        }}
         onConfirm={() => {
           const go = async (): Promise<void> => {
             await call(transport, 'seed.confirmBackup')

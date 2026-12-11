@@ -16,6 +16,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SeedScreen } from '../src/screens/SeedScreen.js'
+import { IpcCallError } from '../src/lib/client.js'
 
 afterEach(() => {
   cleanup()
@@ -250,5 +251,102 @@ describe('SeedScreen backup verification', () => {
     fireEvent.click(screen.getByTestId('seed-confirm'))
     await waitFor(() => screen.getByTestId('seed-check-error'))
     expect(screen.queryByTestId('seed-check-failed')).toBeNull()
+  })
+})
+
+/*
+ * INV-UI-121. The way on once the one-word check is closed. The daemon names
+ * that refusal WordChecksSpentError, and it is the only one the whole paper
+ * answers: no wallet, or a backup already confirmed, refuse the paper too.
+ */
+describe('the whole paper, once single words are spent', () => {
+  const SPENT = new IpcCallError({
+    code: 'WordChecksSpentError',
+    message: 'Too many words did not match, so checking one word at a time is closed.',
+  })
+
+  function openSpent(onCheckPaper: ReturnType<typeof vi.fn>) {
+    const onCheckPositions = vi.fn().mockRejectedValue(SPENT)
+    return { ...open({ onCheckPositions, onCheckPaper }), onCheckPositions }
+  }
+
+  async function reachPaper(): Promise<void> {
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check-error'))
+    expect(screen.getByTestId('seed-confirm').textContent).toBe('Type the whole paper')
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-paper'))
+  }
+
+  it('offers-the-whole-paper-once-word-checks-are-spent', async () => {
+    const onCheckPaper = vi.fn().mockResolvedValue(true)
+    const { onCheckPositions } = openSpent(onCheckPaper)
+    await reachPaper()
+    // Started without asking the daemon for positions again, which would
+    // only be refused again.
+    expect(onCheckPositions).toHaveBeenCalledTimes(1)
+    // Back to the words and forward again, without losing the way on.
+    fireEvent.click(screen.getByTestId('seed-paper-back'))
+    expect(screen.getByTestId('seed-words')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-paper'))
+  })
+
+  it('hides-the-words-only-when-the-whole-paper-matches', async () => {
+    const onCheckPaper = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const { onConfirm } = openSpent(onCheckPaper)
+    await reachPaper()
+
+    // Not until every word is in.
+    for (const word of WORDS.slice(0, -1)) typeWord(word)
+    expect(screen.getByTestId('seed-paper-submit')).toHaveProperty('disabled', true)
+    typeWord(WORDS.at(-1) ?? '')
+    fireEvent.click(screen.getByTestId('seed-paper-submit'))
+
+    // A paper that does not match: back to the list, nothing confirmed, and
+    // no word named, because the daemon did not name one.
+    await waitFor(() => screen.getByTestId('seed-paper-failed'))
+    expect(onCheckPaper).toHaveBeenLastCalledWith(WORDS)
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(screen.getByTestId('seed-words')).toBeTruthy()
+    expect(screen.queryByTestId('seed-check-error')).toBeNull()
+
+    // Typed again from the corrected paper, from the first word.
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-paper'))
+    expect(screen.getByTestId('seed-paper-submit')).toHaveProperty('disabled', true)
+    for (const word of WORDS) typeWord(word)
+    fireEvent.click(screen.getByTestId('seed-paper-submit'))
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledTimes(1)
+    })
+    expect(onCheckPaper).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers-the-whole-paper-for-no-other-refusal', async () => {
+    const onCheckPaper = vi.fn().mockResolvedValue(true)
+    open({
+      onCheckPositions: vi
+        .fn()
+        .mockRejectedValue(
+          new IpcCallError({ code: 'SessionError', message: 'No wallet is loaded.' })
+        ),
+      onCheckPaper,
+    })
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check-error'))
+    expect(screen.getByTestId('seed-confirm').textContent).toBe('Check my backup')
+    expect(screen.getByTestId('seed-check-error').textContent).not.toContain('whole paper')
+    cleanup()
+
+    // Nor when this build cannot check a paper at all.
+    openSpent(undefined as unknown as ReturnType<typeof vi.fn>)
+    fireEvent.click(screen.getByTestId('seed-ack'))
+    fireEvent.click(screen.getByTestId('seed-confirm'))
+    await waitFor(() => screen.getByTestId('seed-check-error'))
+    expect(screen.getByTestId('seed-confirm').textContent).toBe('Check my backup')
   })
 })

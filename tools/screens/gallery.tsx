@@ -56,6 +56,7 @@ import {
   QuorumAddressesScreen,
   ScanScreen,
   SeedScreen,
+  IpcCallError,
   SetupScreen,
   UnlockedScreen,
   WalletScreen,
@@ -180,6 +181,17 @@ const QUORUM_ADDRESS = 'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q
  * The official all-abandon vector at 256 bits, so it is a real mnemonic with a
  * valid checksum rather than a plausible-looking string.
  */
+/**
+ * The refusal the daemon gives once fifteen wrong words have closed the
+ * one-word check (INV-SESS-7), with the name the seed screen reads to offer
+ * the whole paper instead (INV-UI-121).
+ */
+const WORD_CHECKS_SPENT = new IpcCallError({
+  code: 'WordChecksSpentError',
+  message:
+    'Too many words did not match, so checking one word at a time is closed for this session.',
+})
+
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ' +
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ' +
@@ -657,12 +669,36 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       identity={DEVICE}
       words={MNEMONIC.split(' ')}
       fingerprint="73c5da0a"
-      onCheckPositions={async () =>
-        Promise.reject(
-          new Error('Too many words did not match, so checking is closed for this session.')
-        )
-      }
+      onCheckPositions={async () => Promise.reject(WORD_CHECKS_SPENT)}
       onCheckWord={never}
+      onCheckPaper={never}
+      onConfirm={noop}
+    />
+  ),
+  /*
+   * The whole paper typed back, empty and full, and a paper that does not
+   * match, which sends the list back under a banner that leads it as the
+   * other verdicts do (INV-UI-121).
+   */
+  'seed-paper': () => (
+    <SeedScreen
+      identity={DEVICE}
+      words={MNEMONIC.split(' ')}
+      fingerprint="73c5da0a"
+      onCheckPositions={async () => Promise.reject(WORD_CHECKS_SPENT)}
+      onCheckWord={never}
+      onCheckPaper={never}
+      onConfirm={noop}
+    />
+  ),
+  'seed-paper-wrong': () => (
+    <SeedScreen
+      identity={DEVICE}
+      words={MNEMONIC.split(' ')}
+      fingerprint="73c5da0a"
+      onCheckPositions={async () => Promise.reject(WORD_CHECKS_SPENT)}
+      onCheckWord={never}
+      onCheckPaper={async () => Promise.resolve(false)}
       onConfirm={noop}
     />
   ),
@@ -1835,6 +1871,19 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   // whether a backup is real.
   seed: [['seed-ack', 'seed-confirm']],
   'seed-check-refused': [['seed-ack', 'seed-confirm']],
+  'seed-paper': [
+    ['seed-ack', 'seed-confirm', 'seed-confirm'],
+    ['seed-ack', 'seed-confirm', 'seed-confirm', ...Array.from({ length: 24 }, () => 'word:aba')],
+  ],
+  'seed-paper-wrong': [
+    [
+      'seed-ack',
+      'seed-confirm',
+      'seed-confirm',
+      ...Array.from({ length: 24 }, () => 'word:aba'),
+      'seed-paper-submit',
+    ],
+  ],
   'seed-check-word-refused': [
     ['seed-ack', 'seed-confirm', 'kb-key-a', 'kb-key-b', 'kb-suggest-abandon', 'seed-check-submit'],
   ],
@@ -2206,6 +2255,8 @@ const IN_A_JOURNEY = new Set([
   'machine',
   'seed',
   'seed-check-refused',
+  'seed-paper',
+  'seed-paper-wrong',
   'seed-check-word-refused',
   'seed-check-wrong',
   'import',
