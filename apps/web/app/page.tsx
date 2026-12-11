@@ -303,7 +303,7 @@ export default async function Home() {
       <section className="sheet">
         <SectionHead id="root" title="Check it yourself">
           <p>
-            The root in the title block is the SHA-256 of a plain{' '}
+            The manifest root at the top of this page is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
             packages, specifications and provisioning, and the lockfile that pins every dependency),
             and the lock screen shows the same number. Build the source, run one command, compare.
@@ -329,7 +329,11 @@ export default async function Home() {
             </p>
           </div>
           <pre className="terminal" aria-label="Recomputing this build's manifest root">
-            <span className="terminal-p">$ </span>git clone {REPO_URL} &amp;&amp; cd nullroute
+            {/* Two commands, not one joined with &&: on a phone the line
+                wrapped inside the URL and left "&& cd" on a line of its own. */}
+            <span className="terminal-p">$ </span>git clone {REPO_URL}
+            {'\n'}
+            <span className="terminal-p">$ </span>cd nullroute
             {'\n'}
             <span className="terminal-p">$ </span>sha256sum -c MANIFEST.lock
             {'\n'}
