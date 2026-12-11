@@ -138,6 +138,79 @@ describe('BackupScreen', () => {
   })
 
   /**
+   * INV-UI-119. A saved wallet's seed goes out under its own passphrase,
+   * asked for on a step of its own after the file's.
+   */
+  it('asks-a-saved-wallet-for-its-passphrase-before-writing-its-seed', async () => {
+    const onCreate = vi.fn().mockResolvedValue({ backup: '{"x":1}', includesSeed: true })
+    setup({ onCreate, storedWallet: true })
+    fireEvent.click(screen.getByTestId('backup-choose-create'))
+    fireEvent.click(screen.getByTestId('backup-include-seed'))
+    fireEvent.click(screen.getByTestId('pk-key-a'))
+    expect(screen.getByTestId('backup-create-submit').textContent).toBe('Next')
+    fireEvent.click(screen.getByTestId('backup-create-submit'))
+
+    expect(screen.getByTestId('backup-unseal')).toBeTruthy()
+    expect(screen.getByTestId('backup-unseal-note').textContent).toContain(
+      'the one you unlock this wallet with'
+    )
+    expect(onCreate).not.toHaveBeenCalled()
+    expect(screen.getByTestId<HTMLButtonElement>('backup-unseal-submit').disabled).toBe(true)
+
+    fireEvent.click(screen.getByTestId('pk-key-b'))
+    fireEvent.click(screen.getByTestId('backup-unseal-submit'))
+    await waitFor(() => {
+      expect(screen.getByTestId('backup-carries-seed')).toBeTruthy()
+    })
+    expect(onCreate).toHaveBeenCalledWith('a', true, 'nullroute wallet', 'b')
+  })
+
+  /** INV-UI-119. Refused, it stays on that step and says why. */
+  it('says-why-a-saved-wallets-seed-was-not-written', async () => {
+    const onCreate = vi
+      .fn()
+      .mockRejectedValue(new Error('That is not the passphrase this wallet is sealed under.'))
+    setup({ onCreate, storedWallet: true })
+    fireEvent.click(screen.getByTestId('backup-choose-create'))
+    fireEvent.click(screen.getByTestId('backup-include-seed'))
+    fireEvent.click(screen.getByTestId('pk-key-a'))
+    fireEvent.click(screen.getByTestId('backup-create-submit'))
+    fireEvent.click(screen.getByTestId('pk-key-b'))
+    fireEvent.click(screen.getByTestId('backup-unseal-submit'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('backup-error').textContent).toContain('sealed under')
+    })
+    expect(screen.getByTestId('backup-unseal')).toBeTruthy()
+    expect(screen.queryByTestId('backup-carries-seed')).toBeNull()
+  })
+
+  /**
+   * INV-UI-119. Only a saved wallet's seed takes the extra step. Seedless, or
+   * a wallet not yet saved, which has no passphrase, writes at once.
+   */
+  it('asks-nothing-more-of-a-seedless-backup-or-an-unsaved-wallet', async () => {
+    const saved = setup({ storedWallet: true })
+    fireEvent.click(screen.getByTestId('backup-choose-create'))
+    fireEvent.click(screen.getByTestId('pk-key-a'))
+    fireEvent.click(screen.getByTestId('backup-create-submit'))
+    await waitFor(() => {
+      expect(saved.onCreate).toHaveBeenCalledWith('a', false, 'nullroute wallet')
+    })
+    cleanup()
+
+    const unsaved = setup()
+    fireEvent.click(screen.getByTestId('backup-choose-create'))
+    fireEvent.click(screen.getByTestId('backup-include-seed'))
+    fireEvent.click(screen.getByTestId('pk-key-a'))
+    fireEvent.click(screen.getByTestId('backup-create-submit'))
+    await waitFor(() => {
+      expect(unsaved.onCreate).toHaveBeenCalledWith('a', true, 'nullroute wallet')
+    })
+    expect(screen.queryByTestId('backup-unseal')).toBeNull()
+  })
+
+  /**
    * INV-UI-41. What a backup says about itself is shown before a passphrase is
    * typed, and is stated as unverified. Those fields live outside the
    * encryption so anyone holding the file could have written them.

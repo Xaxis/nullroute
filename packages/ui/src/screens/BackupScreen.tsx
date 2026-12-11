@@ -57,8 +57,15 @@ export interface BackupScreenProps {
   readonly onCreate: (
     passphrase: string,
     includeSeed: boolean,
-    label: string
+    label: string,
+    walletPassphrase?: string
   ) => Promise<{ backup: string; includesSeed: boolean }>
+  /**
+   * The open wallet is saved on this device, so writing its seed out asks
+   * for the passphrase it is sealed under first (INV-UI-119). An open wallet
+   * is not proof that the person at the device opened it.
+   */
+  readonly storedWallet?: boolean
   readonly onDescribe: (backup: string) => Promise<BackupDescription>
   readonly onRestore: (backup: string, passphrase: string) => Promise<RestoredView>
   /**
@@ -78,13 +85,14 @@ export interface BackupScreenProps {
   readonly banner?: ReactElement | null
 }
 
-type Mode = 'choose' | 'create' | 'restore'
+type Mode = 'choose' | 'create' | 'restore' | 'unseal'
 
 export function BackupScreen(props: BackupScreenProps): ReactElement {
   const {
     onCreate,
     onDescribe,
     onRestore,
+    storedWallet = false,
     initialText,
     onScan,
     onBack,
@@ -114,6 +122,7 @@ export function BackupScreen(props: BackupScreenProps): ReactElement {
     initialText === undefined || initialText === '' ? 'choose' : 'restore'
   )
   const [passphrase, setPassphrase] = useState('')
+  const [walletPassphrase, setWalletPassphrase] = useState('')
   const [includeSeed, setIncludeSeed] = useState(false)
   const [written, setWritten] = useState<{ backup: string; includesSeed: boolean } | null>(null)
   const [text, setText] = useState(initialText ?? '')
@@ -282,6 +291,74 @@ export function BackupScreen(props: BackupScreenProps): ReactElement {
     )
   }
 
+  // --- The wallet's own passphrase, before its seed is written out ----------
+  if (mode === 'unseal') {
+    return (
+      <Screen
+        title="Write a backup"
+        subtitle="The wallet's passphrase, to include its seed."
+        banner={banner}
+        nav={nav}
+        identity={identity}
+        steps={steps}
+        testId="backup-unseal"
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setError(null)
+                setWalletPassphrase('')
+                setMode('create')
+              }}
+              testId="backup-unseal-back"
+            >
+              Back
+            </Button>
+            <div className="nr-spacer" />
+            <Button
+              variant="danger"
+              disabled={walletPassphrase.length === 0 || busy}
+              onClick={() =>
+                void run(async () => {
+                  setWritten(await onCreate(passphrase, true, 'nullroute wallet', walletPassphrase))
+                })
+              }
+              testId="backup-unseal-submit"
+            >
+              {busy ? 'Writing' : 'Write a spendable backup'}
+            </Button>
+          </>
+        }
+      >
+        {error !== null && (
+          <Refusal title="Not written" testId="backup-error">
+            {error}
+          </Refusal>
+        )}
+        {busy && (
+          <Working label="Encrypting the backup" testId="backup-create-working">
+            The file is being written now, so leave the device alone until it says it is done.
+          </Working>
+        )}
+        <span className="nr-field__label">The passphrase this wallet is sealed under</span>
+        {!busy && (
+          <TextKeyboard
+            value={walletPassphrase}
+            onChange={(next) => {
+              setError(null)
+              setWalletPassphrase(next)
+            }}
+            testId="backup-wallet-passphrase"
+          />
+        )}
+        <Info testId="backup-unseal-note">
+          Not the file's passphrase: the one you unlock this wallet with. Renaming the wallet asks
+          for it too. A wrong one writes nothing and does not count toward erasing the wallet.
+        </Info>
+      </Screen>
+    )
+  }
+
   // --- Writing --------------------------------------------------------------
   if (mode === 'create') {
     return (
@@ -307,14 +384,29 @@ export function BackupScreen(props: BackupScreenProps): ReactElement {
             <Button
               variant={includeSeed ? 'danger' : 'primary'}
               disabled={passphrase.length === 0 || busy}
-              onClick={() =>
+              onClick={() => {
+                // A saved wallet's seed goes out under its own passphrase,
+                // asked for on a screen of its own: two keyboards do not fit
+                // a 480px panel, and one keyboard for two passphrases is a
+                // way to type the wrong one into each (INV-UI-119).
+                if (includeSeed && storedWallet) {
+                  setError(null)
+                  setMode('unseal')
+                  return
+                }
                 void run(async () => {
                   setWritten(await onCreate(passphrase, includeSeed, 'nullroute wallet'))
                 })
-              }
+              }}
               testId="backup-create-submit"
             >
-              {busy ? 'Writing' : includeSeed ? 'Write a spendable backup' : 'Write it'}
+              {busy
+                ? 'Writing'
+                : includeSeed
+                  ? storedWallet
+                    ? 'Next'
+                    : 'Write a spendable backup'
+                  : 'Write it'}
             </Button>
           </>
         }

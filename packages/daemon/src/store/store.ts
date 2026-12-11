@@ -418,10 +418,25 @@ export class WalletStore {
     if (!this.exists()) {
       throw new StoreError('There is no wallet here to update.')
     }
-    // Opened directly rather than through `unlock`, so the sidecar is untouched
-    // on both the success and the failure path.
-    open(this.#readEnvelope(), passphrase).dispose()
+    this.verifyPassphrase(passphrase)
     this.#writeSealed(seed, network, passphrase, registrations, identity, cosigners)
+  }
+
+  /**
+   * Check a passphrase against the sealed wallet without counting a wrong one.
+   *
+   * For a caller already holding the open wallet: renaming it, changing its
+   * passphrase, writing its seed into a backup. What these ask is whether the
+   * person at the device now is the one who opened it. The counter slows
+   * somebody guessing at a LOCKED device, and this caller is past that gate,
+   * so the envelope is opened directly rather than through `unlock` and the
+   * sidecar is untouched either way. A wrong one throws BadPassphraseError.
+   */
+  verifyPassphrase(passphrase: string): void {
+    if (!this.exists()) {
+      throw new StoreError('There is no wallet here to check a passphrase against.')
+    }
+    open(this.#readEnvelope(), passphrase).dispose()
   }
 
   /**
@@ -462,7 +477,7 @@ export class WalletStore {
     if (newPassphrase === oldPassphrase) {
       throw new StoreError('That is the passphrase it already has.')
     }
-    open(this.#readEnvelope(), oldPassphrase).dispose()
+    this.verifyPassphrase(oldPassphrase)
     // Write-then-rename, so a failure part way through leaves the wallet
     // openable under the OLD passphrase rather than under neither.
     this.#writeSealed(seed, network, newPassphrase, registrations, identity, cosigners)

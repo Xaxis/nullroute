@@ -1334,9 +1334,12 @@ const SCREENS: Record<string, () => React.ReactElement> = {
       onBack={noop}
     />
   ),
+  // A saved wallet, as on a device, so a seeded backup reaches the step that
+  // asks for the wallet's own passphrase.
   backup: () => (
     <BackupScreen
       identity={DEVICE}
+      storedWallet
       onScan={noop}
       nav={MENU}
       onCreate={never}
@@ -1782,6 +1785,16 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
     // Writing a backup that fails. One key is enough: the button is gated on
     // the passphrase being non-empty, not on it being any good.
     ['backup-choose-create', 'pk-key-a', 'backup-create-submit'],
+    // A seeded one: the wallet's passphrase, then its refusal on that step.
+    ['backup-choose-create', 'backup-include-seed', 'pk-key-a', 'backup-create-submit'],
+    [
+      'backup-choose-create',
+      'backup-include-seed',
+      'pk-key-a',
+      'backup-create-submit',
+      'pk-key-b',
+      'backup-unseal-submit',
+    ],
   ],
   'backup-create-working': [['backup-choose-create', 'pk-key-a', 'backup-create-submit']],
   // Read the file first: the passphrase field and the restore button only exist

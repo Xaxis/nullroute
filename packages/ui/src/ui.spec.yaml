@@ -664,6 +664,19 @@ invariants:
       - packages/ui/test/backup-screen.test.tsx::says-what-including-the-seed-means-before-doing-it
       - packages/ui/test/backup-screen.test.tsx::warns-again-on-the-file-that-carries-a-seed
 
+  - id: INV-UI-119
+    statement: >
+      Writing a saved wallet's seed into a backup asks for the passphrase the
+      wallet is sealed under, on a step of its own after the file's, and a
+      refusal there says why and writes nothing. A seedless backup, and the
+      seed of a wallet not yet saved, write at once. The screen asked for the
+      file's passphrase alone, so whoever found the device unlocked could
+      carry its seed away under a passphrase of their own (INV-BACKUP-8).
+    tests:
+      - packages/ui/test/backup-screen.test.tsx::asks-a-saved-wallet-for-its-passphrase-before-writing-its-seed
+      - packages/ui/test/backup-screen.test.tsx::says-why-a-saved-wallets-seed-was-not-written
+      - packages/ui/test/backup-screen.test.tsx::asks-nothing-more-of-a-seedless-backup-or-an-unsaved-wallet
+
   - id: INV-UI-41
     statement: >
       What a backup claims about itself is shown before a passphrase is typed

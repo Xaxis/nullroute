@@ -89,6 +89,7 @@ describe('the BIP-39 passphrase flag in a seeded backup', () => {
     const { backup } = (await first.call('backup.create', {
       passphrase: 'bk',
       includeSeed: true,
+      walletPassphrase: 'pw',
     })) as { backup: string }
 
     const second = fresh()

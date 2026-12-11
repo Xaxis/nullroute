@@ -450,7 +450,11 @@ Reached from **More** on the wallet screen.
 **Seedless by default.** A seedless backup carries your network, your label and
 your registered quorum descriptors, and no key. A backup with the seed is a
 second copy of the money under one passphrase; choosing it changes the button
-and says what it means first.
+and says what it means first. For a wallet saved on the device, it then asks
+for the passphrase you unlock that wallet with, as renaming does, so someone
+who finds the device unlocked cannot write your seed out under a passphrase
+of their own. A wrong one writes nothing and is not counted toward erasing
+the wallet.
 
 **A seedless restore gives you descriptors, not a working wallet**: with no
 seed, nothing can be derived or signed. The descriptors let you check whether an

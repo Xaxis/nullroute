@@ -89,6 +89,22 @@ invariants:
       - packages/daemon/test/phase4.ipc.test.ts::says-the-descriptors-were-shown-rather-than-loaded
       - packages/daemon/test/phase4.ipc.test.ts::loads-them-into-the-session-when-the-backup-carried-the-seed
 
+  - id: INV-BACKUP-8
+    statement: >
+      A backup that carries the seed of a wallet sealed on this device is
+      written only under the passphrase that wallet is sealed under, checked
+      without counting a wrong one, and a missing or wrong one writes
+      nothing. Renaming the wallet and changing its passphrase asked for it,
+      because an open wallet is not proof that the person at the device opened
+      it, and this did not: whoever found it unlocked could write the seed out
+      under a passphrase of their own. A wallet not yet saved has no passphrase
+      to ask for.
+    tests:
+      - packages/daemon/test/backup-seed-gate.ipc.test.ts::asks-a-stored-wallet-for-its-passphrase-before-writing-its-seed
+      - packages/daemon/test/backup-seed-gate.ipc.test.ts::asks-again-once-the-wallet-is-opened-from-the-card
+      - packages/daemon/test/backup-seed-gate.ipc.test.ts::asks-the-single-wallet-store-for-its-passphrase-too
+      - packages/daemon/test/backup-seed-gate.ipc.test.ts::asks-nothing-more-of-a-seedless-backup-or-an-unsaved-wallet
+
   - id: INV-BACKUP-7
     statement: >
       A backup is outside input. Edited anywhere outside its ciphertext, it is

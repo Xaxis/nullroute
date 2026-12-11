@@ -120,7 +120,12 @@ export const PARAMS: Record<string, Record<string, unknown> | undefined> = {
   'wallets.passphrase': { id: 'aaaaaaaaaaaaaaaa', oldPassphrase: PASSPHRASE, newPassphrase: 'x' },
   'wallets.destroy': { id: 'aaaaaaaaaaaaaaaa' },
   'wallets.forget': { id: 'aaaaaaaaaaaaaaaa' },
-  'backup.create': { passphrase: PASSPHRASE, includeSeed: true, label: 'Cold' },
+  'backup.create': {
+    passphrase: PASSPHRASE,
+    includeSeed: true,
+    walletPassphrase: PASSPHRASE,
+    label: 'Cold',
+  },
   'backup.describe': { backup: '{}' },
   'backup.restore': { backup: '{}', passphrase: PASSPHRASE },
   'session.heartbeat': undefined,

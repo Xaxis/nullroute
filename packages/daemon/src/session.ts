@@ -34,7 +34,8 @@
  *
  * 3. `backup.create` with `includeSeed`, which seals the seed under a
  *    passphrase the caller chooses. Explicit, flagged in the response, and
- *    guarded by `assertPersistable`. It is the one the user is warned about
+ *    guarded by `assertPersistable`, and for a stored wallet by the passphrase
+ *    it is sealed under (INV-BACKUP-8). It is the one the user is warned about
  *    on screen, in the words "a second copy of your money".
  *
  * Everything else on the IPC surface returns public material only. The test in
@@ -330,6 +331,16 @@ export class Session {
    */
   get active(): ActiveWallet | undefined {
     return this.#wallet?.active
+  }
+
+  /**
+   * Whether the open seed is sealed on this device, so its passphrase stands
+   * between a person at the device and a copy of it. Saved in this session,
+   * or loaded from the store, the single-wallet one included.
+   */
+  get stored(): boolean {
+    const wallet = this.#wallet
+    return wallet !== undefined && (wallet.active !== undefined || wallet.provenance === 'loaded')
   }
 
   /** Whether this seed is barred from reaching the disk. */

@@ -2011,11 +2011,18 @@ export function App() {
           setStage({ at: 'scan', forStage: 'backup' })
         }}
         steps={stepsFor('backup')}
-        onCreate={async (passphrase: string, includeSeed: boolean, label: string) =>
+        storedWallet={activeWallet !== null}
+        onCreate={async (
+          passphrase: string,
+          includeSeed: boolean,
+          label: string,
+          walletPassphrase?: string
+        ) =>
           call<{ backup: string; includesSeed: boolean }>(transport, 'backup.create', {
             passphrase,
             includeSeed,
             label,
+            ...(walletPassphrase === undefined ? {} : { walletPassphrase }),
           })
         }
         onDescribe={async (backup: string) =>

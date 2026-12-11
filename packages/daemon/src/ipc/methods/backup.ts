@@ -10,10 +10,11 @@
 
 import { params, requireString, optionalString } from '../params.js'
 import { createBackup, describeBackup, restoreBackup } from '../../store/backup.js'
+import { BadPassphraseError, StoreError } from '../../store/envelope.js'
 import { type HandlerContext, type MethodTable } from '../context.js'
 
 export function backupMethods(ctx: HandlerContext): MethodTable {
-  const { state, session } = ctx
+  const { state, session, requireStore, requireRegistry } = ctx
 
   return {
     /**
@@ -31,6 +32,36 @@ export function backupMethods(ctx: HandlerContext): MethodTable {
       session.assertPersistable()
       const includeSeed = params(request)['includeSeed'] === true
       const passphrase = requireString(request, 'passphrase')
+      /*
+       * A STORED WALLET'S SEED LEAVES UNDER ITS OWN PASSPHRASE (INV-BACKUP-8).
+       *
+       * Its mnemonic is never shown again once it is saved, and renaming it or
+       * changing its passphrase asks for the passphrase, because an open wallet
+       * is not proof that the person at the device opened it. This asked for
+       * nothing, so whoever found the device unlocked could write the seed out
+       * under a passphrase of their own choosing and carry the money away on a
+       * card. Checked uncounted, like those: the wallet is already open. A
+       * wallet not yet saved has no passphrase to ask for.
+       */
+      if (includeSeed && session.stored) {
+        const walletPassphrase = params(request)['walletPassphrase']
+        if (typeof walletPassphrase !== 'string' || walletPassphrase === '') {
+          throw new StoreError(
+            "Writing this wallet's seed into a backup needs the passphrase it is sealed under."
+          )
+        }
+        const active = session.active
+        const sealed = active === undefined ? requireStore() : requireRegistry().store(active.id)
+        try {
+          sealed.verifyPassphrase(walletPassphrase)
+        } catch (err) {
+          if (!(err instanceof BadPassphraseError)) throw err
+          throw new StoreError(
+            'That is not the passphrase this wallet is sealed under, so nothing was written. ' +
+              'A wrong one here does not count toward erasing the wallet.'
+          )
+        }
+      }
       return {
         backup: createBackup(
           {

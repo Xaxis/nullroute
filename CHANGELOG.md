@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Writing a saved wallet's seed into a backup asks for the
+  passphrase you unlock that wallet with, on a step after the file's own
+  (INV-BACKUP-8, INV-UI-119). Renaming a wallet already asked, because an
+  open wallet is not proof that the person at the device opened it, and the
+  backup did not: whoever found the device unlocked could write the seed out
+  under a passphrase of their own. Found by an outside review of the store.
 - **2026-12-01** The ten-minute idle lock is timed on a clock that setting
   the system time cannot move, and a clock that runs backwards locks the
   wallet (INV-IDLE-3). It was timed on the wall clock, so setting that back
