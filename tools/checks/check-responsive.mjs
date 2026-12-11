@@ -59,6 +59,9 @@ const VIEWPORTS = [
   { width: 1440, mobile: false },
 ]
 const PORT = await freePort()
+// Asked of the OS, never fixed: 9229 is Node's inspector port, and another
+// project's dev server holding it stopped make check (device-shots, 11 December).
+const DEBUG = await freePort()
 
 if (!existsSync(OUT)) {
   console.error('check-responsive: no build output at apps/web/out. Run "make web-build" first.')
@@ -224,14 +227,14 @@ async function main() {
       // The default /dev/shm in a container is too small and Chrome crashes
       // partway through rendering rather than failing cleanly.
       '--disable-dev-shm-usage',
-      '--remote-debugging-port=9223',
+      `--remote-debugging-port=${String(DEBUG)}`,
       chromeProfile('check-responsive'),
       'about:blank',
     ],
     { stdio: ['ignore', 'pipe', 'pipe'] }
   )
 
-  const wsUrl = await waitForDebugEndpoint(chrome, 9223)
+  const wsUrl = await waitForDebugEndpoint(chrome, DEBUG)
   if (!wsUrl) throw new Error('check-responsive: Chrome did not expose a debugging endpoint')
 
   const browserWs = new WebSocket(wsUrl)
@@ -239,7 +242,7 @@ async function main() {
 
   let seq = 0
   const { targetId } = await cdp(browserWs, ++seq, 'Target.createTarget', { url: 'about:blank' })
-  const targets = await (await fetch('http://127.0.0.1:9223/json/list')).json()
+  const targets = await (await fetch(`http://127.0.0.1:${String(DEBUG)}/json/list`)).json()
   const target = targets.find((t) => t.id === targetId)
 
   const page = new WebSocket(target.webSocketDebuggerUrl)

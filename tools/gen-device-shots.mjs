@@ -42,7 +42,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const GALLERY = join(ROOT, 'tools/screens/dist')
 const OUT = join(ROOT, 'apps/web/public/device')
 const PORT = await freePort()
-const DEBUG = 9229
+// Asked of the OS, never fixed: 9229 is Node's inspector port, and another
+// project's dev server holding it stopped make check (device-shots, 11 December).
+const DEBUG = await freePort()
 const check = process.argv.includes('--check')
 /** SHA-256 of MANIFEST.lock: the root the device and the site both print. */
 const MANIFEST_ROOT = createHash('sha256')

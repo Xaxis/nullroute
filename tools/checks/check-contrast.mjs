@@ -50,7 +50,9 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const DIST = join(ROOT, 'tools/screens/dist')
 const PORT = await freePort()
-const DEBUG = 9451
+// Asked of the OS, never fixed: 9229 is Node's inspector port, and another
+// project's dev server holding it stopped make check (device-shots, 11 December).
+const DEBUG = await freePort()
 /* AA. 4.5 for normal text, 3.0 where it is large enough that the eye needs
    less, which is what the `large` flag below decides. */
 const AA_NORMAL = 4.5

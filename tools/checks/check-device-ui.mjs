@@ -41,6 +41,9 @@ import {
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const DIST = join(ROOT, 'packages/ui/dist-app')
 const PORT = await freePort()
+// Asked of the OS, never fixed: 9229 is Node's inspector port, and another
+// project's dev server holding it stopped make check (device-shots, 11 December).
+const DEBUG = await freePort()
 
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error('check-device-ui: packages/ui/dist-app/index.html is missing.')
@@ -105,14 +108,14 @@ async function main() {
       // In a browser it stretched, and a browser is where this gets developed
       // and looked at. See the assertion on #root below.
       '--window-size=1280,860',
-      '--remote-debugging-port=9328',
+      `--remote-debugging-port=${String(DEBUG)}`,
       chromeProfile('check-device-ui'),
       'about:blank',
     ],
     { stdio: ['ignore', 'pipe', 'pipe'] }
   )
 
-  const wsUrl = await waitForDebugEndpoint(chrome, 9328)
+  const wsUrl = await waitForDebugEndpoint(chrome, DEBUG)
 
   const browserWs = new WebSocket(wsUrl)
   await new Promise((resolve) => browserWs.addEventListener('open', resolve, { once: true }))

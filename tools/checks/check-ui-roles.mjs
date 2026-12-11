@@ -45,7 +45,9 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const DIST = join(ROOT, 'tools/screens/dist')
 const PORT = await freePort()
-const DEBUG = 9461
+// Asked of the OS, never fixed: 9229 is Node's inspector port, and another
+// project's dev server holding it stopped make check (device-shots, 11 December).
+const DEBUG = await freePort()
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
