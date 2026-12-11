@@ -250,7 +250,7 @@ profile, leaves out a requirement some case checks
 
 ## nullroute's results
 
-`make conformance` today: all 167 cases pass, with no SHOULD missed, and
+`make conformance` today: all 168 cases pass, with no SHOULD missed, and
 [`known-failures/nullroute.json`](known-failures/nullroute.json) is empty.
 Five requirements have failed and been fixed, which is what the list is for:
 
@@ -334,7 +334,7 @@ screens draw. A value no screen shows is left out, and the case that checks it
 fails. It needs the network once, so it is not part of `make check`.
 
 The last run, which the website shows, is
-[`results/seedsigner.json`](results/seedsigner.json): 78 cases pass, 60 are
+[`results/seedsigner.json`](results/seedsigner.json): 78 cases pass, 61 are
 listed findings, and 29 are not run, because SeedSigner has no manifest, does
 not write BBQr and shows no bit count on its dice screen. Every finding is in
 [`known-failures/seedsigner.json`](known-failures/seedsigner.json) with the
@@ -412,7 +412,7 @@ Signatures come from embit's pure-Python secp256k1; the device signs with
 MaixPy's C module, which this does not run.
 
 The last run, which the website shows, is
-[`results/krux.json`](results/krux.json): 85 cases pass, 50 are listed
+[`results/krux.json`](results/krux.json): 85 cases pass, 51 are listed
 findings, and 32 are not run, because Krux has no manifest, its dice page
 shows a Shannon estimate rather than the profile's bit count, and its UR
 decoder is a C extension this does not build. Every finding is in

@@ -437,6 +437,13 @@
       "reason": "The review shows no sighash, and Approve signs: embit signs the input asking for ALL and skips the one asking for SINGLE (embit/psbt.py lines 969-977), and PSBTFinalizeView counts one new signature and shows the signed QR (views/psbt_views.py lines 1139-1151). Nothing says the second input was left unsigned"
     },
     {
+      "file": "review-sighash.json",
+      "case": "segwit-v0-undefined-0x41",
+      "check": "sighash.outputs",
+      "requirement": "SP-REV-8",
+      "reason": "As segwit-v0-undefined-0x04. embit compares the whole stated type with ALL (embit/psbt.py lines 963-977), so 0x41 is not taken for ALL and nothing is signed"
+    },
+    {
       "file": "review-timelocks.json",
       "case": "no-locktime-signals-rbf",
       "check": "locktime",

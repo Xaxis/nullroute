@@ -346,6 +346,13 @@
       "reason": "As segwit-v0-none: no screen shows the sighash type"
     },
     {
+      "file": "review-sighash.json",
+      "case": "segwit-v0-undefined-0x41",
+      "check": "sighash.outputs",
+      "requirement": "SP-REV-8",
+      "reason": "As segwit-v0-none. check_sighash compares the whole stated type (psbt.py lines 495-501), so 0x41 is refused as \"Input 0 has non-standard sighash type: 0x41\" rather than taken for ALL"
+    },
+    {
       "file": "review-timelocks.json",
       "case": "no-locktime-signals-rbf",
       "check": "locktime",

@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** The signer profile's sighash vectors include type 0x41,
+  which Bitcoin does not define and whose low five bits read as ALL, so a
+  signer that masks the type before naming it now fails a case. nullroute
+  did until INV-PSBT-29. SeedSigner and Krux compare the whole value and sign
+  nothing; neither shows the sighash type, which both already failed. The
+  kit has 168 cases.
 - **2026-12-01** The PSBT screen names the sighash this device's own
   signatures commit to, and refuses outright what no override could sign
   (INV-PSBT-31). It named the first type any input stated, so another

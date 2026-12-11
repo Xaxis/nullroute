@@ -2,7 +2,7 @@
   "format": "signer-profile-conformance-report",
   "version": 1,
   "adapter": "SeedSigner 5f321768 with embit 0.8.0",
-  "vectorsSha256sums": "8a6349aa7b05e4a7fe909f8c34d138fe59e457f8fa2fe86e739ac83b1928bf4c",
+  "vectorsSha256sums": "ed0bd9b1a51e0e358fe0fb582da039d1bb99087a9a4fa3fb6141f6d49055d92b",
   "only": null,
   "files": [
     {
@@ -159,9 +159,9 @@
         "SP-REV-23"
       ],
       "operation": "review",
-      "cases": 13,
+      "cases": 14,
       "pass": 0,
-      "known": 13,
+      "known": 14,
       "fail": 0,
       "notRun": 0
     },
@@ -228,12 +228,12 @@
   ],
   "totals": {
     "pass": 78,
-    "known": 60,
+    "known": 61,
     "fail": 0,
     "notRun": 29,
     "advisories": 3
   },
-  "knownFailures": 94,
+  "knownFailures": 95,
   "stale": 0,
   "passed": false
 }

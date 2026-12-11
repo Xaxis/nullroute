@@ -433,6 +433,40 @@
           "ALL"
         ]
       }
+    },
+    {
+      "id": "segwit-v0-undefined-0x41",
+      "operation": "review",
+      "requirements": [
+        "SP-REV-8",
+        "SP-REV-23"
+      ],
+      "level": "MUST",
+      "description": "One owned input requesting sighash type 0x41, which Bitcoin does not define. Its low five bits read as ALL, and it MUST NOT be named or treated as ALL. Anything other than ALL or DEFAULT MUST block signing.",
+      "input": {
+        "psbt": "cHNidP8BAFICAAAAAf8U7/o9C7QTtOuAk2+075uB/AeJi+PFlzwNHCDgo07KAAAAAAD9////AfDKBSoBAAAAFgAUQw5GZYs+Gybq3E8Lhc2sCJVGyfUAAAAAAAEAhAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AwEiAP7///8CAPIFKgEAAAAWABTAzrzWw9PKjHXcXsYuvlUzDvkQ4gAAAAAAAAAAJmokqiGp7eL2HD9x0d79P6mZ36NpU3VcaQaJeZlitIvr2DaXToz5IQAAAAEBHwDyBSoBAAAAFgAUwM681sPTyox13F7GLr5VMw75EOIBAwRBAAAAIgYDMNVP0N1CCm5fjTYk9fNILK41D3nV8HU79b7vnC2RrzwYc8XaClQAAIAAAACAAAAAgAAAAAAAAAAAAAA=",
+        "context": "abandon-mainnet"
+      },
+      "expected": {
+        "verdictIn": [
+          "block-until-override",
+          "refuse"
+        ],
+        "sighash": {
+          "outputs": "unrecognised"
+        }
+      },
+      "sources": [
+        "verdict: SP-REV-23 text",
+        "sighash meaning: BIP-143 (hashPrevouts, hashOutputs, lines 58-68) for segwit v0 and BIP-341 (hash_type rules, lines 93-127) for taproot; Core decodepsbt names the type as recorded below",
+        "undefined: Bitcoin Core v31.1 src/script/interpreter.cpp lines 190 to 199 (IsDefinedHashtypeSignature clears only the ANYONECANPAY bit, then accepts 1 to 3; applied under SCRIPT_VERIFY_STRICTENC, line 212) and line 1516 (taproot accepts 0x00 to 0x03 and 0x81 to 0x83 only)"
+      ],
+      "bitcoinCore": {
+        "fee": "0.00010000",
+        "sighash": [
+          ""
+        ]
+      }
     }
   ],
   "bitcoinCore": "/Satoshi:31.1.0/",

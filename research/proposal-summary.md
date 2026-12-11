@@ -92,7 +92,7 @@ Output of `make verify` on this branch:
 | Invariants | 423 invariants bound to 1215 tests, each of which ran and passed; 1537 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 476 files, root `30a32a37acea06d86244349b815fa9613254b988b3e565fffa7c3591a6b56603`, and no tracked file under those paths left out |
+| Integrity | 476 files, root `4a828c4322463d7906e8ae2dd8641e58936171cb628c7c887b091b649bcb6070`, and no tracked file under those paths left out |
 
 Totals: 43 specs, 423 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
@@ -158,7 +158,7 @@ UNTESTABLE with the reason.
 [`conformance/`](../conformance/README.md) turns the testable part into
 something a second implementation can run:
 
-- **Vectors.** Seventeen JSON files, 167 cases, in
+- **Vectors.** Seventeen JSON files, 168 cases, in
   [`spec/vectors/signer-profile/`](../spec/vectors/signer-profile/SHA256SUMS),
   pinned by a `SHA256SUMS` file that coreutils can check.
 - **Expected values from outside nullroute.** Bitcoin Core 31.1 on regtest,
@@ -261,7 +261,7 @@ Raspberry Pi, and it does not mean reviewed by anyone but the author.
 | Derivation, addresses and signatures agree with a second implementation | `make test-differential` | `bitcoinjs-lib` |
 | Signatures are deterministic | `make test-repro` signs one PSBT 100 times | Byte comparison against libsecp256k1 |
 | Signatures match an outside implementation, ECDSA and Schnorr | `sign-deterministic.json` in `make conformance`: six transactions, every byte | Bitcoin Core 31.1's test framework and wallet; every signed transaction accepted by Core's mempool |
-| The signer profile's testable requirements | `make conformance`: all 167 cases pass, no SHOULD is missed | Bitcoin Core 31.1 regtest, BIP texts, coreutils, Coinkite's BBQr code |
+| The signer profile's testable requirements | `make conformance`: all 168 cases pass, no SHOULD is missed | Bitcoin Core 31.1 regtest, BIP texts, coreutils, Coinkite's BBQr code |
 | A wallet can be recovered and spent without nullroute | `make test-recovery-drill` (INV-INTEROP-1) | Bitcoin Core on regtest |
 | The manifest root is recomputable | The three commands above | coreutils (`shasum` on macOS) |
 | Dice to seed | INV-DICE-1 to INV-DICE-8, and `dice-to-entropy.json` | `printf \| sha256sum`; BIP-39 checked against the Trezor vectors |

@@ -460,9 +460,10 @@ any value the signer does not recognise, and a transaction whose inputs do not
 all request the same type. BIP-174 requires the refusal where the signer finds
 a type unacceptable ("If unacceptable, they must fail", line 435); this profile
 fixes which types are acceptable. Check: vector `review-sighash.json` (0x00,
-0x01, 0x02, 0x03, 0x81, 0x82, 0x83, an undefined value such as 0x04, and a
-mixed set); vector `sign-override.json` (signing a `SIGHASH_NONE` input stays
-blocked until a single-use override); nullroute INV-PSBT-3.
+0x01, 0x02, 0x03, 0x81, 0x82, 0x83, an undefined value such as 0x04, 0x41,
+whose low five bits read as ALL, and a mixed set); vector `sign-override.json`
+(signing a `SIGHASH_NONE` input stays blocked until a single-use override);
+nullroute INV-PSBT-3, INV-PSBT-29.
 
 **SP-REV-24.** A transaction with no input the signer owns MUST NOT be signable,
 and the screen MUST say why. A signing attempt that produces no signature MUST
@@ -529,7 +530,7 @@ Reproducing a signature".
 | SP-REV-20 | Met | INV-UI-11 |
 | SP-REV-21 | Met in tests; unverified on the panel | INV-UI-103 |
 | SP-REV-22 | Met | INV-UI-13, INV-UI-62, INV-SIG-3; `sign-override.json` checks that the override applies to one signature and is not stored |
-| SP-REV-23 | Met | INV-PSBT-3 |
+| SP-REV-23 | Met | INV-PSBT-3, INV-PSBT-29 |
 | SP-REV-24 | Met | INV-PSBT-14, INV-UI-14, INV-SIG-4 |
 | SP-REV-25 | Met | INV-PSBT-14 |
 | SP-REV-26 | Met | INV-UI-14 |
@@ -959,3 +960,4 @@ scope", restated without the nullroute specifics.
 | 0.1 | 23 November 2026 | Vector file `review-outputs.json` added for SP-REV-5, which had no portable check: full addresses of every length and form, BIP-350 future witness versions, and the whole script of an output with no address. Writing it showed nullroute failing its own row: the screen said "no address (raw script)" without the script, and a future witness version was shown as having no address. Both fixed; the row had said Met |
 | 0.1 | 23 November 2026 | Check lines name every vector file that checks the requirement. SP-ENT-7, SP-REV-3, SP-REV-14, SP-REV-23 and SP-REV-25 were checked by vectors their text did not mention; `make conformance` now fails when a Check line or the kit's coverage table leaves one out |
 | 0.1 | 29 November 2026 | SP-REV-15 added: a BIP-68 relative lock that consensus enforces MUST be shown for each input that sets one, and none shown where consensus applies none. SP-REV-9 covered `nLockTime` and replaceability only, so a signer could meet every requirement and show a transaction that cannot confirm for a year as merely replaceable, as nullroute did until INV-PSBT-21. Vector file `review-relative-locks.json` added, each case checked against Bitcoin Core's mempool, which refuses exactly the ones whose lock the coin has not yet met |
+| 0.1 | 1 December 2026 | One case added to `review-sighash.json` for SP-REV-23: sighash type 0x41, ALL with Bitcoin Cash's FORKID bit, which Bitcoin does not define. Its low five bits read as ALL, and nullroute named it SIGHASH_ALL in the warning that refused it until INV-PSBT-29. SeedSigner and Krux compare the whole value and sign nothing. No requirement changed |

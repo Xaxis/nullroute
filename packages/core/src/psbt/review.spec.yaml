@@ -223,7 +223,7 @@ vectors:
     source: conformance/README.md; run by make conformance
   - name: Signer profile SP-REV-8, SP-REV-23, sighash
     file: spec/vectors/signer-profile/review-sighash.json
-    sha256: d5ca6c588b60fa8d885c5ccb32e4b27074a6f609e6731de9ddef252a17e37fd4
+    sha256: 315e25ff7da46925efa552804b779b260f762de513080bcc28c04eb11e52950f
     source: conformance/README.md; run by make conformance
   - name: Signer profile SP-REV-9, locktime and replaceability
     file: spec/vectors/signer-profile/review-timelocks.json

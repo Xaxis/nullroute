@@ -813,6 +813,24 @@ relative_case('zero-count',
               'review MUST NOT show a lock.',
               [0x00400000], 2, [], [SRC_ZERO])
 
+# ---------------------------------------------------------------- sighash read by its low bits (SP-REV-23)
+# Added last, after the relative locks, so it takes the next coin and moves no
+# other case's. 0x41 is ALL with Bitcoin Cash's FORKID bit, a type Bitcoin does
+# not define. Its low five bits read as ALL, and a signer that masks the type
+# before naming it calls it ALL: nullroute did, until INV-PSBT-29. Core's check
+# of the type is STRICTENC, a policy flag on segwit v0 (interpreter.cpp,
+# IsDefinedHashtypeSignature), and consensus on taproot (line 1516).
+SEM[0x41] = {'outputs': 'unrecognised'}
+p = set_sighash(build([coin('ours.w')], [(pay(130), 'rest')]), [0x41])
+case(S, 'segwit-v0-undefined-0x41', ['SP-REV-8', 'SP-REV-23'],
+     'One owned input requesting sighash type 0x41, which Bitcoin does not define. Its low five bits read as '
+     'ALL, and it MUST NOT be named or treated as ALL. Anything other than ALL or DEFAULT MUST block signing.',
+     p, {'verdictIn': NOT_ALLOW, 'sighash': SEM[0x41]},
+     ['verdict: SP-REV-23 text', SRC_SEM,
+      'undefined: Bitcoin Core v31.1 src/script/interpreter.cpp lines 190 to 199 (IsDefinedHashtypeSignature '
+      'clears only the ANYONECANPAY bit, then accepts 1 to 3; applied under SCRIPT_VERIFY_STRICTENC, line 212) '
+      'and line 1516 (taproot accepts 0x00 to 0x03 and 0x81 to 0x83 only)'])
+
 for name, cases in files.items():
     doc = json.load(open(f'{OUT}/{name}'))
     doc['bitcoinCore'] = CORE
