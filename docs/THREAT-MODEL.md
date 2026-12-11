@@ -441,6 +441,87 @@ how much bitcoin you own are all outside what any device can fix.
 
 ---
 
+## Quantum computers
+
+A large enough quantum computer running Shor's algorithm would compute a
+secp256k1 private key from its public key. Every Bitcoin signature today,
+nullroute's included, rests on that being infeasible. No such machine is known
+to exist, estimates of when one might range from years to never, and this
+document takes no position on the date. NIST does not wait for one: its final
+transition report schedules ECDSA, with every other quantum-vulnerable
+signature algorithm, to be deprecated after 2030 and disallowed after 2035
+under its standards ([NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final),
+October 2026, Table 2).
+
+This section says what such a machine would break, where your keys are exposed
+to it, what nullroute does about it, and what it does not.
+
+### What would break, and what would not
+
+| Primitive | Used here for | Against a quantum computer |
+| --- | --- | --- |
+| secp256k1, ECDSA and Schnorr | Every key and every signature | Broken. The private key follows from the public key. |
+| SHA-256, HMAC-SHA-512 | Dice entropy, BIP-32 derivation, the manifest | Weakened, not broken. Grover's algorithm square-roots a brute-force search, and 256 bits leaves 128. |
+| AES-256-GCM under Argon2id | The sealed seed on the card | Weakened, not broken. NIST puts AES-256 in its highest post-quantum category (NIST IR 8547, Table 1). Your passphrase stays the weak point, as it is today. |
+
+So the encryption at rest is not where the exposure is. Do not read that as
+"the backup is quantum-proof": the seed it protects still derives secp256k1
+keys, and a key is only as safe as the moment its public half becomes known.
+
+### Where your public keys become known
+
+- **Taproot (P2TR) outputs.** The output script is the public key, tweaked. It
+  is on chain from the moment the coins arrive, for as long as they stay.
+- **SegWit v0 and legacy outputs** (P2WPKH, P2SH-P2WPKH, P2PKH, and P2WSH
+  multisig). The output commits to a hash of the key or script. The keys appear
+  in the transaction that spends it, first in the mempool and then on chain.
+  Coins still sitting at an address whose key has appeared are exposed from
+  then on.
+- **Extended public keys and descriptors.** Anyone holding an xpub can compute
+  every public key in that account, spent or not. BIP-360's own text says so:
+  "Extended public keys... and wallet descriptors also reveal quantum vulnerable
+  public key information." Every watch-only wallet, coordinator, cloud backup
+  and support ticket you have given one to holds that.
+- **Reused addresses.** One spend exposes the key for everything else paid to
+  that address.
+
+### What nullroute does about it
+
+Today, nothing beyond telling you this. It signs with secp256k1 because that is
+the only thing Bitcoin accepts: no post-quantum output type is active on the
+network. Two proposals are in the BIPs repository, both in Draft status:
+[BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki)
+(Pay-to-Merkle-Root, a Taproot-like output with the key path removed, which
+protects coins whose key has not appeared but adds no post-quantum signature
+yet) and [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
+(a plan to migrate and eventually sunset legacy signatures). nullroute will not
+offer an output type before the network enforces it, because coins sent to a
+script nobody enforces are protected by nothing.
+
+Planned, not built:
+
+- Labelling each address type, on the device, with when its key reaches the
+  chain: at once for Taproot, at the first spend for the others.
+- Warning on review when a transaction pays to a script one of its own inputs
+  spends from, which is address reuse within one transaction.
+- Saying on every xpub and descriptor export what the export reveals.
+- Signing releases with a hash-based signature (SLH-DSA, FIPS 205) beside the
+  classical one, once releases are signed at all. None is signed today.
+
+### What you can do now
+
+- Do not reuse addresses.
+- Share an xpub or descriptor only with software that needs it, and count each
+  copy as an exposure.
+- For savings you will not touch for years, a SegWit v0 address (P2WPKH, or a
+  P2WSH quorum) keeps the keys off chain until you spend, where Taproot puts
+  one on chain at once. This is a trade, not a free choice: Taproot spends are
+  smaller and more private, the protection ends the moment you spend, and a
+  machine fast enough to work inside the time a transaction waits in the
+  mempool defeats it anyway. Reasonable people weigh it differently.
+
+---
+
 ## What the air gap does and does not do
 
 ### What crosses, and in which direction
@@ -537,7 +618,9 @@ keep your wallet software on a separate machine.
 
 Stated so they can be challenged:
 
-- SHA-256, HMAC-SHA-512, and secp256k1 are not broken.
+- SHA-256, HMAC-SHA-512, and secp256k1 are not broken. secp256k1 would fall to
+  a large enough quantum computer, and none is known to exist: see
+  [Quantum computers](#quantum-computers).
 - Argon2id with the configured parameters makes an offline PIN attack expensive
   enough to matter. This assumption weakens over time as hardware improves, and
   it is worthless if your PIN is short.

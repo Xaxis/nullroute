@@ -15,6 +15,13 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-10** docs/THREAT-MODEL.md says what a large enough quantum
+  computer would break here and what it would not: every secp256k1 key whose
+  public half is known, but not SHA-256 or the AES-256 seal on the card. It
+  says where each output type and each xpub or descriptor makes a key public,
+  that no post-quantum output type is active on the network (BIP-360 and
+  BIP-361 are both Draft), and that NIST IR 8547 schedules ECDSA to be
+  disallowed under its standards after 2035.
 - **2026-12-01** Erasing a wallet overwrites its sealed file in the blocks that
   held it, and changing the passphrase, saving a quorum or renaming a wallet
   overwrites the copy each one replaced (INV-STORE-12). Erasing wrote the file
