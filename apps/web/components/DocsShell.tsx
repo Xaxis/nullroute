@@ -194,11 +194,16 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
   const next = index >= 0 ? book.pages[index + 1] : undefined
   if (prev === undefined && next === undefined) return null
   return (
-    <nav aria-label="Pages" className="mt-14 grid gap-3 sm:grid-cols-2">
+    // Ruled like the rest of the site, not two boxed cards: an ink rule, and
+    // each way on under a label in the table heads' style.
+    <nav
+      aria-label="Pages"
+      className="mt-14 grid gap-x-8 border-t-[1.5px] border-ink sm:grid-cols-2"
+    >
       {prev !== undefined ? (
-        <Link href={prev.href} className="card px-5 py-4">
-          <span className="block font-sans text-[0.75rem] text-muted">Previous</span>
-          <span className="mt-1 block font-sans font-semibold text-ink leading-snug">
+        <Link href={prev.href} className="group block py-4">
+          <span className="label block">Previous</span>
+          <span className="mt-1.5 block font-sans font-semibold text-ink leading-snug group-hover:text-link">
             {prev.title}
           </span>
         </Link>
@@ -206,9 +211,12 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
         <span />
       )}
       {next !== undefined ? (
-        <Link href={next.href} className="card px-5 py-4 sm:text-right">
-          <span className="block font-sans text-[0.75rem] text-muted">Next</span>
-          <span className="mt-1 block font-sans font-semibold text-ink leading-snug">
+        <Link
+          href={next.href}
+          className="group block border-t border-line py-4 sm:border-t-0 sm:text-right"
+        >
+          <span className="label block">Next</span>
+          <span className="mt-1.5 block font-sans font-semibold text-ink leading-snug group-hover:text-link">
             {next.title}
           </span>
         </Link>

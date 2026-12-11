@@ -34,8 +34,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * A chapter's front page: what it covers, anything the file says before its
- * first section, and every section as a card. The contents of one file, laid
- * out so a reader picks the page they came for instead of scrolling to it.
+ * first section, and every section with what it says. The contents of one
+ * file, laid out so a reader picks the page they came for instead of
+ * scrolling to it.
  */
 export default async function ChapterPage({ params }: Props) {
   const { slug } = await params
@@ -58,10 +59,11 @@ export default async function ChapterPage({ params }: Props) {
           <div className="prose-doc mt-8" dangerouslySetInnerHTML={{ __html: chapter.introHtml }} />
         )}
 
-        {/* The sections, with what each says, where the sidebar does not list
-            them: under lg, or on a chapter with no introduction of its own,
-            which would otherwise be a title and nothing to read. */}
-        <div className={chapter.introHtml.trim() === '' ? undefined : 'lg:hidden'}>
+        {/* The sections, with what each says, at every width. Hidden beside
+            the sidebar's list, a chapter page on a desktop was its intro and
+            a Next link; the sidebar names the sections and only this says
+            what is in them. */}
+        <div>
           <h2 className="mt-10 font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
             In this chapter
           </h2>

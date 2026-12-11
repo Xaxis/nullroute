@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
-import { A, C, Prose, Ruled, Section } from '../../components/report'
+import { A, C, Ruled } from '../../components/report'
+import { SectionHead } from '../../components/SectionHead'
 
 export const metadata: Metadata = {
   title: 'About',
@@ -39,8 +40,10 @@ const HELP: readonly (readonly [string, string])[] = [
 ]
 
 /**
- * What a reader looking for the project's footing wants in one glance. Every
- * value is a link to where it is stated in full, or a fact this page states.
+ * What a reader looking for the project's footing wants in one glance, as a
+ * title block like the front page's. Every value is a link to where it is
+ * stated in full, or a fact this page states. Contact is not one of them: the
+ * footer and the section on help both link it.
  */
 const FACTS: readonly (readonly [string, ReactNode])[] = [
   [
@@ -64,12 +67,6 @@ const FACTS: readonly (readonly [string, ReactNode])[] = [
       Security policy
     </A>,
   ],
-  [
-    'Contact',
-    <A key="c" href="/contact">
-      Contact
-    </A>,
-  ],
 ]
 
 export default function AboutPage() {
@@ -82,99 +79,91 @@ export default function AboutPage() {
           most difference.
         </p>
       </PageHead>
-      <div className="frame">
-        <div className="grid gap-x-16 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <aside
-            aria-label="The project at a glance"
-            className="border-b border-line py-10 lg:order-last lg:sticky lg:top-16 lg:self-start lg:border-b-0 lg:py-14"
-          >
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 text-[0.9375rem] lg:grid-cols-1">
-              {FACTS.map(([term, value]) => (
-                <div key={term} className="min-w-0">
-                  <dt className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-muted">
-                    {term}
-                  </dt>
-                  <dd className="mt-1 text-ink">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
-          <div className="min-w-0">
-            <Section title="Who maintains it" id="who">
-              <Prose>
-                <p>
-                  nullroute is written and maintained by{' '}
-                  <A href="https://github.com/Xaxis" external>
-                    Xaxis
-                  </A>
-                  , in public on{' '}
-                  <A href={REPO_URL} external>
-                    GitHub
-                  </A>
-                  , under the MIT licence. One person has written it, and so far only that person
-                  has reviewed it. That is the main reason to keep real money off it, and the reason
-                  an outside review is the milestone after hardware bring-up.
-                </p>
-                <p>
-                  Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>
-                  : the spec is written with the code, every invariant names a test that exists, and
-                  no dependency is added without a written reason, because every package is attack
-                  surface on a device that holds keys.
-                </p>
-              </Prose>
-            </Section>
 
-            <Section title="If the project stops" id="stops">
-              <Prose>
-                <p>
-                  Nothing. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor,
-                  and that is a rule rather than a habit: a feature that would make funds
-                  recoverable only by nullroute is forbidden (INV-INTEROP-1). The recovery drill
-                  restores and spends single-key wallets in all four script types and 2-of-3 quorums
-                  in <C>wsh</C> and taproot with Bitcoin Core alone, on every push to <C>main</C>.
-                </p>
-                <p>
-                  The signer profile and its vectors stand on their own too. They are JSON, pinned
-                  by a <C>SHA256SUMS</C> that coreutils checks, and the runner uses nothing but Node
-                  built-ins. Any signer can be held to them whether or not this device exists.
-                </p>
-              </Prose>
-            </Section>
-
-            <Section title="Where help is worth most" id="help">
-              <Ruled items={HELP} />
-              <Prose className="mt-8">
-                <p>
-                  Report a flaw privately through the <A href="/docs/security">security policy</A>.
-                  Code is an issue or a pull request on{' '}
-                  <A href={REPO_URL} external>
-                    GitHub
-                  </A>
-                  , and anything else, from a question to a review offer, goes through the{' '}
-                  <A href="/contact">contact page</A>.
-                </p>
-              </Prose>
-            </Section>
-
-            <Section title="Licence" id="licence">
-              <Prose>
-                <p>
-                  The repository is MIT licensed. The official BIP test vectors in it are copies,
-                  and keep the terms of the BIPs they come from, and the wallet exports in{' '}
-                  <A href="/docs/interop">spec/interop</A> stay under Sparrow&rsquo;s Apache 2.0,
-                  its licence beside them. The typefaces on this site are IBM Plex under the SIL
-                  Open Font Licence and DejaVu Sans Mono under its own free licence, self-hosted,
-                  with the licence texts beside the files.{' '}
-                  <Link href="/docs/contributing" className="link">
-                    How to contribute
-                  </Link>
-                  .
-                </p>
-              </Prose>
-            </Section>
-          </div>
-        </div>
+      <div className="sheet">
+        <dl className="titleblock titleblock--facts" aria-label="The project at a glance">
+          {FACTS.map(([term, value]) => (
+            <div key={term} className="min-w-0">
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
+
+      <section className="sheet" id="who" aria-labelledby="who-title">
+        <SectionHead id="who-title" title="Who maintains it">
+          <p>
+            nullroute is written and maintained by{' '}
+            <A href="https://github.com/Xaxis" external>
+              Xaxis
+            </A>
+            , in public on{' '}
+            <A href={REPO_URL} external>
+              GitHub
+            </A>
+            , under the MIT licence. One person has written it, and so far only that person has
+            reviewed it. That is the main reason to keep real money off it, and the reason an
+            outside review is the milestone after hardware bring-up.
+          </p>
+          <p>
+            Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>: the
+            spec is written with the code, every invariant names a test that exists, and no
+            dependency is added without a written reason, because every package is attack surface on
+            a device that holds keys.
+          </p>
+        </SectionHead>
+      </section>
+
+      <section className="sheet" id="stops" aria-labelledby="stops-title">
+        <SectionHead id="stops-title" title="If the project stops">
+          <p>
+            Nothing. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor, and that
+            is a rule rather than a habit: a feature that would make funds recoverable only by
+            nullroute is forbidden (INV-INTEROP-1). The recovery drill restores and spends
+            single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C> and taproot
+            with Bitcoin Core alone, on every push to <C>main</C>.
+          </p>
+          <p>
+            The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}
+            <C>SHA256SUMS</C> that coreutils checks, and the runner uses nothing but Node built-ins.
+            Any signer can be held to them whether or not this device exists.
+          </p>
+        </SectionHead>
+      </section>
+
+      <section className="sheet" id="help" aria-labelledby="help-title">
+        <SectionHead id="help-title" title="Where help is worth most">
+          <p>
+            Report a flaw privately through the <A href="/docs/security">security policy</A>. Code
+            is an issue or a pull request on{' '}
+            <A href={REPO_URL} external>
+              GitHub
+            </A>
+            , and anything else, from a question to a review offer, goes through the{' '}
+            <A href="/contact">contact page</A>.
+          </p>
+        </SectionHead>
+        <div className="sheet-body">
+          <Ruled items={HELP} />
+        </div>
+      </section>
+
+      <section className="sheet" id="licence" aria-labelledby="licence-title">
+        <SectionHead id="licence-title" title="Licence">
+          <p>
+            The repository is MIT licensed. The official BIP test vectors in it are copies, and keep
+            the terms of the BIPs they come from, and the wallet exports in{' '}
+            <A href="/docs/interop">spec/interop</A> stay under Sparrow&rsquo;s Apache 2.0, its
+            licence beside them. The typefaces on this site are IBM Plex under the SIL Open Font
+            Licence and DejaVu Sans Mono under its own free licence, self-hosted, with the licence
+            texts beside the files.{' '}
+            <Link href="/docs/contributing" className="sheet-link">
+              How to contribute
+            </Link>
+          </p>
+        </SectionHead>
+      </section>
     </>
   )
 }

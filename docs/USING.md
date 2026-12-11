@@ -1,7 +1,5 @@
 # Using the device
 
-What each screen is for, what it refuses, and why.
-
 The device is a fixed touchscreen with no cursor, no keyboard and no page
 scrolling: 800x480 on the 7 inch panel, and as narrow as 360 pixels in portrait
 on the 4 and 5 inch ones. Every screen is laid out to fit each supported panel,
@@ -112,6 +110,9 @@ someone guessing at a device they picked up, not someone who copied the card
 first. Against them, the passphrase is the real protection.
 
 ## Several wallets on one device
+
+One card holds up to eight wallets, each sealed under its own passphrase, and
+the lock screen lists them to pick from.
 
 **Every word on the picker before you enter a passphrase is unverified.** Names,
 colours and networks come from a file beside each sealed blob, which anyone who
@@ -456,7 +457,8 @@ would tell someone holding the card who your cosigners are.
 
 ## Everything else
 
-Reached from **More** on the wallet screen.
+The screens behind **More** on the wallet screen: switching wallets, checking
+the device, proofs, backups, labels and child seeds.
 
 | Screen | What it is |
 | --- | --- |
@@ -739,7 +741,10 @@ misread loud before it ships, and entries no screen renders are removed.
 
 ## What the device refuses
 
-Collected in one place, because the refusals are the design:
+The device refuses to start without a passing verification report for the code
+it runs, to store words you have not confirmed writing down, and to sign past a
+blocking warning without a tick. Every refusal is collected here, because the
+refusals are the design:
 
 - To start, unless a passing verification report describes the `MANIFEST.lock` it
   is running with (INV-BUILD-1). It compares that one hash; the file contents are

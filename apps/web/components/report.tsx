@@ -86,14 +86,15 @@ export function Ruled({
 }) {
   return (
     // An ink rule over the first row, as every ruled table on the site has,
-    // as wide as the section rule above it, so the right edges agree. No rule
-    // under the last row: every Ruled ends its section, and the next opens
-    // with its own.
+    // as wide as the section rule above it, so the right edges agree. From
+    // lg the columns are the sheet head's 4 and 8, so each text starts where
+    // the section's lead does. No rule under the last row: every Ruled ends
+    // its section, and the next opens with its own.
     <dl className={`border-t-[1.5px] border-ink ${className}`}>
       {items.map(([term, text]) => (
         <div
           key={term}
-          className="grid gap-1.5 border-b border-line py-5 last:border-b-0 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8"
+          className="grid gap-1.5 border-b border-line py-5 last:border-b-0 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-6"
         >
           <dt className="font-sans text-[0.9375rem] font-semibold text-ink">{term}</dt>
           <dd className="min-w-0 max-w-[68ch] text-[1rem] leading-relaxed text-body">{text}</dd>

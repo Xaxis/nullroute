@@ -816,6 +816,37 @@
 .page-head {
   padding-bottom: 3.5rem;
 }
+/* The first sheet under a page head. At a sheet's full top padding, the
+   head's own bottom padding doubled it, and every page opened with a blank
+   band taller than its title. */
+.sheet--page + .sheet {
+  padding-top: 1rem;
+}
+
+/* The about page's facts: the front page's title block, one row of short
+   values on a laptop. */
+.titleblock--facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 0;
+}
+@media (min-width: 640px) {
+  .titleblock--facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .titleblock--facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.titleblock--facts dd {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
 .page-head h1 {
   margin: 0;
   max-width: 22ch;
