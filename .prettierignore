@@ -20,3 +20,9 @@ conformance/results/
 # tree the first time anyone builds the website.
 apps/web/next-env.d.ts
 apps/admin/next-env.d.ts
+
+# Written by tools/gen-device-shots.mjs, whose --check compares these bytes
+# with what it would write. Prettier puts each box's four numbers on one
+# line and the generator does not, so formatting them made the check call
+# them stale, and not formatting them failed format-check.
+apps/web/public/device/*.json
