@@ -359,9 +359,11 @@ its wallet after ten consecutive failed unlocks. That stops a person who picks
 up a running device and starts guessing, and nothing else. The counter has to be
 readable before the passphrase is known, so it cannot be authenticated: anyone
 holding the card can reset it, or copy the sealed blob first and guess against
-the copy indefinitely, with no counter involved at all. Treat the ten attempts
-as protection against a passer-by, and the passphrase as protection against
-everyone else.
+the copy indefinitely, with no counter involved at all. On the device itself,
+each attempt is counted on the card before it is tried, so pulling the power
+after a wrong answer, or a card too full to take the count, buys no guess
+(INV-STORE-4). Treat the ten attempts as protection against a passer-by, and
+the passphrase as protection against everyone else.
 
 **Erasure is not secure erasure.** The sealed blob is overwritten before it is
 unlinked, and on flash storage with wear levelling the old blocks survive that.

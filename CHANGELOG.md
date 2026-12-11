@@ -15,6 +15,14 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** Each unlock attempt is counted on the card before the
+  passphrase is tried, and every store write is synced to the card before it
+  is reported done (INV-STORE-4, INV-STORE-5). The count was written after a
+  wrong answer and never synced: a card that refused the write let every
+  guess through uncounted and answered the right one differently, and
+  pulling the power after "wrong" could undo the count. A count the card
+  will not take now refuses the attempt untried, in the same words for any
+  passphrase. Found by an outside review of the store.
 - **2026-12-01** The signer profile's sighash vectors include type 0x41,
   which Bitcoin does not define and whose low five bits read as ALL, so a
   signer that masks the type before naming it now fails a case. nullroute

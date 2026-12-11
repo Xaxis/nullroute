@@ -94,18 +94,29 @@ invariants:
   - id: INV-STORE-4
     statement: >
       Consecutive failed unlocks are counted, and passing the limit erases the
-      sealed blob before the error is raised.
+      sealed blob before the error is raised. Each attempt is counted on the
+      card before its key is derived, so an attempt cut short is spent; a
+      count the card will not take refuses the attempt untried, in the same
+      words whatever the passphrase; and a last attempt counted and never
+      finished erases the wallet at the next unlock. Counted after a wrong
+      answer, unsynced, a card that refused the write made every guess free
+      and the right one recognisable, and a power cut could undo a count.
     tests:
       - packages/daemon/test/store.test.ts::counts-failures-and-resets-on-success
       - packages/daemon/test/store.test.ts::destroys-the-wallet-after-the-last-attempt
       - packages/daemon/test/store.test.ts::erases-on-request
+      - packages/daemon/test/store.durable.test.ts::counts-an-attempt-before-deriving-its-key
+      - packages/daemon/test/store.durable.test.ts::refuses-an-attempt-it-cannot-count-without-trying-it
+      - packages/daemon/test/store.durable.test.ts::erases-when-the-last-attempt-was-counted-and-never-finished
 
   - id: INV-STORE-5
     statement: >
       A store is never left half written, an existing wallet is never silently
       overwritten, and a corrupt attempt counter does not prevent unlocking a
-      good wallet.
+      good wallet. Every write is synced to the card, the file before its
+      rename and the folder after it, before it is reported done.
     tests:
+      - packages/daemon/test/store.durable.test.ts::syncs-each-write-before-its-rename-and-its-folder-after
       - packages/daemon/test/store.test.ts::leaves-no-temporary-files-behind
       - packages/daemon/test/store.test.ts::refuses-to-overwrite-an-existing-wallet
       - packages/daemon/test/store.test.ts::treats-a-corrupt-counter-as-zero
@@ -131,11 +142,12 @@ invariants:
   - id: INV-STORE-8
     statement: >
       A failure after the payload has been decrypted disposes the seed rather
-      than abandoning it. An unreadable payload constructs no seed at all, and a
-      failure to reset the attempt counter disposes the one already built.
+      than abandoning it. An unreadable payload constructs no seed at all, and
+      the attempt counter is reset before the seed is built, so a reset that
+      fails has none to abandon.
     tests:
       - packages/daemon/test/store.test.ts::constructs-no-seed-when-the-payload-fails-validation
-      - packages/daemon/test/store.test.ts::disposes-the-seed-when-the-counter-cannot-be-reset
+      - packages/daemon/test/store.durable.test.ts::builds-no-seed-when-the-counter-cannot-be-reset
       - packages/daemon/test/store.test.ts::disposes-the-seed-when-loading-it-into-the-session-throws
 
   - id: INV-STORE-7

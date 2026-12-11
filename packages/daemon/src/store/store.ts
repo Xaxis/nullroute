@@ -27,8 +27,11 @@
 
 import {
   chmodSync,
+  closeSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -292,54 +295,77 @@ export class WalletStore {
   }
 
   /**
-   * Open the store, or count the failure.
+   * Open the store, counting the attempt before it is tried.
    *
-   * A successful unlock resets the counter. The last attempt before the limit
-   * destroys the blob, and that happens BEFORE this returns, so a caller that
-   * crashes on the way out cannot leave a device with an exhausted counter and
-   * an intact wallet.
+   * The attempt is on disk before the key is derived, and a successful unlock
+   * resets the counter. Counted after the passphrase failed, as it was, an
+   * attempt whose count never reached the card was free: a full or read-only
+   * card refused the count and the guess was still tried, and a power cut
+   * after "wrong" undid the count while the filesystem had not yet committed
+   * it (INV-STORE-4). The last attempt destroys the blob BEFORE this returns,
+   * so a caller that crashes on the way out cannot leave an exhausted counter
+   * beside an intact wallet.
    */
   unlock(passphrase: string): StoredWallet {
     if (!this.exists()) {
       throw new StoreError('There is no wallet on this device.')
     }
-
+    // Read first, so a damaged file is refused without spending an attempt.
     const envelope = this.#readEnvelope()
+
+    const counted = this.#readSidecar().failedAttempts
+    if (counted >= MAX_ATTEMPTS) {
+      // The last attempt was counted and never finished: the power went while
+      // it was being tried. It was still the last one.
+      this.destroy()
+      throw new StoreError(
+        `The last of ${String(MAX_ATTEMPTS)} attempts was made and never finished. The wallet ` +
+          `on this device has been erased. Restore it from your mnemonic.`
+      )
+    }
+    const attempt = counted + 1
     try {
-      using plaintext = open(envelope, passphrase)
-      const wallet = this.#decodePayload(plaintext)
-      // Resetting the counter is housekeeping, and housekeeping must not be
-      // able to throw away a seed that has already been decrypted. `wallet.seed`
-      // is live by this point and no caller has been given it, so letting a
-      // failed write propagate abandons it undisposed: an INV-KEY-2 leak
-      // reachable by a read-only card or a full disk. registry.ts makes exactly
-      // this argument for the hint rewrite it does one layer up, and its care
-      // was being applied to a seed this method had already dropped.
-      try {
-        this.#writeSidecar({ failedAttempts: 0 })
-      } catch (err) {
-        wallet.seed.dispose()
-        throw new StoreError(
-          `The wallet opened and its attempt counter could not be reset (${
-            err instanceof Error ? err.message : String(err)
-          }). The seed has been discarded rather than held. The sealed wallet is untouched.`
-        )
-      }
-      return wallet
+      this.#writeSidecar({ failedAttempts: attempt })
+    } catch (err) {
+      // Refused untried, whatever the passphrase, so a card that cannot be
+      // written gives no guess for free and no answer either.
+      throw new StoreError(
+        `This attempt could not be counted (${
+          err instanceof Error ? err.message : String(err)
+        }), so the passphrase was not tried. Nothing on this device changed.`
+      )
+    }
+
+    let opened: Secret
+    try {
+      opened = open(envelope, passphrase)
     } catch (err) {
       if (!(err instanceof BadPassphraseError)) throw err
-
-      const failed = this.#readSidecar().failedAttempts + 1
-      this.#writeSidecar({ failedAttempts: failed })
-      if (failed >= MAX_ATTEMPTS) {
+      if (attempt >= MAX_ATTEMPTS) {
         this.destroy()
         throw new StoreError(
-          `That was attempt ${String(failed)} of ${String(MAX_ATTEMPTS)}. The wallet on this ` +
+          `That was attempt ${String(attempt)} of ${String(MAX_ATTEMPTS)}. The wallet on this ` +
             `device has been erased. Restore it from your mnemonic.`
         )
       }
       throw new BadPassphraseError()
     }
+    using plaintext = opened
+
+    // The passphrase was right, so the count goes back to zero before a seed
+    // exists: a reset that fails has nothing to abandon (INV-STORE-8), and a
+    // payload that then fails to decode does not leave its attempt counted
+    // against the right passphrase.
+    try {
+      this.#writeSidecar({ failedAttempts: 0 })
+    } catch (err) {
+      throw new StoreError(
+        `The passphrase was right and the attempt counter could not be reset (${
+          err instanceof Error ? err.message : String(err)
+        }). No seed was built. The sealed wallet is untouched.`
+      )
+    }
+    return this.#decodePayload(plaintext)
   }
 
   /**
@@ -693,10 +719,27 @@ export class WalletStore {
    * file is never briefly world-readable at its final name.
    */
   #writeAtomic(target: string, contents: string): void {
-    mkdirSync(dirname(target), { recursive: true, mode: 0o700 })
+    const directory = dirname(target)
+    mkdirSync(directory, { recursive: true, mode: 0o700 })
     const temporary = `${target}.${randomBytes(6).toString('hex')}.tmp`
-    writeFileSync(temporary, contents, { mode: 0o600 })
+    // The contents are on the card before the rename, and the rename before
+    // this returns. Without the first, a power cut can leave the new name
+    // pointing at nothing written; without the second, at the old contents,
+    // which for the counter undoes an attempt already reported (INV-STORE-4).
+    const descriptor = openSync(temporary, 'w', 0o600)
+    try {
+      writeFileSync(descriptor, contents)
+      fsyncSync(descriptor)
+    } finally {
+      closeSync(descriptor)
+    }
     chmodSync(temporary, 0o600)
     renameSync(temporary, target)
+    const folder = openSync(directory, 'r')
+    try {
+      fsyncSync(folder)
+    } finally {
+      closeSync(folder)
+    }
   }
 }
