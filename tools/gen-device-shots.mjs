@@ -21,7 +21,7 @@
  * Needs: a built gallery (make screens) and Chrome. Set CHROME_PATH to override.
  */
 
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -360,6 +360,8 @@ async function main() {
       // of these differed by every byte that matters when CI first ran this.
       if (!existsSync(file)) {
         stale.push(`${screen.as} (no committed image)`)
+      } else if (untracked(file)) {
+        stale.push(`${screen.as} (on disk, never committed)`)
       } else if (comparable) {
         const current = readFileSync(file)
         const same =
@@ -437,6 +439,23 @@ async function main() {
     )
   }
   finish(0)
+}
+
+/**
+ * Whether git has never been told about a file. An image left untracked
+ * passes every other test here on the machine that rendered it and is
+ * missing from every clone: the phone figure went live that way from a
+ * local deploy, and a build from the repository had no picture to show.
+ */
+function untracked(file) {
+  try {
+    execFileSync('git', ['ls-files', '--error-unmatch', file], { stdio: 'ignore' })
+    return false
+  } catch (err) {
+    // 1 is "not tracked". Outside a checkout (an unpacked release, status
+    // 128) or without git there is nothing to ask, and the other tests stand.
+    return err.status === 1
+  }
 }
 
 main().catch((err) => {
