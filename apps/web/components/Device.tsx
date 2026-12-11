@@ -40,7 +40,7 @@ export function checkedScreens(has: (specId: string) => boolean): readonly Scree
   return SCREENS
 }
 
-export const SCREENS: readonly Screen[] = [
+const SCREENS: readonly Screen[] = [
   {
     file: 'lock',
     caption: 'Two hashes, before the PIN',

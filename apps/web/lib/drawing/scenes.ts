@@ -33,7 +33,7 @@ const HERO_PITCH = 10
 const HERO_SCALE = 3.1
 
 const build = referenceBuild(LOCK_SCREEN)
-const heroParts = [...build, ...die([-112, -76, 30], 18)]
+const heroParts = build
 
 /** The assembled build at a yaw, with the glass dimensioned. */
 export function heroFrame(yaw: number): Frame {

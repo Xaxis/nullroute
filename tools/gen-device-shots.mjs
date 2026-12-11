@@ -66,7 +66,21 @@ const SCREENS = [
   // Reached by tapping Review. The state on its own is the paste box the
   // review starts from, which is what this picture was for a month: a site
   // captioning "Read before signing" over a text field.
-  { name: 'psbt-review', as: 'review', caption: 'Read before signing', reach: ['psbt-review'] },
+  {
+    name: 'psbt-review',
+    as: 'review',
+    caption: 'Read before signing',
+    reach: ['psbt-review'],
+    // Measured for the front page's callouts: see `marks` below.
+    mark: [
+      'psbt-blocking',
+      'psbt-warnings',
+      'psbt-override-note',
+      'psbt-refusal',
+      'psbt-override',
+      'psbt-sign',
+    ],
+  },
   { name: 'receive', as: 'receive', caption: 'An address to check' },
   { name: 'verify-message', as: 'verify', caption: "Somebody else's proof" },
 ]
@@ -214,6 +228,15 @@ async function main() {
   const madeWith = (s) => `${s.platform} with ${s.browser ?? 'an unrecorded browser'}`
 
   const stale = []
+  /*
+   * WHERE THE PARTS OF A SCREEN ARE, for the callouts the front page draws on
+   * it. Measured from the same render as the picture, in the panel's 800x480
+   * CSS pixels, so a balloon cannot go on pointing at where an element used
+   * to be after the screen changes: every run that rewrites the image
+   * rewrites these.
+   */
+  const marks = {}
+  const marksFile = join(OUT, 'marks.json')
   for (const screen of SCREENS) {
     await cdp(page, 'Page.navigate', {
       // `as=shot`: the realistic fixture rather than the worst-case header the
@@ -261,6 +284,42 @@ async function main() {
       server.close()
       finish(1)
     }
+    if (screen.mark !== undefined) {
+      const measured = await cdp(page, 'Runtime.evaluate', {
+        expression: `JSON.stringify(${JSON.stringify(screen.mark)}.map((id) => {
+          const el = document.querySelector('[data-testid="' + id + '"]')
+          if (el === null) return [id, null]
+          const b = el.getBoundingClientRect()
+          // Under the fixed action bar counts as off the panel: inside 800x480
+          // and drawn over is not something a callout can point at.
+          const seen = [b.y + 2, b.y + b.height / 2, b.y + b.height - 2].every((y) => {
+            const hit = document.elementFromPoint(b.x + b.width / 2, y)
+            return hit !== null && el.contains(hit)
+          })
+          if (!seen) return [id, null]
+          return [id, [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10)]
+        }))`,
+        returnByValue: true,
+      })
+      const boxes = JSON.parse(measured.result.value)
+      // Wholly on the panel and not drawn over, or refused: a leader drawn to
+      // something off the screen, under another element, or absent from it,
+      // points at nothing.
+      const off = boxes.filter(
+        ([, b]) => b === null || b[0] < 0 || b[1] < 0 || b[0] + b[2] > 800 || b[1] + b[3] > 480
+      )
+      if (off.length > 0) {
+        console.error(`\ngen-device-shots: on ${screen.name}, not wholly on the panel:`)
+        for (const [id, b] of off) {
+          console.error(`    ${id} ${b === null ? 'absent or drawn over' : b.join(' ')}`)
+        }
+        console.error('\n  The front page draws a callout to each of these.\n')
+        reap(chrome)
+        server.close()
+        finish(1)
+      }
+      marks[screen.as] = Object.fromEntries(boxes)
+    }
     const shot = await cdp(page, 'Page.captureScreenshot', { format: 'png' })
     const bytes = Buffer.from(shot.data, 'base64')
     const file = join(OUT, `${screen.as}.png`)
@@ -293,7 +352,16 @@ async function main() {
   reap(chrome)
   server.close()
 
-  if (!check) writeFileSync(stampFile, `${JSON.stringify(stamp, null, 2)}\n`)
+  if (!check) {
+    writeFileSync(stampFile, `${JSON.stringify(stamp, null, 2)}\n`)
+    writeFileSync(marksFile, `${JSON.stringify(marks, null, 2)}\n`)
+  } else if (comparable) {
+    // Layout, like pixels, follows the rasteriser's font metrics, so the boxes
+    // are compared where the pixels are and the bundle hash is the gate
+    // everywhere else.
+    const committed = existsSync(marksFile) ? readFileSync(marksFile, 'utf8') : ''
+    if (committed !== `${JSON.stringify(marks, null, 2)}\n`) stale.push('marks.json')
+  }
 
   if (check) {
     // THE GATE THAT WORKS EVERYWHERE. The bundle these screens are rendered out

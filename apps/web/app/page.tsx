@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { readFacts } from '../lib/facts'
-import { readLog, readParts, readPhases, type Phase } from '../lib/status'
+import { readParts, readPhases, type Phase } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
 import { docHref } from '../lib/docbook'
 import { REPO_URL, START_HREF } from '../lib/site'
 import { HERO_YAW, heroFrame, partsFrame } from '../lib/drawing/scenes'
 import { AssemblingBuild, TurningBuild } from '../components/drawing/Moving'
-import { Shot, ShotOverlays, checkedScreens, type Screen } from '../components/Device'
-import { InlineMd } from '../components/report'
+import { AnnotatedScreen, type Callout } from '../components/AnnotatedScreen'
+import { readMarks } from '../lib/marks'
 import { SigningSequence } from '../components/SigningSequence'
 
 /**
@@ -32,29 +32,10 @@ import { SigningSequence } from '../components/SigningSequence'
  * HONEST ABOUT STATE IN THE FIRST SCREEN, beside the call to action.
  */
 
-function screenFor(screens: readonly Screen[], file: string): Screen {
-  const screen = screens.find((s) => s.file === file)
-  if (screen === undefined) throw new Error(`nullroute.diy: no device screen named ${file}`)
-  return screen
-}
-
-function SectionHead({
-  n,
-  id,
-  title,
-  children,
-}: {
-  n: string
-  id: string
-  title: string
-  children: ReactNode
-}) {
+function SectionHead({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <header className="sheet-head">
-      <h2 id={id}>
-        <span className="sheet-no">{n}</span>
-        {title}
-      </h2>
+      <h2 id={id}>{title}</h2>
       <div className="sheet-lead">{children}</div>
     </header>
   )
@@ -76,6 +57,45 @@ const PHASE_STATE: Record<Phase['kind'], string> = {
 /** Which balloon on the parts drawing each README row is. */
 const ITEM: Record<string, number> = { Screen: 1, Board: 2, Storage: 3, Camera: 4, Dice: 5 }
 
+/**
+ * What the balloons on the review screen point at. Each id is measured by
+ * gen-device-shots on the same render as the picture (lib/marks.ts). The notes
+ * say what the screen does, not what this fixture's numbers are, so they hold
+ * when the fixture changes.
+ */
+const REVIEW: readonly Callout[] = [
+  {
+    id: 'psbt-blocking',
+    side: 'left',
+    note: 'A refusal comes first, with its reason in words.',
+  },
+  {
+    id: 'psbt-warnings',
+    side: 'left',
+    note: 'Warnings it would sign despite sit above the outputs, not under them.',
+  },
+  {
+    id: 'psbt-override-note',
+    side: 'left',
+    note: 'What signing anyway would mean, beside the reason it refuses.',
+  },
+  {
+    id: 'psbt-refusal',
+    side: 'bottom',
+    note: 'The reason again, in the bar, next to the button it disables.',
+  },
+  {
+    id: 'psbt-override',
+    side: 'bottom',
+    note: 'Signing anyway takes this tick. It covers one signature and is never remembered.',
+  },
+  {
+    id: 'psbt-sign',
+    side: 'bottom',
+    note: 'Sign stays disabled while a refusal stands.',
+  },
+]
+
 /** ", and three of its findings have changed the profile or its vectors", or nothing. */
 function kitChanges(profile: ReturnType<typeof readProfile>): string {
   const n = profile.others.reduce(
@@ -90,24 +110,16 @@ function kitChanges(profile: ReturnType<typeof readProfile>): string {
 export default async function Home() {
   const facts = readFacts()
   const phases = readPhases()
-  // The latest entries as they are, not a selection. Entries about this
-  // website stay on the roadmap page: this section is about the device.
-  const recent = readLog()
-    .filter((entry) => !entry.site)
-    .slice(0, 4)
   const profile = readProfile()
   const { parts, cost } = readParts()
-  const screens = checkedScreens(facts.has)
+  const reviewBoxes = readMarks(
+    'review',
+    REVIEW.map((c) => c.id)
+  )
   const built = Math.max(...phases.filter((p) => p.kind !== 'not-started').map((p) => p.number))
   const items = parts
     .map((part) => ({ ...part, item: ITEM[part.part] }))
     .sort((a, b) => (a.item ?? 99) - (b.item ?? 99))
-
-  const steps = [
-    { key: 'A', title: 'Roll a die a hundred times', screen: screenFor(screens, 'dice') },
-    { key: 'B', title: 'Write the 24 words down, once', screen: screenFor(screens, 'seed') },
-    { key: 'C', title: 'Read the transaction, then sign', screen: screenFor(screens, 'review') },
-  ]
 
   const spec: readonly Row[] = [
     {
@@ -172,7 +184,7 @@ export default async function Home() {
     },
     {
       term: 'Quantum',
-      body: 'Signs with secp256k1, which a large enough quantum computer would break, because no post-quantum output type is active on Bitcoin. Nothing on the device changes that yet. The threat model says where your public keys become known and what you can do now.',
+      body: 'Signs with secp256k1, which a large enough quantum computer would break, because no post-quantum output type is active on Bitcoin. The device says when each address type puts its key on chain and points out a transaction that pays back to an address it spends from; neither protects a coin. The threat model says where keys become known and what you can do now.',
       cite: 'THREAT-MODEL.md',
       href: await docHref('docs/THREAT-MODEL.md', 'quantum-computers'),
     },
@@ -267,7 +279,7 @@ export default async function Home() {
 
       {/* --- How it signs ----------------------------------------------- */}
       <section className="sheet">
-        <SectionHead n="01" id="use" title="How it signs">
+        <SectionHead id="use" title="How it signs">
           <p>
             Your wallet software stays on your computer and never holds a key. The device holds the
             keys and never has a network. Each transaction crosses between them as a QR code you can
@@ -275,31 +287,26 @@ export default async function Home() {
           </p>
         </SectionHead>
         <div className="sheet-body sheet-body--split">
-          <SigningSequence />
-          <ol className="screens" id="steps">
-            {steps.map((step) => (
-              <li key={step.key}>
-                <Shot screen={step.screen} />
-                <p className="screens-title">
-                  <span className="screens-key">{step.key}</span>
-                  {step.title}
-                </p>
-                <p className="screens-detail">{step.screen.detail}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="sheet-aside">
+            <SigningSequence />
+            <p className="sheet-links">
+              <Link href={await docHref('docs/USING.md')} className="text-link">
+                Every screen, and what each one refuses
+              </Link>
+            </p>
+          </div>
+          <AnnotatedScreen
+            file="review"
+            title="The device's review screen for a transaction it refuses to sign, as its own frontend draws it, with the parts the notes describe numbered."
+            callouts={REVIEW}
+            boxes={reviewBoxes}
+          />
         </div>
-        <p className="sheet-more">
-          <Link href={await docHref('docs/USING.md')} className="text-link">
-            Every screen, and what each one refuses
-          </Link>
-        </p>
-        <ShotOverlays screens={steps.map((step) => step.screen)} closeTo="steps" />
       </section>
 
       {/* --- Check it yourself ------------------------------------------ */}
       <section className="sheet">
-        <SectionHead n="02" id="root" title="Check it yourself">
+        <SectionHead id="root" title="Check it yourself">
           <p>
             The root in the title block is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
@@ -347,7 +354,7 @@ export default async function Home() {
 
       {/* --- Specification ---------------------------------------------- */}
       <section className="sheet">
-        <SectionHead n="03" id="specification" title="Specification">
+        <SectionHead id="specification" title="Specification">
           <p>
             What it does, what it refuses, and where it is weak. Each line names the document that
             says it in full, and{' '}
@@ -391,11 +398,30 @@ export default async function Home() {
             </tr>
           </tbody>
         </table>
+        <div className="spec-note">
+          <p>
+            What any air-gapped signer should show you and refuse to do is written down apart from
+            this one, in a draft signer profile: {profile.requirementCount} requirements and{' '}
+            {profile.caseCount} portable test cases whose expected values come from Bitcoin Core and
+            the BIP texts, never from nullroute.
+            {profile.others.length === 0
+              ? ' The kit runs against any signer through an adapter.'
+              : ` The kit already runs against ${profile.others.map((o) => `${o.label}’s`).join(' and ')} own code${kitChanges(profile)}.`}
+          </p>
+          <p className="sheet-links">
+            <Link href="/profile" className="text-link">
+              Read the profile
+            </Link>
+            <Link href={await docHref('conformance/README.md')} className="text-link">
+              Run the kit
+            </Link>
+          </p>
+        </div>
       </section>
 
       {/* --- Parts ------------------------------------------------------ */}
       <section className="sheet">
-        <SectionHead n="04" id="hardware" title="Parts">
+        <SectionHead id="hardware" title="Parts">
           <p>
             Off the shelf, nothing to solder, roughly {cost}. Flash the image to the card, check it,
             and assemble. The same card carries a smaller build, a Zero&nbsp;2&nbsp;W behind a 4
@@ -447,31 +473,9 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* --- The profile ------------------------------------------------ */}
-      <section className="sheet">
-        <SectionHead n="05" id="profile" title="For every signer">
-          <p>
-            The draft signer profile says what any air-gapped signer should show you and refuse to
-            do: {profile.requirementCount} requirements and {profile.caseCount} portable test cases
-            whose expected values come from Bitcoin Core and the BIP texts, never from nullroute.
-            {profile.others.length === 0
-              ? ' The kit runs against any signer through an adapter.'
-              : ` The kit already runs against ${profile.others.map((o) => `${o.label}’s`).join(' and ')} own code${kitChanges(profile)}.`}
-          </p>
-          <p className="sheet-links">
-            <Link href="/profile" className="text-link">
-              Read the profile
-            </Link>
-            <Link href={await docHref('conformance/README.md')} className="text-link">
-              Run the kit
-            </Link>
-          </p>
-        </SectionHead>
-      </section>
-
       {/* --- Where it stands -------------------------------------------- */}
       <section className="sheet">
-        <SectionHead n="06" id="status" title="Where it stands">
+        <SectionHead id="status" title="Where it stands">
           <p>
             Phases 1 to {built} of {phases.length} are built, apart from signing and publishing a
             release. One person has written it and nobody else has reviewed it yet, so keep real
@@ -488,19 +492,6 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <div className="revisions">
-          <h3>Recent revisions</h3>
-          <ol>
-            {recent.map((entry, i) => (
-              <li key={`${entry.date}-${String(i)}`}>
-                <time dateTime={entry.date}>{entry.date}</time>
-                <span>
-                  <InlineMd text={entry.headline} />
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
         <p className="sheet-links">
           <Link href="/status#log" className="text-link">
             Everything that has landed

@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { Crumbs, DocsShell, PrevNext, SourceNote } from '../../../../components/DocsShell'
 import { loadBook } from '../../../../lib/docbook'
 import { OG_IMAGE } from '../../../../lib/site'
-import { SCREENS, Shot, ShotOverlays, type Screen } from '../../../../components/Device'
+import { Shot, ShotOverlays, checkedScreens, type Screen } from '../../../../components/Device'
+import { readFacts } from '../../../../lib/facts'
 
 interface Props {
   params: Promise<{ slug: string; section: string }>
@@ -56,7 +57,9 @@ const SECTION_SCREENS: Readonly<Record<string, readonly string[]>> = {
 
 function screensFor(chapter: string, section: string): readonly Screen[] {
   return (SECTION_SCREENS[`${chapter}/${section}`] ?? []).map((file) => {
-    const screen = SCREENS.find((s) => s.file === file)
+    // Through checkedScreens, so a caption citing a spec the verification
+    // report does not list stops the build here, the one page that shows them.
+    const screen = checkedScreens(readFacts().has).find((s) => s.file === file)
     if (screen === undefined) throw new Error(`docs: no device screen named ${file}`)
     return screen
   })
