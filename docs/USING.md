@@ -157,9 +157,10 @@ The review shows where the money goes, which outputs leave the wallet and which
 are change, the fee in three forms, and a multisig transaction's signatures so
 far.
 
-**A blocking warning refuses the signature**, with the reason beside the button.
-Signing past one takes an explicit tick for that signature alone, which is not
-remembered.
+**A blocking warning blocks the signature**, labelled Blocked, with the reason
+beside the button. Signing past one takes an explicit tick for that signature
+alone, which is not remembered. A warning no tick can lift says **Will not
+sign** instead, and offers no tick.
 
 **A transaction that pays back to an address it spends from is pointed out**,
 in a note under the warnings that can cost money, without blocking the

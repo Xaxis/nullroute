@@ -710,9 +710,12 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
                         ? `Overriding ${String(blocking.length)}`
                         : 'Scroll to the end first'
                       : refused
-                        ? blocking.length === 1 && blocking[0] !== undefined
-                          ? `Will not sign: ${WARNING_LABELS[blocking[0].kind]}`
-                          : `Will not sign: ${String(blocking.length)} blocking warnings`
+                        ? /* "Blocked", not "Will not sign": the tick beside
+                             this lifts it, and a refusal one tick gets past
+                             is not a refusal (INV-UI-123). */
+                          blocking.length === 1 && blocking[0] !== undefined
+                          ? `Blocked: ${WARNING_LABELS[blocking[0].kind]}`
+                          : `Blocked: ${String(blocking.length)} warnings`
                         : /* Not refused, merely unread. Says which, because a
                              disabled Sign with no reason beside it is the
                              defect this line exists to prevent. */
@@ -776,8 +779,8 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
           see any of them. */}
       {/* "Signing failed", not "Not signed", which is the pattern every other
           refusal on this device follows. This one renders directly above the
-          review's own "Will not sign" now, and two red banners reading "Not
-          signed" and "Will not sign" are not two sentences somebody separates
+          review's own verdict now, and two red banners reading "Not signed"
+          and "Will not sign" are not two sentences somebody separates
           while deciding what to do about them. They are different things: one is
           the device declining before it tried, the other is the attempt coming
           back with an error.
@@ -826,7 +829,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
         <>
           {/* THE VERDICT ABOVE THE EVIDENCE.
 
-              This device says "Will not sign" here, and it said it last: under
+              This device states its verdict here, and it said it last: under
               the quorum card, the outputs table, the fee breakdown and the
               inputs card, 819px past the fold on a 480px panel. The Sign button
               in the bar was greyed out and the sentence explaining why was two
@@ -884,7 +887,9 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
             <div data-must-see data-testid="psbt-blocking">
               {blocking.map((w) => (
                 <div key={w.kind + w.message} className="nr-banner nr-banner--danger">
-                  <strong>Will not sign</strong>
+                  {/* Only a warning no override lifts says it will not sign
+                      (INV-UI-123); the rest are blocks the tick below lifts. */}
+                  <strong>{w.final === true ? 'Will not sign' : 'Blocked'}</strong>
                   <span>{w.message}</span>
                 </div>
               ))}
@@ -911,7 +916,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
             </div>
           )}
 
-          {/* What overriding means, beside the refusal it would override, with
+          {/* What overriding means, beside the block it would lift, with
               the control itself in the action bar next to Sign. Splitting them
               is deliberate: the reasoning belongs with the reason, and the tick
               belongs with the button, and putting both here cost the outputs
@@ -919,7 +924,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
           {blocking.length > 0 && refused && (
             <Info label="What signing anyway means" testId="psbt-override-note">
               The tick is in the bar below, beside the button it releases. It applies to this
-              signature only and is not remembered, so the next transaction refuses again for the
+              signature only and is not remembered, so the next transaction is blocked again for the
               same reason. Do not tick it because a coordinator told you to.
             </Info>
           )}

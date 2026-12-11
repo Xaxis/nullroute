@@ -1009,6 +1009,15 @@ invariants:
       - packages/ui/test/psbt-screen.test.tsx::does-not-refuse-a-warning-that-is-not-blocking
       - packages/ui/test/psbt-screen.test.tsx::says-when-no-input-belongs-to-this-device
 
+  - id: INV-UI-123
+    statement: >
+      A blocking warning that the override lifts is labelled Blocked, on its
+      banner and beside the button. Only a warning no override lifts says Will
+      not sign. A refusal that one tick gets past is not a refusal, and calling
+      it one overclaims on the screen that authorises spending.
+    tests:
+      - packages/ui/test/psbt-screen.test.tsx::says-will-not-sign-only-where-no-override-lifts-it
+
   - id: INV-UI-63
     statement: >
       After signing, where the transaction goes next is stated in the subtitle

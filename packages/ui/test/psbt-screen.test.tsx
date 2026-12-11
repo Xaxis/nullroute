@@ -918,12 +918,40 @@ describe('ui.screens.psbt refusal', () => {
     // last screen before a signature, which reads as a fault code rather than
     // as a reason.
     const refusal = screen.getByTestId('psbt-refusal').textContent
-    expect(refusal).toContain('Will not sign: the fee is high')
+    expect(refusal).toContain('Blocked: the fee is high')
     expect(refusal).not.toContain('high-fee')
 
     cleanup()
     await reachReview(withWarnings([FEE_WARNING, { ...FEE_WARNING, kind: 'sighash' }], false))
-    expect(screen.getByTestId('psbt-refusal').textContent).toContain('2 blocking warnings')
+    expect(screen.getByTestId('psbt-refusal').textContent).toContain('Blocked: 2 warnings')
+  })
+
+  /**
+   * INV-UI-123. "Will not sign" beside a tick that signs it anyway was an
+   * overclaim on the screen that authorises spending: a refusal one tick gets
+   * past is not a refusal. A block the override lifts says Blocked, on its
+   * banner and in the bar; only a warning no override lifts says Will not sign.
+   */
+  it('says-will-not-sign-only-where-no-override-lifts-it', async () => {
+    await reachReview(withWarnings([FEE_WARNING], false))
+    const blocked = screen.getByTestId('psbt-blocking').textContent
+    expect(blocked).toContain('Blocked')
+    expect(blocked).not.toContain('Will not sign')
+    expect(screen.getByTestId('psbt-refusal').textContent).not.toContain('Will not sign')
+    expect(screen.getByTestId('psbt-override')).toBeTruthy()
+
+    cleanup()
+    await reachReview(
+      withWarnings(
+        [{ kind: 'sighash', message: '0x41. Not defined.', blocking: true, final: true }],
+        false
+      )
+    )
+    const refused = screen.getByTestId('psbt-blocking').textContent
+    expect(refused).toContain('Will not sign')
+    expect(refused).not.toContain('Blocked')
+    expect(screen.getByTestId('psbt-refusal').textContent).toContain('Will not sign')
+    expect(screen.queryByTestId('psbt-override')).toBeNull()
   })
 
   /**

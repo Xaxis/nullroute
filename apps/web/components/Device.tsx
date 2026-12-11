@@ -64,7 +64,7 @@ const SCREENS: readonly Screen[] = [
   },
   {
     file: 'review',
-    caption: 'A transaction it will not sign',
+    caption: 'A transaction it blocks until you override',
     detail:
       'The fee is 8.4 percent of the spend, so Sign is disabled and the reason sits beside it. An output with no address is flagged rather than guessed at. Signing anyway takes a tick that applies to one signature and is not remembered.',
     specs: ['core.psbt.review', 'core.psbt.sign'],

@@ -15,6 +15,9 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-11** The review labels a warning the override lifts Blocked, and
+  says Will not sign only where no override exists (INV-UI-123). Both used to
+  say Will not sign, beside a tick that signed it anyway.
 - **2026-12-11** nullroute.diy is laid out as the build's datasheet: paper and
   ink, ruled tables, and drawings made from Raspberry Pi's mechanical drawings.
   The review screen is drawn large with numbered callouts, and on a phone as
@@ -71,7 +74,7 @@ status and home pages.
   says a copy of the card taken before it still opens with the old passphrase,
   and says so of the card itself if the overwrite was refused. This reaches the
   filesystem's blocks, not flash the card's controller keeps, and the threat
-  model says so. Found by an outside review of the store.
+  model says so. Found by a review of the store code.
 - **2026-12-01** The seed no longer passes through a JavaScript string when a
   wallet is sealed, opened or backed up (INV-STORE-11). Its hex is written
   into and read from the payload's bytes, which are zeroed, and the stored
@@ -80,21 +83,21 @@ status and home pages.
   copies of the seed's hex, which strings keep until something overwrites them, and finds
   none now outside the C allocator's heap. Inside it, node:crypto's decipher
   still frees a copy of each decrypted payload without clearing it, and the
-  threat model says so where it said the seed was zeroized. Found by an
-  outside review of the store.
+  threat model says so where it said the seed was zeroized. Found by a
+  review of the store code.
 - **2026-12-01** Moving a wallet from the single-wallet layout into the
   wallet list finishes where an interrupted run stopped, instead of copying
   the wallet again (INV-MW-6). A power cut between the copy and the removal
   of the old files made the next run copy it under a new id, so one wallet
   was listed twice with two attempt counters. The copy is named before the
-  old files go, and their removal is synced. Found by an outside review of
-  the store.
+  old files go, and their removal is synced. Found by a review of the store
+  code.
 - **2026-12-01** Writing a saved wallet's seed into a backup asks for the
   passphrase you unlock that wallet with, on a step after the file's own
   (INV-BACKUP-8, INV-UI-119). Renaming a wallet already asked, because an
   open wallet is not proof that the person at the device opened it, and the
   backup did not: whoever found the device unlocked could write the seed out
-  under a passphrase of their own. Found by an outside review of the store.
+  under a passphrase of their own. Found by a review of the store code.
 - **2026-12-01** The ten-minute idle lock is timed on a clock that setting
   the system time cannot move, and a clock that runs backwards locks the
   wallet (INV-IDLE-3). It was timed on the wall clock, so setting that back
@@ -107,7 +110,7 @@ status and home pages.
   guess through uncounted and answered the right one differently, and
   pulling the power after "wrong" could undo the count. A count the card
   will not take now refuses the attempt untried, in the same words for any
-  passphrase. Found by an outside review of the store.
+  passphrase. Found by a review of the store code.
 - **2026-12-01** The signer profile's sighash vectors include type 0x41,
   which Bitcoin does not define and whose low five bits read as ALL, so a
   signer that masks the type before naming it now fails a case. nullroute

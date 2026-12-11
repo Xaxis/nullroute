@@ -1008,7 +1008,10 @@ async function main() {
                 if (sign === null) return 'the control missing'
                 if (sign.disabled !== true) return 'the control enabled'
                 const text = why === null ? '' : (why.textContent || '').trim()
-                return text.startsWith('Will not sign') ? 'ok' : 'reason "' + text + '"'
+                // Blocked where the tick lifts it, Will not sign where
+                // nothing does (INV-UI-123); either is a stated reason. No \\b
+                // here: this is a template literal, where it is a backspace.
+                return /^(Blocked|Will not sign):/.test(text) ? 'ok' : 'reason "' + text + '"'
               })()`)
             )
             if (seen === 'ok') break
