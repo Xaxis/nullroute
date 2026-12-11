@@ -26,9 +26,12 @@
  * how a security feature teaches people to disable it. So the frontend warns
  * before the deadline rather than at it, and a single touch is enough.
  *
- * NO CLOCK IS TRUSTED FOR ANYTHING BUT THIS. `now` is injected, so the tests run
- * without timers, and a wrong system clock costs an early or a late lock and
- * nothing else. Nothing derived from a key depends on it.
+ * NO CLOCK IS TRUSTED FOR ANYTHING BUT THIS. `now` is a monotonic clock, which
+ * setting the system time does not move, and is injected so the tests run
+ * without timers. On the wall clock, as it was, setting the time back an hour
+ * kept the seed open for an hour more than the window (INV-IDLE-3). A clock
+ * that runs backwards anyway locks: early costs a touch. Nothing derived from
+ * a key depends on it.
  */
 
 /**
@@ -65,7 +68,7 @@ export class IdleClock {
   #lastActivity: number
 
   constructor(options: IdleClockOptions = {}) {
-    this.#now = options.now ?? ((): number => Date.now())
+    this.#now = options.now ?? ((): number => performance.now())
     this.#seconds = options.seconds ?? IDLE_LOCK_SECONDS
     this.#lastActivity = this.#now()
   }
@@ -88,6 +91,9 @@ export class IdleClock {
    */
   remaining(): number {
     const elapsed = (this.#now() - this.#lastActivity) / 1000
+    // Backwards is no measure of how long it has been, and read as time in
+    // hand it held the lock off for as long as the clock went back.
+    if (elapsed < 0) return 0
     return Math.max(0, Math.ceil(this.#seconds - elapsed))
   }
 

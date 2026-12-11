@@ -6,7 +6,7 @@
  * for ten minutes would be a test nobody runs.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -29,7 +29,7 @@ let idle: IdleClock
 let clock: number
 let call: (method: string, params?: Record<string, unknown>) => Promise<unknown>
 
-/** Move the injected clock forward, in seconds. */
+/** Move the injected clock, in seconds: forward, or back as a clock set back does. */
 function advance(seconds: number): void {
   clock += seconds * 1000
 }
@@ -119,6 +119,33 @@ describe('IdleClock', () => {
     advance(IDLE_LOCK_SECONDS * 100)
     expect(idle.remaining()).toBe(0)
     expect(idle.expired()).toBe(true)
+  })
+
+  /**
+   * INV-IDLE-3. A clock that runs backwards locks rather than reading as time
+   * in hand. It read as the window plus however far the clock went back, so
+   * setting it back an hour kept the seed open an hour longer.
+   */
+  it('locks-rather-than-waits-when-the-clock-runs-backwards', () => {
+    advance(-3600)
+    expect(idle.remaining()).toBe(0)
+    expect(idle.expired()).toBe(true)
+  })
+
+  /**
+   * INV-IDLE-3. The daemon's own clock is one setting the system time does not
+   * move. It was Date.now().
+   */
+  it('times-the-window-on-a-clock-the-system-time-cannot-move', () => {
+    const daemons = new IdleClock()
+    const wall = Date.now()
+    const back = vi.spyOn(Date, 'now').mockReturnValue(wall - 3_600_000)
+    try {
+      expect(daemons.remaining()).toBeLessThanOrEqual(IDLE_LOCK_SECONDS)
+      expect(daemons.remaining()).toBeGreaterThan(IDLE_LOCK_SECONDS - 5)
+    } finally {
+      back.mockRestore()
+    }
   })
 
   /**

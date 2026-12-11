@@ -15,6 +15,11 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-01** The ten-minute idle lock is timed on a clock that setting
+  the system time cannot move, and a clock that runs backwards locks the
+  wallet (INV-IDLE-3). It was timed on the wall clock, so setting that back
+  an hour kept the seed open an hour past the window. Found by an outside
+  review of the store.
 - **2026-12-01** Each unlock attempt is counted on the card before the
   passphrase is tried, and every store write is synced to the card before it
   is reported done (INV-STORE-4, INV-STORE-5). The count was written after a

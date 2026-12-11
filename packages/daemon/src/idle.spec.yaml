@@ -48,10 +48,15 @@ invariants:
   - id: INV-IDLE-3
     statement: >
       Remaining time never reads as more than the window and never reads as
-      negative, whatever the system clock does.
+      negative, whatever the system clock does. The window is timed on a
+      monotonic clock, which setting the system time does not move, and a
+      clock that runs backwards locks. It was timed on the wall clock, and
+      setting that back an hour kept the seed open an hour past the window.
     tests:
       - packages/daemon/test/idle.test.ts::floors-at-zero-rather-than-going-negative
       - packages/daemon/test/idle.test.ts::warns-before-the-deadline-not-at-it
+      - packages/daemon/test/idle.test.ts::locks-rather-than-waits-when-the-clock-runs-backwards
+      - packages/daemon/test/idle.test.ts::times-the-window-on-a-clock-the-system-time-cannot-move
 
 threats:
   - INV-KEY-1

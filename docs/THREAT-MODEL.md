@@ -596,7 +596,7 @@ does not keep.
 | INV-STORE-5 | A store is never left half written and an existing wallet is never silently overwritten. |
 | INV-IDLE-1 | Only a touch resets the idle clock. Any other IPC request, however many arrive, leaves the deadline where it was. |
 | INV-IDLE-2 | A request arriving after the deadline finds the wallet locked and the seed zeroized, not merely unreachable. |
-| INV-IDLE-3 | Remaining time never reads as more than the window and never reads as negative, whatever the system clock does. |
+| INV-IDLE-3 | Remaining time never reads as more than the window and never reads as negative, whatever the system clock does: the window is timed on a monotonic clock, and a clock that runs backwards locks. |
 | INV-DURESS-1 | *Planned, phase 7, not enforced today.* The encrypted store does not reveal how many profiles exist or which slots are in use. |
 | INV-DURESS-2 | *Planned, phase 7, not enforced today.* Unlock latency is independent of which PIN was entered and whether it was correct. |
 
