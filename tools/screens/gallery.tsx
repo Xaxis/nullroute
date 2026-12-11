@@ -1069,7 +1069,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   ),
   /**
    * A payment to witness version 2 (INV-PSBT-33): what a coordinator offering
-   * BIP-360's post-quantum output before it activates would put in front of
+   * BIP-360's proposed output type before it activates would put in front of
    * this screen. The address is BIP-360's own example, 62 characters, and the
    * warning is review's version 2 message word for word, its longest.
    */
@@ -1099,7 +1099,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
             {
               kind: 'undefined-witness-version' as const,
               message:
-                "Output 0 pays to witness version 2. No rule this software knows of applies to it, and without one anyone can spend it. BIP-360's proposed post-quantum output (bc1z) uses version 2, and was a draft, not active, when this software was built.",
+                "Output 0 pays to witness version 2. No rule this software knows of applies to it, and without one anyone can spend it. BIP-360's proposed output type (bc1z) uses version 2, and was a draft, not active, when this software was built.",
               blocking: false,
             },
           ],

@@ -862,7 +862,7 @@ describe('core.psbt.review', () => {
         kind: 'undefined-witness-version',
         message:
           'Output 1 pays to witness version 2. No rule this software knows of applies to it, ' +
-          "and without one anyone can spend it. BIP-360's proposed post-quantum output (bc1z) " +
+          "and without one anyone can spend it. BIP-360's proposed output type (bc1z) " +
           'uses version 2, and was a draft, not active, when this software was built.',
         blocking: false,
       },

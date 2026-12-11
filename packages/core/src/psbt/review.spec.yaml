@@ -99,7 +99,7 @@ invariants:
       length but taproot's 32 bytes, is reported by output as a warning that
       does not block signing: no rule this software knows of applies to it,
       and without one anyone can spend it. For version 2 the warning adds
-      that BIP-360's proposed post-quantum output uses that version and was
+      that BIP-360's proposed output type uses that version and was
       a draft, not active, when the software was built. Taproot, BIP-433's
       pay-to-anchor, and scripts that are not witness programs are not
       reported. The output is still shown with its address.

@@ -744,7 +744,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
   // A PAYMENT NO RULE PROTECTS YET (INV-PSBT-33). BIP-141 reserves witness
   // versions for soft forks and attaches no condition to spending one that
   // none has defined, so until one does, anyone can take what is paid there.
-  // BIP-360's proposed post-quantum output is such a version, and a wallet
+  // BIP-360's proposed output type is such a version, and a wallet
   // that offers one before it activates is offering exactly this. A warning,
   // not a refusal: BIP-350 asks senders to treat higher versions as valid
   // recipients, so that once a soft fork activates, paying one works without
@@ -761,7 +761,7 @@ export function reviewTransaction(tx: btc.Transaction, options: ReviewOptions): 
         `Output ${String(index)} pays to ${what}. No rule this software knows of applies to ` +
         `it, and without one anyone can spend it.` +
         (version === 2
-          ? ` BIP-360's proposed post-quantum output (bc1z) uses version 2, and was a draft, ` +
+          ? ` BIP-360's proposed output type (bc1z) uses version 2, and was a draft, ` +
             `not active, when this software was built.`
           : ''),
       blocking: false,

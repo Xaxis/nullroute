@@ -23,7 +23,7 @@ status and home pages.
   as the front page, and docs tables stack on a phone with every column named.
 - **2026-12-10** Review warns on an output paying to a witness version no soft
   fork has defined, which anyone can spend until one does, and for version 2
-  says that it is the version BIP-360's proposed post-quantum output uses
+  says that it is the version BIP-360's proposed output type uses
   (INV-PSBT-33). It does not block: BIP-350 asks senders to accept higher
   versions, and the device cannot know whether a soft fork has activated since
   it was built. Taproot and pay-to-anchor outputs are defined and say nothing.

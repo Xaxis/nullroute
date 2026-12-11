@@ -92,7 +92,7 @@ Output of `make verify` on this branch:
 | Invariants | 434 invariants bound to 1256 tests, each of which ran and passed; 1575 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 481 files, root `45da14d7d6d3367a581289d8d1679502f17a61eb354fcff6a72eb3ea4283766f`, and no tracked file under those paths left out |
+| Integrity | 481 files, root `b4af35ad028655ac2185b28bac4fc027254e876ba7b9a32adc40e1201f59bb20`, and no tracked file under those paths left out |
 
 Totals: 43 specs, 434 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
@@ -269,7 +269,7 @@ nullroute does, each as a specified, tested behaviour:
   (INV-PSBT-32).
 - Review warns on a payment to a witness version no soft fork has defined,
   which anyone can spend until one does, and names BIP-360 for version 2, the
-  version its proposed post-quantum output uses (INV-PSBT-33). It does not
+  version its proposed output type uses (INV-PSBT-33). It does not
   refuse, because BIP-350 asks senders to accept higher versions.
 
 [docs/THREAT-MODEL.md](../docs/THREAT-MODEL.md#quantum-computers) says what
