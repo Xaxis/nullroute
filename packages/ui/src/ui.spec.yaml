@@ -1028,6 +1028,20 @@ invariants:
     tests:
       - packages/ui/test/message-screen.test.tsx::says-the-proof-gives-away-a-key-the-address-hides
 
+  - id: INV-UI-125
+    statement: >
+      Everything this device hands out that names a quorum's keys says that
+      whoever holds it can work out every public key it covers, as the
+      single-signature descriptor and xpub do (INV-UI-120): this device's
+      multisig key, the coordinator bundle, and the quorum line the Export
+      tab offers to back up. "Public: it cannot spend anything" was the whole
+      of what the key's panel said, and it is not the whole of what an
+      account xpub gives away.
+    tests:
+      - packages/ui/test/multisig-screen.test.tsx::says-the-handed-over-key-gives-every-key-it-adds
+      - packages/ui/test/multisig-screen.test.tsx::says-the-bundle-gives-every-key-in-the-quorum
+      - packages/ui/test/receive-quorum.test.tsx::says-the-quorum-line-gives-every-key-in-it
+
   - id: INV-UI-63
     statement: >
       After signing, where the transaction goes next is stated in the subtitle

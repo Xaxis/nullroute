@@ -358,10 +358,16 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
           </div>
         </details>
 
+        {/* "Public: it cannot spend anything" is true and was the whole of
+            it. An account xpub also gives every key this device adds to the
+            quorum's addresses, which is what a quantum computer would need,
+            so it says so, as the wallet's own exports do (INV-UI-125,
+            INV-UI-120). */}
         <Info label="Where it goes" testId="multisig-key-note">
           Scan it on each other device in the quorum, under Multisig, then I have the other keys,
           build it here, or into the coordinator. A misread key fails its own checksum; the
-          fingerprint and path in front of it do not, so compare those with the other side.
+          fingerprint and path in front of it do not, so compare those with the other side. Whoever
+          holds it can work out every public key this device puts in the quorum, spent from or not.
         </Info>
       </Screen>
     )
@@ -372,7 +378,11 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
     return (
       <Screen
         title="For the coordinator"
-        subtitle="Public keys and descriptors. Nothing here can spend."
+        // Was "Public keys and descriptors. Nothing here can spend.", which ran
+        // past its column on the 7 inch panel and both portrait ones and ended
+        // in an ellipsis. Nothing had measured this panel until the gallery
+        // reached it for INV-UI-125.
+        subtitle="Public: nothing here can spend."
         banner={banner}
         nav={nav}
         identity={identity}
@@ -407,7 +417,8 @@ export function MultisigScreen(props: MultisigScreenProps): ReactElement {
         <Info label="What has to match" testId="multisig-bundle-note">
           Every cosigner has to register the same descriptor, character for character, and the
           coordinator has to import it too. A quorum that every device agreed to is still invisible
-          to the software that builds the transactions until this reaches it.
+          to the software that builds the transactions until this reaches it. Whoever holds it can
+          work out every public key in the quorum, spent from or not.
         </Info>
       </Screen>
     )

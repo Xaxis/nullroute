@@ -280,6 +280,17 @@ describe('WalletScreen export on a device holding a quorum', () => {
   })
 
   /**
+   * INV-UI-125. Not a secret, and still every key in the quorum: the line
+   * offered for backup says both.
+   */
+  it('says-the-quorum-line-gives-every-key-in-it', async () => {
+    await openExport([QUORUM])
+    expect(screen.getByTestId('export-quorum').textContent).toContain(
+      'every public key in the quorum'
+    )
+  })
+
+  /**
    * INV-UI-89. And the single-signature one stops claiming to be the wallet.
    * That sentence is the one somebody would have acted on.
    */

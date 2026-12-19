@@ -132,6 +132,21 @@ describe('ui.screens.multisig', () => {
     expect(screen.getByTestId('multisig-our-key')).toBeTruthy()
   })
 
+  /**
+   * INV-UI-125. The key is public and cannot spend, and it also gives every
+   * key this device adds to the quorum. The panel says both.
+   */
+  it('says-the-handed-over-key-gives-every-key-it-adds', async () => {
+    setup()
+    await waitFor(() => {
+      expect(screen.getByTestId('multisig-key-show')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByTestId('multisig-key-show'))
+    expect(screen.getByTestId('multisig-key-note').textContent).toContain(
+      'every public key this device puts in the quorum'
+    )
+  })
+
   it('will-not-check-an-empty-descriptor', () => {
     setup()
     expect(screen.getByTestId<HTMLButtonElement>('multisig-review').disabled).toBe(true)
@@ -418,6 +433,18 @@ describe('ui.screens.multisig coordinator files', () => {
     const note = screen.getByTestId('multisig-bundle-note').textContent
     expect(note).toContain('character for character')
     expect(note).toContain('invisible')
+  })
+
+  /** INV-UI-125. The bundle names every cosigner's key, so it gives all of them. */
+  it('says-the-bundle-gives-every-key-in-the-quorum', async () => {
+    mount()
+    fireEvent.click(screen.getByTestId('multisig-export'))
+    await waitFor(() => {
+      expect(screen.getByTestId('multisig-bundle-note')).toBeTruthy()
+    })
+    expect(screen.getByTestId('multisig-bundle-note').textContent).toContain(
+      'every public key in the quorum'
+    )
   })
 
   /**

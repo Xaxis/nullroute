@@ -15,6 +15,13 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** This device's multisig key, the coordinator bundle and the
+  quorum line on Export each say that whoever holds them can work out every
+  public key in the quorum, spent from or not, as the single-signature
+  descriptor and xpub already did (INV-UI-125). The key's panel used to say only
+  that it is public and cannot spend. The bundle's panel is in the screen
+  gallery now, which no state had reached, and its subtitle fits: it ended in
+  an ellipsis on the 7 inch panel and both portrait ones.
 - **2026-12-19** Before a message is signed with a native segwit, nested segwit
   or legacy address, the review says the proof gives away that address's public
   key, which the address otherwise keeps hidden until a spend (INV-UI-124). A

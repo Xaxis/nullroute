@@ -64,7 +64,7 @@ import {
   journeyById,
 } from '../../packages/ui/src/index.js'
 import '../../packages/ui/src/styles.css'
-import { importCoordinatorFile, joinBranches } from '@nullroute/core'
+import { exportBundle, importCoordinatorFile, joinBranches } from '@nullroute/core'
 import caravanExport from '../../spec/interop/sparrow/caravan-multisig-export-1.json?raw'
 
 /**
@@ -1394,6 +1394,26 @@ const SCREENS: Record<string, () => React.ReactElement> = {
     variant('multisig', {
       onImportFile: async () => Promise.resolve(importedView(caravanWithEveryClaim())),
     }),
+  /*
+   * The bundle for the coordinator, which no state had reached: the fixture
+   * above hands the screen an onExportBundle that never settles, so the panel
+   * holding the bundle's code and its note was invisible to every visual
+   * guard. The note grew a sentence (INV-UI-125). Written by core's
+   * exportBundle with what the daemon passes it, so the code drawn here is the
+   * size the device's would be.
+   */
+  'multisig-bundle': () =>
+    variant('multisig', {
+      onExportBundle: async () =>
+        Promise.resolve({
+          bundle: exportBundle({
+            name: 'nullroute',
+            network: 'mainnet',
+            descriptors: [{ descriptor: DESCRIPTOR, change: false }],
+            ourKey: { fingerprint: '73c5da0a', path: "m/48'/0'/0'/2'", xpub: XPUB },
+          }),
+        }),
+    }),
   'multisig-unsaved': () =>
     variant('multisig', {
       storedWallet: false,
@@ -2002,6 +2022,7 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   ],
   'multisig-working': [['multisig-review', 'multisig-agree', 'keys:abc', 'multisig-register']],
   'multisig-saved': [['multisig-review', 'multisig-agree', 'keys:abc', 'multisig-register']],
+  'multisig-bundle': [['multisig-export']],
   'multisig-unsaved': [['multisig-review'], ['multisig-review', 'multisig-register']],
   'multisig-imported': [['multisig-import']],
   // The passphrase panel's subtitle beside the longest name the header holds.

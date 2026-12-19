@@ -502,7 +502,9 @@ What it does is tell you where your keys are exposed. The wallet screen's
 Export tab says, beside the script type you choose, when that type puts each
 address's key on chain (INV-ADDR-7, INV-UI-120). The descriptor and xpub
 exports each say that whoever holds them can compute every public key in the
-wallet. Review points out an output that pays back to an address the
+wallet, and the quorum's exports (this device's multisig key, the coordinator
+bundle and the quorum line offered for backup) say the same of the quorum
+(INV-UI-125). Review points out an output that pays back to an address the
 transaction spends from, because the spend puts that key on chain if it was not
 there already and the coins paid back stay at it (INV-PSBT-32). Before you sign
 a message with a native segwit, nested segwit or legacy address, the message

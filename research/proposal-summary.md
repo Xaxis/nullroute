@@ -89,12 +89,12 @@ Output of `make verify` on this branch:
 | Check | Result |
 | --- | --- |
 | Coverage | 293 of 293 runtime exports of `packages/core` named by a spec |
-| Invariants | 437 invariants bound to 1259 tests, each of which ran and passed; 1578 tests in the suite |
+| Invariants | 438 invariants bound to 1262 tests, each of which ran and passed; 1581 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 481 files, root `107b43bde489d126ebfd5c5e57cef4bf4baea9085888a444dc2f1586445f6787`, and no tracked file under those paths left out |
+| Integrity | 481 files, root `ab55ae39457e73c548815f503d126c5e2d8c9dff4ca026c71bc8720e590c55e2`, and no tracked file under those paths left out |
 
-Totals: 43 specs, 437 invariants. The README badges state the same two numbers,
+Totals: 43 specs, 438 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
 `verification-report.json`.
 
@@ -264,7 +264,9 @@ nullroute does, each as a specified, tested behaviour:
 - The wallet's Export tab says, for each script type, when its keys reach the
   chain: Taproot as soon as coins arrive, the others at the first spend
   (INV-ADDR-7, INV-UI-120). The xpub and descriptor exports say that whoever
-  holds them can compute every public key in the wallet.
+  holds them can compute every public key in the wallet, and the multisig key,
+  the coordinator bundle and the quorum backup line say it of the quorum
+  (INV-UI-125).
 - Review points out a transaction that pays back to an address it spends from
   (INV-PSBT-32).
 - Before a message is signed with a native segwit, nested segwit or legacy

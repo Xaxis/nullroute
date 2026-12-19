@@ -604,7 +604,9 @@ export function WalletScreen(props: WalletScreenProps): ReactElement {
                 Your mnemonics are not enough to rebuild a quorum. Recovering one needs this line as
                 well: it records the other keys, how many must sign, and the script type, and none
                 of that is derivable from a seed phrase. Keep it wherever you keep the words, and it
-                is not a secret: it holds no private key and cannot spend anything.
+                is not a secret: it holds no private key and cannot spend anything. Whoever holds it
+                can still work out every public key in the quorum, spent from or not, so give it to
+                no one who does not need it.
               </p>
             </div>
           )}
