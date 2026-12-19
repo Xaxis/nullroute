@@ -488,6 +488,11 @@ keys, and a key is only as safe as the moment its public half becomes known.
   and support ticket you have given one to holds that.
 - **Reused addresses.** One spend exposes the key for everything else paid to
   that address.
+- **Message proofs.** A BIP-322 proof for a native or nested segwit address
+  carries the address's public key, and anyone holding a legacy signmessage
+  signature and its message recovers the key from them. Proving you control
+  such an address shows its key to whoever gets the proof, before any spend
+  has. A taproot proof adds nothing: the address is already the key.
 
 ### What nullroute does about it
 
@@ -499,7 +504,11 @@ address's key on chain (INV-ADDR-7, INV-UI-120). The descriptor and xpub
 exports each say that whoever holds them can compute every public key in the
 wallet. Review points out an output that pays back to an address the
 transaction spends from, because the spend puts that key on chain if it was not
-there already and the coins paid back stay at it (INV-PSBT-32).
+there already and the coins paid back stay at it (INV-PSBT-32). Before you sign
+a message with a native segwit, nested segwit or legacy address, the message
+screen says the proof gives away that address's public key (INV-UI-124), and a
+test holds the sentence to the proofs the device makes, for every address type
+(INV-MSG-18).
 
 Two proposals are in the BIPs repository, both in Draft status:
 [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki)
@@ -525,6 +534,7 @@ Planned, not built:
 - Do not reuse addresses.
 - Share an xpub or descriptor only with software that needs it, and count each
   copy as an exposure.
+- Count a message proof the same way: whoever gets it has that address's key.
 - For savings you will not touch for years, a SegWit v0 address (P2WPKH, or a
   P2WSH quorum) keeps the keys off chain until you spend, where Taproot puts
   one on chain at once. This is a trade, not a free choice: Taproot spends are

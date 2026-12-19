@@ -245,6 +245,18 @@ invariants:
     tests:
       - packages/core/test/fuzz.test.ts::message-verify-answers-and-passes-no-other-message-or-address
 
+  - id: INV-MSG-18
+    statement: >
+      A proof for an address whose type keeps its key off chain until a spend
+      (INV-ADDR-7) gives that key away: the native and nested segwit witness
+      ends with the address's public key, and a legacy signature recovers to
+      it from the message. A taproot proof's witness is the signature alone,
+      because its address already is its key. Checked for every type in the
+      exposure table, so the message screen's sentence about it (INV-UI-124)
+      stays true of the bytes this device hands out.
+    tests:
+      - packages/core/test/message.sign.test.ts::gives-away-the-key-an-address-keeps-off-chain
+
 threats:
   - INV-SIG-1
 

@@ -508,6 +508,13 @@ edit to the outside of the file changes nothing that is restored.
 The address, message and signature leave together; a signature without its
 address proves nothing.
 
+**A proof gives away the address's public key.** A segwit or nested segwit
+proof carries it, and anyone with a legacy signature and its message recovers
+it. Those addresses otherwise keep the key hidden until you spend from them, so
+the review says so before you sign. A taproot address is its key already.
+[THREAT-MODEL.md](THREAT-MODEL.md#where-your-public-keys-become-known) says why
+that matters.
+
 **Read the message before you sign it.** If somebody else chose the string and
 it means something elsewhere, you have authorised it. The device shows it in
 full and refuses one with characters that could display differently from what

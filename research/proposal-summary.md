@@ -89,12 +89,12 @@ Output of `make verify` on this branch:
 | Check | Result |
 | --- | --- |
 | Coverage | 293 of 293 runtime exports of `packages/core` named by a spec |
-| Invariants | 435 invariants bound to 1257 tests, each of which ran and passed; 1576 tests in the suite |
+| Invariants | 437 invariants bound to 1259 tests, each of which ran and passed; 1578 tests in the suite |
 | Vectors | 44 of 44 vector files match their pinned hash |
 | Differential | 3 modules cross-checked against `bitcoinjs-lib` |
-| Integrity | 481 files, root `565f745069080dd526ad8e12315dd274b49ae6d5b08cbb0443d9f5a975dbff53`, and no tracked file under those paths left out |
+| Integrity | 481 files, root `107b43bde489d126ebfd5c5e57cef4bf4baea9085888a444dc2f1586445f6787`, and no tracked file under those paths left out |
 
-Totals: 43 specs, 435 invariants. The README badges state the same two numbers,
+Totals: 43 specs, 437 invariants. The README badges state the same two numbers,
 and `make badges` checks them and every row of this table against
 `verification-report.json`.
 
@@ -267,6 +267,11 @@ nullroute does, each as a specified, tested behaviour:
   holds them can compute every public key in the wallet.
 - Review points out a transaction that pays back to an address it spends from
   (INV-PSBT-32).
+- Before a message is signed with a native segwit, nested segwit or legacy
+  address, the screen says the proof gives away that address's public key,
+  which the address otherwise keeps hidden until a spend (INV-UI-124). A test
+  checks the sentence against the proofs the device makes for every address
+  type (INV-MSG-18).
 - Review warns on a payment to a witness version no soft fork has defined,
   which anyone can spend until one does, and names BIP-360 for version 2, the
   version its proposed output type uses (INV-PSBT-33). It does not

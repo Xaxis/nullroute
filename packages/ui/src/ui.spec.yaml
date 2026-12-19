@@ -1018,6 +1018,16 @@ invariants:
     tests:
       - packages/ui/test/psbt-screen.test.tsx::says-will-not-sign-only-where-no-override-lifts-it
 
+  - id: INV-UI-124
+    statement: >
+      Before a message is signed, the review says the proof gives away the
+      address's public key wherever core's exposure table (INV-ADDR-7) says the
+      address keeps it off chain until a spend: native segwit, nested segwit
+      and legacy (INV-MSG-18). Under Taproot, whose address is its key, it says
+      nothing, because the proof shows nothing the address does not.
+    tests:
+      - packages/ui/test/message-screen.test.tsx::says-the-proof-gives-away-a-key-the-address-hides
+
   - id: INV-UI-63
     statement: >
       After signing, where the transaction goes next is stated in the subtitle

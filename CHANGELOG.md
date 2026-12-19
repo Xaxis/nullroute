@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** Before a message is signed with a native segwit, nested segwit
+  or legacy address, the review says the proof gives away that address's public
+  key, which the address otherwise keeps hidden until a spend (INV-UI-124). A
+  test checks that sentence against the proofs the device makes, for every type
+  in the key exposure table (INV-MSG-18), and the threat model lists message
+  proofs among the places a public key becomes known.
 - **2026-12-11** The review's note on coins paid back to an address being spent
   from says in one short sentence that the address's key is on chain once the
   transaction is broadcast (INV-PSBT-32). It used to say the coins "stay at a

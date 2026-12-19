@@ -1,4 +1,5 @@
 import { type ReactElement, type ReactNode, useCallback, useState } from 'react'
+import { KEY_EXPOSURE, type ScriptType } from '@nullroute/core'
 import { Screen } from '../components/Screen.js'
 import { Refusal } from '../components/Refusal.js'
 import { Button } from '../components/Button.js'
@@ -91,7 +92,7 @@ export function MessageScreen(props: MessageScreenProps): ReactElement {
   const [message, setMessage] = useState('')
   const [review, setReview] = useState<MessageReviewView | null>(null)
   const [signed, setSigned] = useState<MessageSignatureView | null>(null)
-  const [scriptType, setScriptType] = useState<string>('p2wpkh')
+  const [scriptType, setScriptType] = useState<ScriptType>('p2wpkh')
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -402,6 +403,21 @@ export function MessageScreen(props: MessageScreenProps): ReactElement {
                 it, including Bitcoin Core. If you were asked specifically for a BIP-322 proof, use
                 one of the other address types instead. The BIP-322 commitment does not apply to it,
                 so none is shown.
+              </p>
+            )}
+
+            {/* A PROOF PUTS THE KEY WHERE THE PROOF GOES (INV-UI-124). A
+                BIP-322 witness for native or nested segwit carries the public
+                key, and a legacy signature gives it up to anyone holding the
+                message (INV-MSG-18), so for an address that keeps its key off
+                chain until a spend, signing here shows that key to whoever
+                gets the proof. Taproot's address is its key already, so
+                nothing is said there. Read from core's exposure table, as the
+                Export tab's line is, rather than listed again here. */}
+            {KEY_EXPOSURE[scriptType] === 'spend' && (
+              <p className="nr-note" data-testid="message-key-note">
+                This proof gives away the address’s public key, which the address keeps hidden until
+                you spend from it.
               </p>
             )}
           </div>

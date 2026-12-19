@@ -19,7 +19,12 @@ import { MAINNET } from '../src/network/networks.js'
 import { mnemonicToSeed } from '../src/bip39/mnemonic.js'
 import { buildToSpend, signMessage, signMessageWithKey } from '../src/message/sign.js'
 import { MessageError, SIMPLE_PREFIX } from '../src/message/bip322.js'
-import { signLegacyMessage } from '../src/message/legacy.js'
+import {
+  legacyMessageHash,
+  signLegacyMessage,
+  signLegacyMessageWithKey,
+} from '../src/message/legacy.js'
+import { KEY_EXPOSURE, type ScriptType } from '../src/address/address.js'
 import { SecretDisposedError } from '../src/util/secret.js'
 
 /** The address and to_spend txid BIP-322 publishes, verbatim. */
@@ -302,5 +307,77 @@ describe('core.message.bip322 signing', () => {
     expect(() => signMessage(seed, MAINNET, 'p2wpkh', path, 'x'.repeat(2000))).toThrow(
       /nobody read to the end/
     )
+  })
+})
+
+/**
+ * INV-MSG-18. What a proof gives away, checked against core's exposure table
+ * (INV-ADDR-7) rather than restated.
+ *
+ * The message screen tells the user that a proof for an address which keeps
+ * its key off chain gives that key away (INV-UI-124). This is the test that the
+ * sentence is true of the bytes this device hands out, for every type the
+ * table names, so a type moved to the other row of the table without its proof
+ * changing fails here rather than leaving the screen saying something false.
+ */
+describe('core.message what a proof gives away', () => {
+  const KEY = new Uint8Array(32).fill(7)
+  const PUBKEY = secp256k1.getPublicKey(KEY, true)
+  const MESSAGE = 'I control this address.'
+
+  /** The witness stack a simple-variant proof encodes, element by element. */
+  function witnessOf(signature: string): Uint8Array[] {
+    expect(signature.startsWith(SIMPLE_PREFIX)).toBe(true)
+    const bytes = base64.decode(signature.slice(SIMPLE_PREFIX.length))
+    const items: Uint8Array[] = []
+    let at = 1
+    for (let n = 0; n < (bytes[0] ?? 0); n++) {
+      const length = bytes[at] ?? 0
+      items.push(bytes.subarray(at + 1, at + 1 + length))
+      at += 1 + length
+    }
+    expect(at).toBe(bytes.length)
+    return items
+  }
+
+  it('gives-away-the-key-an-address-keeps-off-chain', () => {
+    const types = Object.keys(KEY_EXPOSURE) as ScriptType[]
+    expect(types.sort()).toEqual(['p2pkh', 'p2sh-p2wpkh', 'p2tr', 'p2wpkh'])
+
+    for (const scriptType of types) {
+      const exposure = KEY_EXPOSURE[scriptType]
+
+      if (scriptType === 'p2pkh') {
+        // The older scheme has no witness. Anyone holding the signature and
+        // the message recovers the key from them, which is how it verifies.
+        const proof = signLegacyMessageWithKey(KEY, MAINNET, MESSAGE)
+        const raw = base64.decode(proof.signature)
+        const recovered = secp256k1.recoverPublicKey(
+          Uint8Array.from([(raw[0] ?? 0) - 31, ...raw.subarray(1)]),
+          legacyMessageHash(MESSAGE),
+          { prehash: false }
+        )
+        expect(exposure).toBe('spend')
+        expect(bytesToHex(recovered)).toBe(bytesToHex(PUBKEY))
+        expect(btc.p2pkh(recovered).address).toBe(proof.address)
+        continue
+      }
+
+      const proof = signMessageWithKey(KEY, MAINNET, scriptType, MESSAGE)
+      const witness = witnessOf(proof.signature)
+      if (exposure === 'spend') {
+        // The signature, then the public key the address commits to only as
+        // a hash.
+        expect(witness, scriptType).toHaveLength(2)
+        expect(bytesToHex(witness[1] ?? new Uint8Array()), scriptType).toBe(bytesToHex(PUBKEY))
+        const payment = scriptType === 'p2wpkh' ? btc.p2wpkh(PUBKEY) : btc.p2sh(btc.p2wpkh(PUBKEY))
+        expect(payment.address, scriptType).toBe(proof.address)
+      } else {
+        // One 64 byte signature and nothing else: the address already is the
+        // key, so the proof shows nothing it does not.
+        expect(witness, scriptType).toHaveLength(1)
+        expect(witness[0]?.length, scriptType).toBe(64)
+      }
+    }
   })
 })

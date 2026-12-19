@@ -203,6 +203,26 @@ describe('MessageScreen', () => {
     })
   })
 
+  /**
+   * INV-UI-124. A proof for native segwit, nested segwit or legacy gives away
+   * the public key the address keeps hidden until a spend (INV-MSG-18), so the
+   * review says so for each of them before Sign it. Taproot's address already
+   * is its key, and there it says nothing.
+   */
+  it('says-the-proof-gives-away-a-key-the-address-hides', async () => {
+    setup()
+    await reachReview()
+    const note = (): string | null => screen.queryByTestId('message-key-note')?.textContent ?? null
+    // Native segwit, the default.
+    expect(note()).toContain('gives away the address’s public key')
+    for (const type of ['p2sh-p2wpkh', 'p2pkh', 'p2wpkh']) {
+      fireEvent.click(screen.getByTestId(`message-script-${type}`))
+      expect(note(), type).toContain('until you spend from it')
+    }
+    fireEvent.click(screen.getByTestId('message-script-p2tr'))
+    expect(note()).toBeNull()
+  })
+
   it('reports-a-failure-and-leaves-nothing-stale', async () => {
     const onReview = vi.fn().mockRejectedValue(new Error('That message is not readable.'))
     render(<MessageScreen onReview={onReview} onSign={vi.fn()} onBack={vi.fn()} />)
