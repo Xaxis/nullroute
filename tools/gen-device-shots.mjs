@@ -65,10 +65,19 @@ const MANIFEST_ROOT = createHash('sha256')
 /** The reference build's panel, which every shot is drawn on unless it says otherwise. */
 const PANEL = { w: 800, h: 480 }
 
+/** The lock screen's hashes and labels, by their text (see LOCK's entry). */
+const LOCK_MARKS = [
+  ['root-label', '[data-testid="attestation"] > .nr-attest__label', 'text'],
+  ['root-hash', '[data-testid="manifest-root-hash"]', 'text'],
+  ['verity-label', '[data-testid="verity-attestation"] .nr-attest__label', 'text'],
+  ['verity-hash', '[data-testid="verity-root-hash"]', 'text'],
+]
+
 /**
  * Measured on the review screen for the front page's callouts: see `marks`
  * below. A mark is a test id, or a name and a selector for a part that has no
- * test id of its own. Selectors live here rather than as new ids in
+ * test id of its own, and then optionally 'text' to measure the characters
+ * rather than the box that holds them. Selectors live here rather than as new ids in
  * packages/ui, because an id added for a website picture would move the
  * manifest root a user compares before entering their PIN.
  */
@@ -88,7 +97,12 @@ const CLEAN_MARKS = [
   'psbt-refusal',
 ]
 const SCREENS = [
-  { name: 'lock-passing', as: 'lock', caption: 'The hash before the PIN' },
+  // The two hashes and their labels, measured as text for the front page's
+  // detail view (scenes.ts heroDetail): the crop and the mark on the drawn
+  // screen both come from these, so they follow the screen when it changes.
+  // As text because each sits in a box the panel's full width, which would
+  // crop to a strip of empty screen with the characters at one end.
+  { name: 'lock-passing', as: 'lock', caption: 'The hash before the PIN', mark: LOCK_MARKS },
   { name: 'dice', as: 'dice', caption: 'A hundred rolls' },
   { name: 'seed', as: 'seed', caption: 'The words, once' },
   // Reached by tapping Review. The state on its own is the paste box the
@@ -357,10 +371,12 @@ async function main() {
     if (screen.mark !== undefined) {
       const measured = await cdp(page, 'Runtime.evaluate', {
         expression: `JSON.stringify(${JSON.stringify(screen.mark)}.map((mark) => {
-          const [id, selector] = typeof mark === 'string' ? [mark, '[data-testid="' + mark + '"]'] : mark
+          const [id, selector, how] = typeof mark === 'string' ? [mark, '[data-testid="' + mark + '"]'] : mark
           const el = document.querySelector(selector)
           if (el === null) return [id, null]
-          const b = el.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const b = how === 'text' ? range.getBoundingClientRect() : el.getBoundingClientRect()
           // Under the fixed action bar counts as off the panel: on it and
           // drawn over is not something a callout can point at.
           const seen = [b.y + 2, b.y + b.height / 2, b.y + b.height - 2].every((y) => {

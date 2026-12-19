@@ -225,6 +225,25 @@
   margin: 0;
   min-width: 0;
 }
+/* Detail A under the drawing: the balloon's letter, then the crop of the
+   screen at the panel's own pixels, never larger than the column. */
+.hero-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.hero-detail .balloon-key {
+  flex: none;
+}
+.hero-detail-screen {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--draw-line);
+  border-radius: 2px;
+}
 .hero-figure figcaption,
 .bom-figure figcaption {
   margin: 1rem 0 0;
@@ -392,6 +411,15 @@
   fill: none;
   stroke: var(--paper);
   stroke-width: 3.5;
+  vector-effect: non-scaling-stroke;
+}
+/* Detail A's boundary, on the device's screen, which is dark in both themes:
+   one light line, where a leader's paper halo and ink line drew a double
+   one. */
+.drawing .detail-edge {
+  fill: none;
+  stroke: var(--plate-text);
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 .drawing .balloon {

@@ -73,3 +73,18 @@ export function readMarks(screen: string, ids: readonly string[]): Marks {
   )
   return { panel, boxes }
 }
+
+/**
+ * Every box measured on a screen as one, with `pad` around it, kept on the
+ * panel: what a detail view crops to, so it shows the parts measured and a
+ * margin of the screen they sit on, and nothing the panel does not have.
+ */
+export function around(marks: Marks, pad: number): Box {
+  const boxes = Object.values(marks.boxes)
+  if (boxes.length === 0) throw new Error('nullroute.diy: a detail view of nothing measured')
+  const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad)
+  const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad)
+  const x1 = Math.min(marks.panel.w, Math.max(...boxes.map((b) => b.x + b.w)) + pad)
+  const y1 = Math.min(marks.panel.h, Math.max(...boxes.map((b) => b.y + b.h)) + pad)
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}

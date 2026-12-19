@@ -6,11 +6,11 @@ import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
 import { docCite, docHref } from '../lib/docbook'
 import { REPO_URL, START_HREF } from '../lib/site'
-import { HERO_VIEWBOX, heroFrame, partsFrame } from '../lib/drawing/scenes'
+import { HERO_VIEWBOX, heroDetail, heroFrame, partsFrame } from '../lib/drawing/scenes'
 import { AssemblingBuild } from '../components/drawing/Moving'
 import { Drawing } from '../components/drawing/Drawing'
 import { AnnotatedFigure, Callouts, type Callout } from '../components/AnnotatedScreen'
-import { readMarks } from '../lib/marks'
+import { around, readMarks } from '../lib/marks'
 import { Hash } from '../components/report'
 
 /**
@@ -132,6 +132,9 @@ export default async function Home() {
   const reviewIds = REVIEW.map((c) => c.id)
   const reviewMarks = readMarks('review', reviewIds)
   const reviewPortraitMarks = readMarks('review-portrait', reviewIds)
+  // Detail A: the two hashes and their labels, by their text, with a margin.
+  const lockMarks = readMarks('lock', ['root-label', 'root-hash', 'verity-label', 'verity-hash'])
+  const attest = around(lockMarks, 14)
   const built = Math.max(...phases.filter((p) => p.kind !== 'not-started').map((p) => p.number))
   const items = parts
     .map((part) => ({ ...part, item: ITEM[part.part] }))
@@ -276,10 +279,38 @@ export default async function Home() {
             </div>
           </div>
           <figure className="hero-figure">
-            <Drawing prims={heroFrame().prims} viewBox={HERO_VIEWBOX} />
+            <Drawing
+              prims={[...heroFrame().prims, ...heroDetail(attest, lockMarks.panel)]}
+              viewBox={HERO_VIEWBOX}
+            />
+            {/* Detail A: the box the balloon marks, cropped from the same
+                render at the panel's own pixel size, so the two hashes read.
+                A view box over the image, not a second screenshot, so it
+                cannot drift from the screen it is a detail of. */}
+            <div className="hero-detail">
+              <span className="balloon-key" aria-hidden="true">
+                A
+              </span>
+              <svg
+                className="hero-detail-screen"
+                viewBox={`${String(attest.x)} ${String(attest.y)} ${String(attest.w)} ${String(attest.h)}`}
+                width={attest.w}
+                height={attest.h}
+                role="img"
+                aria-label="Detail A: the lock screen's manifest root and system partition hashes, at the panel's own size"
+              >
+                <image
+                  href="/device/lock.png"
+                  width={lockMarks.panel.w}
+                  height={lockMarks.panel.h}
+                />
+              </svg>
+            </div>
             <figcaption>
               The reference build from the front, in millimetres from Raspberry Pi&rsquo;s drawings,
-              showing its lock screen.
+              showing its lock screen. A, the two hashes on it at the panel&rsquo;s own size: the
+              first is the root in the title block below, shortened to its first and last eight
+              characters.
             </figcaption>
           </figure>
         </div>
