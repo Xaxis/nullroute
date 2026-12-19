@@ -194,6 +194,10 @@
     font-size: 1.1875rem;
   }
 }
+/* The second paragraph of the lead: what it takes, close under what it is. */
+.hero-lead--next {
+  margin-top: 0.75rem;
+}
 .hero-cta {
   display: flex;
   flex-wrap: wrap;
@@ -591,6 +595,12 @@
 .spec td {
   color: var(--body);
 }
+/* The value column is as wide as its text, so the citation starts where the
+   line it cites ends. With the value taking every spare pixel, each link sat
+   at the far edge, about 550 pixels from its line. */
+.spec td:not(.spec-ref) {
+  width: 38rem;
+}
 /* The value in a few words, read down the column; what qualifies it under. */
 .spec-value {
   display: block;
@@ -616,9 +626,8 @@
   color: var(--muted);
 }
 .spec .spec-ref {
-  width: 13rem;
   padding-left: 1.5rem;
-  text-align: right;
+  text-align: left;
   font-size: 0.8125rem;
   line-height: 1.4;
 }

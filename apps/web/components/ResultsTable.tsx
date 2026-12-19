@@ -14,8 +14,11 @@ import type { KitResult, Profile } from '../lib/profile'
  * which.
  *
  * NARROW ENOUGH FOR A PHONE WITHOUT SCROLLING. The requirement ids sit under
- * the file name rather than in a column of their own, and below `sm` the other
- * signers' results move there too, as a line each. A table that scrolls
+ * the file name rather than in a column of their own, and below `sm` every
+ * signer's result moves there too, as a line each, nullroute's last and named
+ * as built against these vectors. Only nullroute's column used to stay on a
+ * phone, with the only heading and the only large figure in each row, the
+ * scoreboard the column order on a wide screen exists to avoid. A table that scrolls
  * sideways puts its links where nobody finds them, which is what the
  * responsive check caught on the first version of this.
  */
@@ -46,6 +49,9 @@ function cell(r: Omit<KitResult, 'file'> | undefined): ReactNode {
     </>
   )
 }
+
+/** nullroute's line on a phone, where it has no column head to sit under. */
+const OURS = 'nullroute, built against these'
 
 function total(results: readonly KitResult[], cases: number): ReactNode {
   return cell({
@@ -84,7 +90,7 @@ export function ResultsTable({
                 {o.label}
               </th>
             ))}
-            <th scope="col" className="px-3 py-2.5 text-right sm:px-3.5">
+            <th scope="col" className="hidden px-3.5 py-2.5 text-right sm:table-cell">
               nullroute
             </th>
           </tr>
@@ -117,6 +123,9 @@ export function ResultsTable({
                       </div>
                     )
                   })}
+                  <div className="mt-1 font-mono text-[0.72rem] sm:hidden">
+                    <span className="text-muted">{OURS}</span> <span>{cell(r)}</span>
+                  </div>
                 </td>
                 {profile.others.map((o) => {
                   const theirs = o.results.find((x) => x.file === v.file)
@@ -129,7 +138,7 @@ export function ResultsTable({
                     </td>
                   )
                 })}
-                <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap sm:px-3.5">
+                <td className="hidden px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap sm:table-cell">
                   {cell(r)}
                 </td>
               </tr>
@@ -140,6 +149,15 @@ export function ResultsTable({
           <tr className="border-t-[1.5px] border-ink">
             <th scope="row" className="px-3 py-2.5 text-left font-semibold text-ink sm:px-3.5">
               {profile.caseCount} cases in {profile.vectors.length} files
+              {[
+                ...profile.others.map((o) => [o.label, o.results] as const),
+                [OURS, profile.results] as const,
+              ].map(([label, results]) => (
+                <div key={label} className="mt-1 font-mono text-[0.72rem] font-normal sm:hidden">
+                  <span className="text-muted">{label}</span>{' '}
+                  <span>{total(results, profile.caseCount)}</span>
+                </div>
+              ))}
             </th>
             {profile.others.map((o) => (
               <td
@@ -149,7 +167,7 @@ export function ResultsTable({
                 {total(o.results, profile.caseCount)}
               </td>
             ))}
-            <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap sm:px-3.5">
+            <td className="hidden px-3.5 py-2.5 text-right font-mono tabular-nums font-medium whitespace-nowrap sm:table-cell">
               {total(profile.results, profile.caseCount)}
             </td>
           </tr>

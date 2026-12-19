@@ -231,14 +231,19 @@ export default async function Home() {
         <div className="hero">
           <div className="hero-copy">
             <h1 id="title">An air-gapped Bitcoin signer you build from a Raspberry&nbsp;Pi</h1>
-            {/* What sets it apart, first: "air-gapped signer on a Pi" also
-                describes signers that cost less, and the reason to choose
-                this one was the thirteenth row of the specification. */}
+            {/* What sets it apart, then what it takes. This was a run of
+                counts and conditions ("43 specifications and 438
+                invariants... for that one signature") that a first reading
+                could not hold; the counts are in the specification's Checked
+                by row, beside their unit. */}
             <p className="hero-lead">
-              It refuses to start unless a passing verification report matches the code it carries:{' '}
-              {facts.specs} specifications and {facts.invariants} invariants, each bound to tests.
-              Its review blocks a transaction that looks wrong until you override it, for that one
-              signature. Before it asks for a PIN, it shows one hash over all of its own code.
+              It will not unlock unless its code matches a passing verification report, and before
+              it asks for a PIN it shows one hash over all of that code, which you can recompute
+              with <code className="code">sha256sum</code>.
+            </p>
+            <p className="hero-lead hero-lead--next">
+              Off-the-shelf parts, roughly {cost}, nothing to solder. It has no network:
+              transactions cross to it and back as QR codes.
             </p>
             {/* Before the buttons, in ink: what a stranger needs to know
                 before following any of them. */}
@@ -273,10 +278,8 @@ export default async function Home() {
           <figure className="hero-figure">
             <Drawing prims={heroFrame().prims} viewBox={HERO_VIEWBOX} />
             <figcaption>
-              The reference build from the front, from Raspberry Pi&rsquo;s mechanical drawings, in
-              millimetres. On its screen, the lock screen as the device draws it. Its hash is the
-              manifest root printed below, which catches a mistake or a crude swap, not someone who
-              replaced the code that draws it.
+              The reference build from the front, in millimetres from Raspberry Pi&rsquo;s drawings,
+              showing its lock screen.
             </figcaption>
           </figure>
         </div>
@@ -362,6 +365,60 @@ export default async function Home() {
                 </Link>
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Parts ------------------------------------------------------ */}
+      <section className="sheet">
+        <SectionHead id="hardware" title="Parts">
+          <p>
+            The parts below come to roughly {cost} at list prices. Flash the image to the card,
+            check it, and assemble. The same card carries a smaller build, a Zero&nbsp;2&nbsp;W or a
+            Pi&nbsp;3 with a 4 or 5 inch panel, in bring-up with the rest.
+          </p>
+        </SectionHead>
+        <div className="sheet-body bom">
+          <figure className="bom-figure">
+            <AssemblingBuild initial={partsFrame(1).prims} />
+            <figcaption>
+              The reference build from behind, apart. Board dimensions from Raspberry Pi&rsquo;s
+              drawing of the Pi&nbsp;5, in millimetres.
+            </figcaption>
+          </figure>
+          <div className="bom-list">
+            <table className="bom-table">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Part</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((part) => (
+                  <tr key={part.part}>
+                    <td className="bom-item">
+                      {part.item === undefined ? (
+                        <span className="bom-none" aria-hidden="true">
+                          &ndash;
+                        </span>
+                      ) : (
+                        <span className="balloon-key">{part.item}</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="bom-part">{part.what}</span>
+                      <span className="bom-kind">{part.part}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="sheet-links">
+              <Link href={START_HREF} className="sheet-link">
+                How to build one
+              </Link>
+            </p>
           </div>
         </div>
       </section>
@@ -503,60 +560,6 @@ export default async function Home() {
             </Link>
           </p>
         </SectionHead>
-      </section>
-
-      {/* --- Parts ------------------------------------------------------ */}
-      <section className="sheet">
-        <SectionHead id="hardware" title="Parts">
-          <p>
-            Off the shelf, nothing to solder, roughly {cost} at list prices. Flash the image to the
-            card, check it, and assemble. The same card carries a smaller build, a
-            Zero&nbsp;2&nbsp;W or a Pi&nbsp;3 with a 4 or 5 inch panel, in bring-up with the rest.
-          </p>
-        </SectionHead>
-        <div className="sheet-body bom">
-          <figure className="bom-figure">
-            <AssemblingBuild initial={partsFrame(1).prims} />
-            <figcaption>
-              The reference build from behind, apart. Board dimensions from Raspberry Pi&rsquo;s
-              drawing of the Pi&nbsp;5, in millimetres.
-            </figcaption>
-          </figure>
-          <div className="bom-list">
-            <table className="bom-table">
-              <thead>
-                <tr>
-                  <th scope="col">Item</th>
-                  <th scope="col">Part</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((part) => (
-                  <tr key={part.part}>
-                    <td className="bom-item">
-                      {part.item === undefined ? (
-                        <span className="bom-none" aria-hidden="true">
-                          &ndash;
-                        </span>
-                      ) : (
-                        <span className="balloon-key">{part.item}</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className="bom-part">{part.what}</span>
-                      <span className="bom-kind">{part.part}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="sheet-links">
-              <Link href={START_HREF} className="sheet-link">
-                How to build one
-              </Link>
-            </p>
-          </div>
-        </div>
       </section>
 
       {/* --- Where it stands -------------------------------------------- */}

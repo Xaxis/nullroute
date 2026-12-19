@@ -107,10 +107,15 @@ export default async function SectionPage({ params }: Props) {
             {/* On a phone each screen is its portrait layout (Shot's Picture):
                 two sit side by side as previews, since one at full width is
                 taller than the phone, and a single one is held to a width
-                at which its text still reads. Either opens full size. */}
+                at which its text still reads. Either opens full size. Wider,
+                they stack at the column's width: side by side, each 800 by
+                480 screen was about 330 pixels wide and its text did not
+                read. */}
             <div
               className={
-                screens.length > 1 ? 'grid grid-cols-2 gap-3' : 'max-w-[18rem] sm:max-w-none'
+                screens.length > 1
+                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-1 sm:gap-5'
+                  : 'max-w-[18rem] sm:max-w-none'
               }
             >
               {screens.map((screen) => (
