@@ -979,7 +979,12 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               <tbody>
                 {review.outputs.map((o) => (
                   <tr key={o.index} data-testid={`psbt-output-${String(o.index)}`}>
-                    <td className="nr-mono">{o.amountBtc}</td>
+                    <td
+                      className="nr-mono nr-amount"
+                      data-testid={`psbt-output-amount-${String(o.index)}`}
+                    >
+                      {o.amountBtc}
+                    </td>
                     <td>
                       {/* BELOW the address, never above it, and marked as a
                           note. The address is what the money goes to; the
@@ -1050,7 +1055,7 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
           <div className="nr-card nr-card--tight">
             <div className="nr-row">
               <span className="nr-label">Fee</span>
-              <span className="nr-value nr-mono" data-testid="psbt-fee">
+              <span className="nr-value nr-mono nr-amount" data-testid="psbt-fee">
                 {review.fee.feeBtc} BTC
               </span>
             </div>

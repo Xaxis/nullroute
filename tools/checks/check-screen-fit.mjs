@@ -472,6 +472,36 @@ const MEASURE = `(() => {
     }
   }
 
+  /*
+   * AN AMOUNT ON TWO LINES (INV-UI-126). On the 5 inch portrait panel every
+   * amount in the review's outputs broke after its fifth decimal, "0.00250"
+   * over "000", because the narrow panels let a table cell break anywhere so
+   * a file path fits. Two lines of digits in the amount column read as two
+   * amounts. Nothing above saw it: the digits were neither cut off nor outside
+   * their box, only in two pieces. Every element marked .nr-amount is measured,
+   * and the review's tests hold that each amount it draws is marked.
+   */
+  for (const amount of document.querySelectorAll('.nr-amount')) {
+    const range = document.createRange()
+    range.selectNodeContents(amount)
+    let first = Infinity
+    let last = -Infinity
+    for (const r of range.getClientRects()) {
+      if (r.width === 0 || r.height === 0) continue
+      first = Math.min(first, r.top)
+      last = Math.max(last, r.top)
+    }
+    if (last - first > 2) {
+      problems.push({
+        kind: 'amount-broken',
+        detail:
+          '"' + (amount.textContent || '').trim() + '" is drawn on more than one line. ' +
+          'An amount is one run of digits: give its column the room, and let the text ' +
+          'beside it wrap.',
+      })
+    }
+  }
+
   const head = document.querySelector('.nr-screen__head')
   if (head !== null) {
     const hr = head.getBoundingClientRect()

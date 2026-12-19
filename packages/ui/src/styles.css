@@ -396,6 +396,15 @@ body {
 }
 
 /* Anything a user must compare against another screen. */
+/* AN AMOUNT IS ONE RUN OF DIGITS (INV-UI-126). The narrow panels let a table
+   cell break anywhere, so a file path fits, and that broke every amount in
+   the review's outputs after its fifth decimal: "0.00250" over "000", which
+   reads as two amounts on the screen that exists to be read. The column takes
+   the width the amount needs, and the address beside it wraps instead. */
+.nr-amount {
+  white-space: nowrap;
+}
+
 .nr-mono {
   font-family: var(--font-mono);
   font-variant-ligatures: none;

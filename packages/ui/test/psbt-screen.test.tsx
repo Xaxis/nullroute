@@ -140,6 +140,25 @@ describe('ui.screens.psbt', () => {
    * silently: the browser harness measures the real thing, and this asserts
    * the logic.
    */
+  /**
+   * INV-UI-126. check-screen-fit measures every .nr-amount on every panel and
+   * fails one drawn on two lines; jsdom has no line boxes, so this holds that
+   * each amount the review draws is one it measures, with its digits intact.
+   */
+  it('marks-every-amount-it-draws-as-one-run', async () => {
+    setup()
+    await reachReview()
+    for (const [id, text] of [
+      ['psbt-output-amount-0', '0.00120000'],
+      ['psbt-output-amount-1', '0.00075000'],
+      ['psbt-fee', '0.00005000 BTC'],
+    ] as const) {
+      const cell = screen.getByTestId(id)
+      expect(cell.classList.contains('nr-amount')).toBe(true)
+      expect(cell.textContent.trim()).toBe(text)
+    }
+  })
+
   it('refuses-to-sign-until-the-review-has-been-read', async () => {
     const body = { scrollTop: 0, clientHeight: 300, scrollHeight: 1300 }
     const spies = (['scrollTop', 'clientHeight', 'scrollHeight'] as const).map((name) =>

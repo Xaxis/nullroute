@@ -1042,6 +1042,18 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::says-the-bundle-gives-every-key-in-the-quorum
       - packages/ui/test/receive-quorum.test.tsx::says-the-quorum-line-gives-every-key-in-it
 
+  - id: INV-UI-126
+    statement: >
+      Every amount the review draws, each output's and the fee, is on one line
+      on every panel. On the 5 inch portrait panel each output's amount broke
+      after its fifth decimal, "0.00250" over "000", which reads as two
+      amounts, because the narrow panels let a table cell break anywhere so a
+      file path fits. Measured by tools/checks/check-screen-fit.mjs, which
+      fails any .nr-amount drawn on more than one line; jsdom has no line
+      boxes, so the test holds that each amount is one the check measures.
+    tests:
+      - packages/ui/test/psbt-screen.test.tsx::marks-every-amount-it-draws-as-one-run
+
   - id: INV-UI-63
     statement: >
       After signing, where the transaction goes next is stated in the subtitle

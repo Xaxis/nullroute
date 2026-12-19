@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** Every amount on the transaction review stays on one line, on
+  every panel (INV-UI-126). On the 5 inch portrait panel each output's amount
+  broke after its fifth decimal, "0.00250" over "000", which reads as two
+  amounts. The screen fit check now fails any amount drawn on two lines.
 - **2026-12-19** This device's multisig key, the coordinator bundle and the
   quorum line on Export each say that whoever holds them can work out every
   public key in the quorum, spent from or not, as the single-signature
