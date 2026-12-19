@@ -74,9 +74,8 @@ export default function AboutPage() {
     <>
       <PageHead title="About nullroute">
         <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed text-body">
-          nullroute is written in public by one maintainer, Xaxis, under the MIT licence. This page
-          says what happens to your funds if the project stops, and where help would make the most
-          difference.
+          What happens to your funds if the project stops, who writes it, and where help would make
+          the most difference.
         </p>
       </PageHead>
 
@@ -93,18 +92,12 @@ export default function AboutPage() {
 
       <section className="sheet" id="who" aria-labelledby="who-title">
         <SectionHead id="who-title" title="Who maintains it">
+          {/* The strip above names the maintainer, the licence and the
+              source; this says what one maintainer means for the reader. */}
           <p>
-            nullroute is written and maintained by{' '}
-            <A href="https://github.com/Xaxis" external>
-              Xaxis
-            </A>
-            , in public on{' '}
-            <A href={REPO_URL} external>
-              GitHub
-            </A>
-            , under the MIT licence. One person has written it, and so far only that person has
-            reviewed it. That is the main reason to keep real money off it, and the reason a review
-            by someone other than the author is the milestone after hardware bring-up.
+            One person has written nullroute, in public, and so far only that person has reviewed
+            it. That is the main reason to keep real money off it, and the reason a review by
+            someone other than the author is the milestone after hardware bring-up.
           </p>
           <p>
             Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>: the
