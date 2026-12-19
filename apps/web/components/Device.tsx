@@ -92,6 +92,41 @@ const SCREENS: readonly Screen[] = [
   },
 ]
 
+/**
+ * The screen as the device draws it: on a phone, its 360 by 640 portrait
+ * layout (gen-device-shots draws every screen on both), because the landscape
+ * one at a phone's width put its text at about four pixels. One source is
+ * fetched, never both.
+ */
+function Picture({
+  screen,
+  className,
+  eager = false,
+}: {
+  screen: Screen
+  className: string
+  eager?: boolean
+}) {
+  return (
+    <picture>
+      <source
+        media="(max-width: 639px)"
+        srcSet={`/device/${screen.file}-portrait.png`}
+        width={720}
+        height={1280}
+      />
+      <img
+        src={`/device/${screen.file}.png`}
+        alt={screen.caption}
+        width={1600}
+        height={960}
+        {...(eager ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
+        className={className}
+      />
+    </picture>
+  )
+}
+
 /** One screen in its glass, linking to the full-size overlay. */
 export function Shot({
   screen,
@@ -104,14 +139,7 @@ export function Shot({
   link?: boolean
 }) {
   const image = (
-    <img
-      src={`/device/${screen.file}.png`}
-      alt={screen.caption}
-      width={1600}
-      height={960}
-      {...(eager ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-      className="block w-full h-auto rounded-[2px]"
-    />
+    <Picture screen={screen} eager={eager} className="block w-full h-auto rounded-[2px]" />
   )
   return link ? (
     <a href={`#shot-${screen.file}`} className="panel panel--link">
@@ -141,14 +169,7 @@ export function ShotOverlays({
         <div key={screen.file} id={`shot-${screen.file}`} className="shot">
           <a href={`#${closeTo}`} className="shot__backdrop" tabIndex={-1} aria-label="Close" />
           <figure className="shot__panel">
-            <img
-              src={`/device/${screen.file}.png`}
-              alt={screen.caption}
-              width={1600}
-              height={960}
-              loading="lazy"
-              className="shot__image"
-            />
+            <Picture screen={screen} className="shot__image" />
             <figcaption className="shot__caption">
               <div className="max-w-2xl">
                 <strong>{screen.caption}.</strong> {screen.detail}

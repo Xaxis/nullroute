@@ -60,7 +60,7 @@ const MANIFEST_ROOT = createHash('sha256')
  * ones a stranger needs to understand what the device is: the number it shows
  * before you trust it, where a seed comes from, what it makes you read before
  * signing on an ordinary day and on a bad one, and what checking somebody
- * else's proof looks like. Two are drawn twice, on a portrait panel as well.
+ * else's proof looks like. Each is drawn twice, on a portrait panel as well.
  */
 /** The reference build's panel, which every shot is drawn on unless it says otherwise. */
 const PANEL = { w: 800, h: 480 }
@@ -141,6 +141,19 @@ const SCREENS = [
   { name: 'receive', as: 'receive', caption: 'An address to check' },
   { name: 'verify-message', as: 'verify', caption: "Somebody else's proof" },
 ]
+
+/*
+ * EVERY SCREEN ON A PORTRAIT PANEL TOO, for the docs on a phone. The front
+ * page's two reviews had portrait twins and the docs' five other screens did
+ * not, so on a phone a docs page showed the lock screen's manifest root at
+ * about four pixels a character under a caption telling the reader to compare
+ * it. Same reason as the review's twin above: the device's own portrait
+ * layout, drawn near its size, never a crop of the landscape one.
+ */
+for (const screen of [...SCREENS]) {
+  if (screen.panel !== undefined || SCREENS.some((s) => s.as === `${screen.as}-portrait`)) continue
+  SCREENS.push({ ...screen, as: `${screen.as}-portrait`, panel: { w: 360, h: 640 } })
+}
 
 /*
  * THE SHARED RESOLVER, and this used to be a fourth copy of the candidate list.

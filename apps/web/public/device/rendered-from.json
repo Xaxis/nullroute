@@ -3,5 +3,5 @@
   "root": "ab55ae39457e73c548815f503d126c5e2d8c9dff4ca026c71bc8720e590c55e2",
   "platform": "linux-x64",
   "browser": "Chrome/159.0.8154.6",
-  "screens": "lock,dice,seed,review,review-portrait,review-clean,review-clean-portrait,receive,verify"
+  "screens": "lock,dice,seed,review,review-portrait,review-clean,review-clean-portrait,receive,verify,lock-portrait,dice-portrait,seed-portrait,receive-portrait,verify-portrait"
 }

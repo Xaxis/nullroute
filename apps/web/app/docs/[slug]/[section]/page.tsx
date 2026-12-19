@@ -104,7 +104,15 @@ export default async function SectionPage({ params }: Props) {
         </h1>
         {screens.length === 0 ? null : (
           <figure id="screens" className="mt-6">
-            <div className={screens.length > 1 ? 'grid gap-3 sm:grid-cols-2' : ''}>
+            {/* On a phone each screen is its portrait layout (Shot's Picture):
+                two sit side by side as previews, since one at full width is
+                taller than the phone, and a single one is held to a width
+                at which its text still reads. Either opens full size. */}
+            <div
+              className={
+                screens.length > 1 ? 'grid grid-cols-2 gap-3' : 'max-w-[18rem] sm:max-w-none'
+              }
+            >
               {screens.map((screen) => (
                 <Shot key={screen.file} screen={screen} />
               ))}
@@ -112,8 +120,15 @@ export default async function SectionPage({ params }: Props) {
             {/* Says only what is true of the screens above it: the line
                 about the lock screen's root sat under a review screen too. */}
             <figcaption className="mt-3 font-sans text-[0.8125rem] leading-relaxed text-muted">
-              {captionOf(screens)}. Rendered from the device frontend at the panel&rsquo;s 800 by
-              480 and opened full size from here.{' '}
+              {captionOf(screens)}. {/* Each width says which of the two it is showing. */}
+              <span className="hidden sm:inline">
+                Rendered by the device frontend at the 7 inch panel&rsquo;s 800 by 480, and opened
+                full size from here.
+              </span>
+              <span className="sm:hidden">
+                Rendered by the device frontend for a 5 inch portrait panel, 360 by 640. Tap{' '}
+                {screens.length > 1 ? 'one' : 'it'} for full size.
+              </span>{' '}
               {screens.some((screen) => screen.file === 'lock')
                 ? 'The manifest root on the lock screen is this build’s; every other hash and amount is a sample.'
                 : 'Every hash, address and amount is a sample.'}
