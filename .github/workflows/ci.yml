@@ -498,3 +498,8 @@ jobs:
       # rewrites that into a route, and three of those routes did not exist.
       - name: Every link on the built site resolves
         run: make web-site-links
+
+      # Runs the docs Copy button's own rule over every block of the built
+      # docs: a copy never holds a prompt, a line of output, or a seed.
+      - name: A docs Copy button copies commands only
+        run: make web-copy
