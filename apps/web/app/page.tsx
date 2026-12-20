@@ -554,7 +554,7 @@ export default async function Home() {
                 </td>
                 <td className="spec-ref">
                   <Link href={row.href}>{row.label}</Link>
-                  <span className="spec-ref-chapter">{row.chapter}</span>
+                  <span className="spec-ref-chapter">{`in ${row.chapter}`}</span>
                 </td>
               </tr>
             ))}
@@ -570,7 +570,7 @@ export default async function Home() {
               </td>
               <td className="spec-ref">
                 <Link href={checkedBy.href}>{checkedBy.label}</Link>
-                <span className="spec-ref-chapter">{checkedBy.chapter}</span>
+                <span className="spec-ref-chapter">{`in ${checkedBy.chapter}`}</span>
               </td>
             </tr>
           </tbody>

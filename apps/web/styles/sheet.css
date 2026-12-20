@@ -704,7 +704,9 @@
   .spec .spec-ref {
     margin-top: 0.375rem;
   }
-  /* One line under the row on a phone: the section, then its chapter. */
+  /* One line under the row on a phone: the section, then "in" its chapter.
+     Without the "in", and with no column head above it, "Hardware" beside
+     "Verification" read as one name. */
   .spec-ref-chapter {
     display: inline;
     margin-left: 0.5em;
