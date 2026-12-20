@@ -35,7 +35,7 @@ export function DocsShell({
           <DocsNav book={book} here={here} />
         </aside>
 
-        <div className="min-w-0 py-8 lg:py-10">
+        <div className="docs-main min-w-0 py-8 lg:py-10">
           {/* The summary says where you are, so the closed menu is wayfinding
               too; a link at the foot of the page comes back to it. */}
           <details id="browse" className="group lg:hidden mb-8 card scroll-mt-20">

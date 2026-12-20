@@ -392,7 +392,7 @@ interface is laid out for, and a camera. Today's image carries the boards
 below, all in bring-up.
 [Which Raspberry Pi boards can run nullroute](../research/pi-boards.md) and
 [Small boards and small panels](../research/small-boards.md) list what each
-needs first. The parts come to roughly $180 to $200 at list prices.
+needs first. The parts come to roughly $205 to $245 at the prices the README lists, checked on 19 December 2026.
 
 | Part | Choice | Notes |
 | --- | --- | --- |

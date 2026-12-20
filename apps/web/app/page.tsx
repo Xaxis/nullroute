@@ -5,7 +5,7 @@ import { readFacts } from '../lib/facts'
 import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
 import { docCite, docHref } from '../lib/docbook'
-import { REPO_URL, START_HREF } from '../lib/site'
+import { REPO_URL } from '../lib/site'
 import { HERO_VIEWBOX, heroDetail, heroFrame, partsFrame } from '../lib/drawing/scenes'
 import { AssemblingBuild } from '../components/drawing/Moving'
 import { Drawing } from '../components/drawing/Drawing'
@@ -121,6 +121,11 @@ export default async function Home() {
   const phases = readPhases()
   const profile = readProfile()
   const { parts, cost } = readParts()
+  // "Build one" and "How to build one" landed on the install chapter, whose
+  // first option is running it on your computer: neither went anywhere about
+  // building one. Both go to the parts, which the chapter follows with the
+  // card, the flashing and the first boot.
+  const partsHref = await docHref('docs/INSTALL.md', 'what-you-need')
   const cleanIds = CLEAN.map((c) => c.id)
   const cleanMarks = readMarks('review-clean', cleanIds)
   const cleanPortraitMarks = readMarks('review-clean-portrait', cleanIds)
@@ -304,7 +309,7 @@ export default async function Home() {
               {/* The two links wrap as one: alone, Source fell to a line of
                   its own under a phone's button. */}
               <span className="hero-cta-links">
-                <Link href={START_HREF} className="sheet-link">
+                <Link href={partsHref} className="sheet-link">
                   Build one
                 </Link>
                 <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="sheet-link">
@@ -479,9 +484,10 @@ export default async function Home() {
       <section className="sheet">
         <SectionHead id="hardware" title="Parts">
           <p>
-            The parts below come to roughly {cost} at list prices. Flash the image to the card,
-            check it, and assemble. The same card carries a smaller build, a Zero&nbsp;2&nbsp;W or a
-            Pi&nbsp;3 with a 4 or 5 inch panel, in bring-up with the rest.
+            The parts below come to roughly {cost} at the prices listed, checked on 19 December
+            2026. Flash the image to the card, check it, and assemble. The same card carries a
+            smaller build, a Zero&nbsp;2&nbsp;W or a Pi&nbsp;3 with a 4 or 5 inch panel, in bring-up
+            with the rest.
           </p>
         </SectionHead>
         <div className="sheet-body bom">
@@ -498,6 +504,7 @@ export default async function Home() {
                 <tr>
                   <th scope="col">Item</th>
                   <th scope="col">Part</th>
+                  <th scope="col">Price</th>
                 </tr>
               </thead>
               <tbody>
@@ -516,12 +523,15 @@ export default async function Home() {
                       <span className="bom-part">{part.what}</span>
                       <span className="bom-kind">{part.part}</span>
                     </td>
+                    {/* Per part, as the README has it, so the total above
+                        can be added up rather than taken on trust. */}
+                    <td className="bom-price">{part.price}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="sheet-links">
-              <Link href={START_HREF} className="sheet-link">
+              <Link href={partsHref} className="sheet-link">
                 How to build one
               </Link>
             </p>

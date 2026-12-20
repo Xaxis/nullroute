@@ -204,7 +204,13 @@ known failure has started passing. It exits 2 if a vector file does not match
 ### Known failures
 
 A known failures file lists `{ file, case, check, requirement, reason }`
-entries. It exists so a signer that fails a case today can still use the runner
+entries. An entry may also carry `position`, naming one of the profile's
+disputed positions (`rolls`, `unverified-amount`, `aux-rand`,
+`change-rederived`, `in-full`) when the failure follows from that position
+and nothing else. The runner ignores it; nullroute.diy counts a case whose
+every failure carries one apart from the gaps, because a signer that takes
+the other side of a position the profile calls disputable has not
+necessarily got it wrong. It exists so a signer that fails a case today can still use the runner
 to catch regressions, and it changes no expected value. A listed failure is
 still a failure of the profile. If a listed case starts passing, the run fails
 until the entry is removed, so the list cannot go on describing a bug that has

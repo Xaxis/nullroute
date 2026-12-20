@@ -104,7 +104,7 @@ export default function StatusPage() {
   // The device, the profile and the kit. Entries about this website are in
   // CHANGELOG.md and the commit log, and leading a reader's first look at
   // progress with CSP headers and a console move says the wrong thing.
-  const log = readLog().filter((entry) => !entry.site)
+  const log = readLog().filter((entry) => !entry.site && !entry.harness)
   const profile = readProfile()
   const open = profile.conformance.filter((r) => statusKind(r.status) !== 'met').length
 
@@ -172,9 +172,12 @@ export default function StatusPage() {
             {NEXT.map((step, i) => (
               <li
                 key={step.title}
-                className="grid gap-4 border-b border-line py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
+                className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-4 border-b border-line py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
               >
-                <span className="font-mono text-sm text-signal-text tabular-nums">
+                {/* Beside its heading at every width, on the heading's first
+                    line. On a phone it sat alone above the heading, an orange
+                    number on a line of its own, which reads as an eyebrow. */}
+                <span className="font-mono text-sm leading-[1.71875rem] text-signal-text tabular-nums">
                   {String(i + 1)}
                 </span>
                 <div className="min-w-0">
@@ -183,7 +186,7 @@ export default function StatusPage() {
                   </h3>
                   <p className="mt-2 text-[1rem] leading-relaxed text-body">{step.proves}</p>
                 </div>
-                <div className="min-w-0">
+                <div className="col-start-2 min-w-0 md:col-start-auto">
                   <div className="label md:sr-only">What changes</div>
                   <p className="mt-1.5 font-sans text-[0.9375rem] leading-relaxed text-body">
                     {step.changes}

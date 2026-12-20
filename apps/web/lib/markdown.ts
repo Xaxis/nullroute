@@ -25,10 +25,17 @@ export function rehypeTables() {
     visit(tree, 'element', (node: Element, index, parent) => {
       if (node.tagName !== 'table' || parent === undefined || index === undefined) return
       labelCells(node)
+      // Four columns or more take the docs column's width rather than the
+      // prose measure (globals.css). The five checks in VERIFICATION.md sat
+      // in 680 px with each cell wrapped to three lines, beside 360 px of
+      // empty gutter.
+      const head = children(node, 'thead')[0]
+      const row = head === undefined ? undefined : children(head, 'tr')[0]
+      const columns = row === undefined ? 0 : children(row, 'th').length
       const wrapper: Element = {
         type: 'element',
         tagName: 'div',
-        properties: { className: ['table-scroll'] },
+        properties: { className: columns >= 4 ? ['table-scroll', 'table-wide'] : ['table-scroll'] },
         children: [node],
       }
       parent.children[index] = wrapper

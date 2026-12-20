@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { KitResult, Profile } from '../lib/profile'
+import type { OtherResult, Profile } from '../lib/profile'
 
 /**
  * The conformance kit's results, one row per vector file.
@@ -34,27 +34,43 @@ export function requirementHref(hrefs: ReadonlyMap<string, string>, id: string):
  * the same author wrote, and painting its own column the winning colour beside
  * other signers' amber read as a scoreboard the run does not make.
  */
-function cell(r: Omit<KitResult, 'file'> | undefined): ReactNode {
+/** "3 gaps" or "1 gap". */
+function gapsWord(n: number): string {
+  return `${String(n)} ${n === 1 ? 'gap' : 'gaps'}`
+}
+
+function cell(r: OtherResult | undefined): ReactNode {
   if (r === undefined || r.notRun === r.cases) return <span className="text-muted">not run</span>
   return (
     <>
       <span className="text-ink">
         {r.pass} of {r.cases}
       </span>
-      {r.known > 0 && <span className="text-muted">, {r.known} known</span>}
+      {r.gaps > 0 && <span className="text-ink">, {gapsWord(r.gaps)}</span>}
+      {r.byPosition > 0 && <span className="text-muted">, {r.byPosition} by position</span>}
       {r.fail > 0 && <span className="text-caution">, {r.fail} FAIL</span>}
     </>
   )
 }
 
-function total(results: readonly KitResult[], cases: number): ReactNode {
-  return cell({
-    pass: results.reduce((n, r) => n + r.pass, 0),
-    known: results.reduce((n, r) => n + r.known, 0),
-    fail: results.reduce((n, r) => n + r.fail, 0),
-    notRun: results.reduce((n, r) => n + r.notRun, 0),
-    cases,
-  })
+/**
+ * The gaps first. A total that led with passes put every difference of
+ * position on the same side of the ledger as a fault, which is the reading
+ * the split exists to stop.
+ */
+function total(results: readonly OtherResult[], cases: number): ReactNode {
+  const sum = (pick: (r: OtherResult) => number) => results.reduce((n, r) => n + pick(r), 0)
+  const fail = sum((r) => r.fail)
+  return (
+    <>
+      <span className="text-ink">{gapsWord(sum((r) => r.gaps))}</span>
+      <span className="text-muted">, {sum((r) => r.byPosition)} by position</span>
+      {fail > 0 && <span className="text-caution">, {fail} FAIL</span>}
+      <span className="block text-muted">
+        {sum((r) => r.pass)} of {cases} pass
+      </span>
+    </>
+  )
 }
 
 export function ResultsTable({

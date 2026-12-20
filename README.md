@@ -137,22 +137,25 @@ boots on it with its panel lit; [research/pi-boards.md](research/pi-boards.md)
 and [research/small-boards.md](research/small-boards.md) say what each one
 needs first.
 
-Roughly $180 to $200.
+Roughly $205 to $245.
 
-At list prices in December 2026: the board $75 (Pi 4, 4GB) or $85 (Pi 5, 4GB),
-the 7 inch panel $60 ($40 for the 5 inch), a webcam and an SD card about $30
-together, Raspberry Pi's supply $8 (Pi 4) or $12 (Pi 5), and a case about $10.
-Raspberry Pi raised board prices during 2026 as memory got dearer, and says it
-will lower them when memory gets cheaper.
+The low end is a Pi 5 with the 5 inch Touch Display 2, the top the reference
+build. Checked on 19 December 2026. The 4GB boards are at the prices Raspberry Pi's
+memory-driven rises of 1 December 2025, 2 February 2026 and 1 April 2026 put
+them at: $60 to $70 to $85 to $110 for the Pi 5, $55 to $60 to $75 to $100 for
+the Pi 4. Raspberry Pi says it will lower them when memory gets cheaper. Touch
+Display 2 is its list price; Raspberry Pi's page gives none for the original 7
+inch panel, which retailers sell for about $80. The card, die and webcam are
+typical prices for a basic one.
 
-| Part | What to get | Notes |
-| --- | --- | --- |
-| Board | Raspberry Pi 5 (4GB), or a Raspberry Pi 4 (4GB) | The Pi 5 is the reference build: the maintainer's board, the first bring-up, and the one drawn on nullroute.diy. It boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. The same card carries the Pi 4, which boots Debian's pinned kernel, whose device tree the build checks for the panel. Both are in bring-up: a board is supported once a card boots on one with the panel lit. |
-| Screen | Official Raspberry Pi 7 inch touchscreen, the reference build's, or Touch Display 2 (5 or 7 inch) | DSI panels. The kiosk reads which one is attached and draws at its scale: the 7 inch panel at 800x480, Touch Display 2 in portrait at 480x853 or 360x640. |
-| Storage | 16GB+ A2 SD card | The image is about 1.6GB. |
-| Dice | One d6 | Casino grade if you care. Any die works. |
-| Camera | A USB (UVC) webcam | How transactions reach the device. Raspberry Pi CSI camera modules come later: the pinned Debian kernel builds neither the Pi's CSI receiver nor a driver for their sensors. The card carries the UVC driver, the kiosk's permission for video devices and a browser policy that grants the camera to the device's own page only. It carries udev, which loads that driver when a camera is plugged in and gives the video node its group. None has streamed on a Pi yet. Without a camera it can still show codes, but receives nothing: an SD card transport is planned and not built. |
-| Case and power | Any case, and Raspberry Pi's own supply for the board | An underpowered supply causes strange slowness. |
+| Part | What to get | Price | Notes |
+| --- | --- | --- | --- |
+| Board | Raspberry Pi 5 (4GB), or a Raspberry Pi 4 (4GB) | $110 (Pi 5), or $100 (Pi 4) | The Pi 5 is the reference build: the maintainer's board, the first bring-up, and the one drawn on nullroute.diy. It boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. The same card carries the Pi 4, which boots Debian's pinned kernel, whose device tree the build checks for the panel. Both are in bring-up: a board is supported once a card boots on one with the panel lit. |
+| Screen | Official Raspberry Pi 7 inch touchscreen (the reference build's), or Touch Display 2 (5 or 7 inch) on a Pi 5 | About $80; Touch Display 2 $60 (7 inch) or $40 (5 inch) | DSI panels. A Pi 4 takes the 7 inch panel only: the card sets up no other panel for it. The kiosk reads which one is attached and draws at its scale: the 7 inch panel at 800x480, Touch Display 2 in portrait at 480x853 or 360x640. |
+| Storage | 16GB+ A2 SD card | About $10 | The image is about 1.6GB. |
+| Dice | One d6 | About $1 | Casino grade if you care. Any die works. |
+| Camera | A USB (UVC) webcam | About $20 | How transactions reach the device. Raspberry Pi CSI camera modules come later: the pinned Debian kernel builds neither the Pi's CSI receiver nor a driver for their sensors. The card carries the UVC driver, the kiosk's permission for video devices and a browser policy that grants the camera to the device's own page only. It carries udev, which loads that driver when a camera is plugged in and gives the video node its group. None has streamed on a Pi yet. Without a camera it can still show codes, but receives nothing: an SD card transport is planned and not built. |
+| Case and power | Any case, and Raspberry Pi's own supply for the board | About $22: a $10 case and the $12 supply ($8 for a Pi 4's) | An underpowered supply causes strange slowness. |
 
 For a smaller device, in bring-up like everything above:
 

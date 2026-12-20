@@ -637,6 +637,19 @@ body {
 .prose-doc tbody tr:last-child td {
   border-bottom: none;
 }
+/* A table of four columns or more (lib/markdown.ts marks it) takes the docs
+   column's width instead of the prose measure, up to 64rem. The column is a
+   size container, so the table stops at the table of contents beside it
+   when there is one and at the page edge when there is not. */
+@media (min-width: 64rem) {
+  .docs-main {
+    container-type: inline-size;
+  }
+  .prose-doc .table-scroll.table-wide {
+    width: min(100cqw, 64rem);
+  }
+}
+
 /* On a phone each row stacks, and each cell shows its column's header
    (lib/markdown.ts labels them). Scrolled sideways instead, the column that
    answers the question was the one past the edge. */

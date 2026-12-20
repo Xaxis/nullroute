@@ -66,6 +66,29 @@ function screensFor(chapter: string, section: string): readonly Screen[] {
 }
 
 /**
+ * A section's opening numbered steps, and everything after them.
+ *
+ * A procedure shows its steps before its screens. "Signing a transaction"
+ * opened with two full-width screenshots, so step 1 sat about 1,100 pixels
+ * down at 1440 and 1,500 on a phone, under pictures of the step a reader had
+ * not reached. Only an opening list moves: a section that starts with prose
+ * keeps its screens under the heading, where they illustrate what follows.
+ */
+function leadingSteps(html: string): readonly [string, string] {
+  const body = html.trimStart()
+  if (!body.startsWith('<ol')) return ['', html]
+  let depth = 0
+  for (const tag of body.matchAll(/<(\/?)ol\b[^>]*>/g)) {
+    depth += tag[1] === '/' ? -1 : 1
+    if (depth === 0) {
+      const end = tag.index + tag[0].length
+      return [body.slice(0, end), body.slice(end)]
+    }
+  }
+  return ['', html]
+}
+
+/**
  * The screens' captions as one phrase: "An ordinary transaction, and a
  * transaction it blocks until you override". Joined with a semicolon, the
  * second began with a capital mid-sentence.
@@ -86,6 +109,7 @@ export default async function SectionPage({ params }: Props) {
   const { book, chapter, page } = await find(params)
   if (chapter === undefined || page === undefined) notFound()
   const screens = screensFor(chapter.meta.slug, page.slug)
+  const [steps, rest] = screens.length === 0 ? ['', page.html] : leadingSteps(page.html)
 
   return (
     <DocsShell book={book} here={page.href} toc={page.headings}>
@@ -102,16 +126,22 @@ export default async function SectionPage({ params }: Props) {
         >
           {page.title}
         </h1>
+        {steps === '' ? null : (
+          // Repository content rendered at build time, as below.
+          <div className="prose-doc mt-6" dangerouslySetInnerHTML={{ __html: steps }} />
+        )}
         {screens.length === 0 ? null : (
           <figure id="screens" className="mt-6">
             {/* On a phone each screen is its portrait layout (Shot's Picture),
-                held to a width at which its text reads and short enough to
-                fit the phone, and two stack. Side by side they were about
-                170 pixels wide each and their text did not read, on the
-                pages whose whole subject they are. Either opens full size.
-                Wider, they stack at the column's width: side by side, each
-                800 by 480 screen was about 330 pixels wide. */}
-            <div className="grid max-w-[18rem] gap-5 sm:max-w-none">
+                at the column's width, and two stack. Side by side they were
+                about 170 pixels wide each and their text did not read; held
+                to 18rem they left a dead strip beside them with address text
+                near 9 pixels. A 360 by 640 layout at a phone's column is
+                about 600 pixels tall, which a phone shows whole. Either
+                opens full size. Wider, they stack at the column's width:
+                side by side, each 800 by 480 screen was about 330 pixels
+                wide. */}
+            <div className="grid gap-5">
               {screens.map((screen) => (
                 <Shot key={screen.file} screen={screen} />
               ))}
@@ -136,7 +166,7 @@ export default async function SectionPage({ params }: Props) {
         )}
         {/* Repository content rendered at build time. There is no visitor
             input anywhere in this pipeline and no runtime rendering. */}
-        <div className="prose-doc mt-6" dangerouslySetInnerHTML={{ __html: page.html }} />
+        <div className="prose-doc mt-6" dangerouslySetInnerHTML={{ __html: rest }} />
         <ShotOverlays screens={screens} closeTo="screens" />
         <PrevNext book={book} here={page.href} />
         <SourceNote chapter={chapter} />

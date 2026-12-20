@@ -65,6 +65,47 @@ export interface KitResult {
 }
 
 /**
+ * Another signer's result on one vector file, with its known failures split
+ * by cause (critique round 8: a table of other signers' failures against the
+ * author's own positions read as the author scoring them).
+ */
+export interface OtherResult extends KitResult {
+  /** Failing cases the profile treats as faults. */
+  readonly gaps: number
+  /** Failing cases that follow only from one of POSITIONS. */
+  readonly byPosition: number
+}
+
+/**
+ * The positions people who build signers may reasonably reject, by the key a
+ * known failure names in its `position` field. A key this map does not hold
+ * stops the build, so a failure cannot be excused by a position the page
+ * never states.
+ */
+export const POSITIONS: Readonly<Record<string, readonly [string, string]>> = {
+  rolls: [
+    '100 rolls, not 99.',
+    'Three signers accept 99, which is 255.911 bits. The profile asks for 100, and the cost is that a 99-roll seed from those devices cannot be reproduced here.',
+  ],
+  'unverified-amount': [
+    'A segwit v0 input without its previous transaction blocks signing.',
+    'Its amount is the coordinator\u2019s word, and BIP-174 describes the attack that exploits it. The block can be lifted for one signature, never stored.',
+  ],
+  'aux-rand': [
+    'Schnorr signatures with aux_rand fixed to zero.',
+    'BIP-340 notes that fresh randomness there increases protection against fault injection. The profile gives that up so anyone holding the seed can recompute every signature byte for byte.',
+  ],
+  'change-rederived': [
+    'Change is only what the signer can re-derive.',
+    'Anything the PSBT merely claims is shown as a payment, with the claim reported.',
+  ],
+  'in-full': [
+    'Every address in full, and the path beside change.',
+    'Small screens draw an address as its first and last characters, and change as its branch and index. The profile asks for every character, because an address that matches only at its ends can be searched for, and for the account path, which says which wallet the change returns to.',
+  ],
+}
+
+/**
  * A signer other than nullroute, run against the same vectors by its own
  * adapter, from the report in conformance/results/.
  */
@@ -75,7 +116,7 @@ export interface OtherSigner {
   readonly name: string
   /** The report's path in the repository, for a link to it. */
   readonly report: string
-  readonly results: readonly KitResult[]
+  readonly results: readonly OtherResult[]
 }
 
 /**
@@ -262,6 +303,55 @@ function readResults(
 }
 
 const OTHER_RESULTS = 'conformance/results'
+const KNOWN_FAILURES = 'conformance/known-failures'
+
+interface RawFailure {
+  readonly file?: unknown
+  readonly case?: unknown
+  readonly position?: unknown
+}
+
+/**
+ * Each file's known failures, split into gaps and differences of position.
+ *
+ * A case is a difference of position only when every check it fails names
+ * one, so a case that also fails for another reason stays a gap. The split
+ * has to add up to the run's own count, or the list and the run disagree
+ * about what failed and neither number can be quoted.
+ */
+function splitKnown(path: string, results: readonly KitResult[]): OtherResult[] {
+  const raw = JSON.parse(readRepoFile(path)) as { failures?: unknown }
+  if (!Array.isArray(raw.failures)) throw new Error(`nullroute.diy: ${path} has no failures list.`)
+  const positional = new Map<string, boolean>()
+  for (const f of raw.failures as readonly RawFailure[]) {
+    if (typeof f.file !== 'string' || typeof f.case !== 'string') {
+      throw new Error(`nullroute.diy: ${path} has an entry with no file or case.`)
+    }
+    if (f.position !== undefined && !(typeof f.position === 'string' && f.position in POSITIONS)) {
+      throw new Error(
+        `nullroute.diy: ${path} excuses ${f.file} ${f.case} by a position the profile page does not state.`
+      )
+    }
+    const key = `${f.file}\0${f.case}`
+    positional.set(key, (positional.get(key) ?? true) && f.position !== undefined)
+  }
+  return results.map((r) => {
+    let gaps = 0
+    let byPosition = 0
+    for (const [key, isPosition] of positional) {
+      if (!key.startsWith(`${r.file}\0`)) continue
+      if (isPosition) byPosition += 1
+      else gaps += 1
+    }
+    if (gaps + byPosition !== r.known) {
+      throw new Error(
+        `nullroute.diy: ${path} lists ${String(gaps + byPosition)} failing cases in ${r.file} ` +
+          `where the run counted ${String(r.known)}. Run the conformance target again.`
+      )
+    }
+    return { ...r, gaps, byPosition }
+  })
+}
 
 /**
  * Every other signer's last run. Each report is held to the same rules as
@@ -284,7 +374,7 @@ function readOthers(sumsDigest: string): OtherSigner[] {
         label,
         name: run.adapter,
         report: path,
-        results: run.results,
+        results: splitKnown(`${KNOWN_FAILURES}/${name}`, run.results),
       }
     })
 }

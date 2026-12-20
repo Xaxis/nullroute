@@ -56,8 +56,9 @@ starts again. Wallets stay in `.nullroute-store/` until you delete it, or run
   the maintainer's board and the first bring-up. The same card serves a Pi 4,
   a Pi 3B or 3B+ and a Zero 2 W. All of them are in bring-up: a board is supported once a card boots on one with its
   panel lit. The Pi 4 boots Debian's kernel and the others Raspberry Pi's.
-- **Screen.** The official 7 inch panel, Touch Display 2 at 5 or 7 inches, or
-  on a Zero 2 W a Pimoroni HyperPixel 4.0. The kiosk reads which one is
+- **Screen.** The official 7 inch panel; on a Pi 5 or a Pi 3, Touch Display
+  2; on a Zero 2 W, a Pimoroni HyperPixel 4.0. A Pi 4 takes the 7 inch panel
+  only, because the card sets up no other panel for it. The kiosk reads which one is
   attached from the device tree and draws at its scale. Anything else is drawn
   at scale 1, and below 360 by 480 pixels the interface refuses to draw.
 - **Camera.** A USB (UVC) webcam. A Pi camera module on the CSI connector does

@@ -168,8 +168,9 @@ what it does not.
 
 1. In your wallet software, make the transaction and show it as a QR code.
    Coordinators call this exporting a PSBT.
-2. On the device, open the wallet, choose **Sign a transaction** from the
-   menu, then **Scan a QR code instead**, and hold the code up to the camera.
+2. On the device, open the wallet and choose **Sign a transaction** from the
+   menu. It opens on a box for pasting the transaction as text: press **Scan a
+   QR code instead** and hold the code up to the camera.
 3. Read the review. **Sign** stays off until you have scrolled to the end,
    past the change and the fee, and while a blocking warning stands.
 4. Press **Sign**. The signed transaction comes back as a QR code, with a line

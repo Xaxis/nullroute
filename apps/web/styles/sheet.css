@@ -776,6 +776,11 @@
   text-align: center;
   color: var(--muted);
 }
+.bom-price {
+  width: 9rem;
+  font-size: 0.8125rem;
+  color: var(--body);
+}
 .bom-part {
   display: block;
   font-weight: 600;

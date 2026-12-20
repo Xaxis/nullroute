@@ -11,10 +11,25 @@ first, and the website's status page renders it.
 The first sentence of each entry says what is true now, because the website
 shows it alone: an entry that opens with the bug reads there as a bug still
 open. An entry that names nullroute.diy is about the website and stays off its
-status and home pages.
+status and home pages, and so does one that opens "The test suite", which
+is about the harness rather than the device.
 
 ## December 2026
 
+- **2026-12-19** The build comes to roughly $205 to $245, and the parts list
+  on nullroute.diy and in the README gives each part's price: Raspberry Pi's
+  rise of 1 April 2026 put $25 on each 4GB board, which the old $180 to $200
+  left out. The list says Touch Display 2 is for a Pi 5, because the card
+  sets up only the 7 inch panel on a Pi 4. The results table splits each
+  signer's known failures into gaps and differences of position, and leads
+  its totals with the gaps: SeedSigner's 61 known failures are 44 gaps and
+  17 cases that follow only from a position the page lists as disputable,
+  such as 100 dice rolls or every address in full. Signing a transaction
+  shows its five steps before its screens, the status page lists changes to
+  the device and leaves the test harness out, spec ids no longer break at
+  the hyphen on the profile page, a chapter page lists each section once,
+  wide docs tables take the column's width, both build links go to the parts
+  list, and the signing step names the box it skips.
 - **2026-12-19** The review names the wallet that signs in full, where the
   header shortened it to "Cold storage, three of...". The lock screen and
   Check this device say to compare the root with `sha256sum MANIFEST.lock`
@@ -62,8 +77,8 @@ status and home pages.
   wallet software to a broadcast, and the verification chapter gives the build
   price the README does, roughly $180 to $200, where it still said under
   $120.
-- **2026-12-19** The parser and backup fuzz tests time each case in CPU, as
-  the IPC fuzz test already did, and test hooks get the suite's fifteen
+- **2026-12-19** The test suite times each parser and backup fuzz case in
+  CPU, as the IPC fuzz test already did, and gives test hooks its fifteen
   seconds. On a busy machine a 16-key descriptor that reads in 60 ms took 4.4
   seconds by the clock and failed the three-second budget, which is there to
   catch a parser that slows on hostile input, not a scheduler (INV-PSBT-24).
@@ -454,21 +469,23 @@ status and home pages.
   now returns its locks as data, so nullroute's adapter reports them without
   parsing the warning's sentence. SeedSigner and Krux show no relative lock,
   and fail the six cases that set one.
-- **2026-11-29** The new-wallet journey waits for the seed words before it
-  reads them, and for the word check before it answers it. Each read the
-  screen once, after it had held still for 80ms, and at a load average near 90
-  the daemon was still deriving the seed by then, so `make check` stopped on a
-  device that worked. With the daemon's answers staged three seconds late, the
-  old journey stops at each of the two steps and the new one completes.
-- **2026-11-29** `make ui-race` delivers every daemon answer it holds back
-  before a test file's page is torn down. It delays each mocked answer by 50ms
-  to expose tests that race their fixtures. A test that ended straight after a
-  click, asserting what the mock was called with, left that answer in flight,
-  and when it was a file's last test on a busy machine the answer landed after
-  teardown and failed the run with "window is not defined" in a correct test.
-  With teardown staged to run before a held answer lands, the old harness
-  fails `assemble-quorum-screen.test.tsx` every time, the only one of the 42
-  UI test files that ends with an answer in flight, and the new one passes all
+- **2026-11-29** The test suite's new-wallet journey waits for the seed
+  words before it reads them, and for the word check before it answers it.
+  Each read the screen once, after it had held still for 80ms, and at a load
+  average near 90 the daemon was still deriving the seed by then, so `make
+  check` stopped on a device that worked. With the daemon's answers staged
+  three seconds late, the old journey stops at each of the two steps and the
+  new one completes.
+- **2026-11-29** The test suite's `make ui-race` delivers every daemon
+  answer it holds back before a test file's page is torn down. It delays
+  each mocked answer by 50ms to expose tests that race their fixtures. A
+  test that ended straight after a click, asserting what the mock was called
+  with, left that answer in flight, and when it was a file's last test on a
+  busy machine the answer landed after teardown and failed the run with
+  "window is not defined" in a correct test. With teardown staged to run
+  before a held answer lands, the old harness fails
+  `assemble-quorum-screen.test.tsx` every time, the only one of the 42 UI
+  test files that ends with an answer in flight, and the new one passes all
   42.
 - **2026-11-29** Specter DIY's `addwallet` command is read, and so is a
   descriptor line with a branch label in front (INV-COORD-9). Both were

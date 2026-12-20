@@ -7,6 +7,7 @@
       "case": "published-worked-example",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "100 rolls cannot be entered: ToolsDiceEntropyEntryView returns after exactly 50 or 99 (views/tools_views.py line 275, helpers/mnemonic_generation.py lines 17-18). The encoding is the profile's, SHA-256 of the ASCII rolls; only the count differs. Open question for the profile: 99 rolls give 255.91 bits"
     },
     {
@@ -14,6 +15,7 @@
       "case": "one-hundred-sixes",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "As published-worked-example: the entry screen takes exactly 99 rolls for 24 words"
     },
     {
@@ -21,6 +23,7 @@
       "case": "one-hundred-and-one-rolls",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "As published-worked-example: no count other than 50 or 99 can be entered"
     },
     {
@@ -28,6 +31,7 @@
       "case": "one-hundred-and-fifty-rolls",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "As published-worked-example: no count other than 50 or 99 can be entered"
     },
     {
@@ -35,6 +39,7 @@
       "case": "one-thousand-rolls",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "As published-worked-example: no count other than 50 or 99 can be entered"
     },
     {
@@ -42,6 +47,7 @@
       "case": "ninety-nine-rolls",
       "check": "verdict",
       "requirement": "SP-ENT-3",
+      "position": "rolls",
       "reason": "99 rolls is SeedSigner's 24-word count (DICE__NUM_ROLLS__24WORD), which the profile refuses because floor(99 log2 6) is 255 bits. The same question as above, from the other side"
     },
     {
@@ -84,6 +90,7 @@
       "case": "schnorr-key-path",
       "check": "signature-bytes.0",
       "requirement": "SP-SIG-1",
+      "position": "aux-rand",
       "reason": "embit 0.8.0 signs BIP-340 with no aux_rand at all, deriving the nonce from the key unmasked (embit/util/key.py sign_schnorr when aux is None; its bundled libsecp256k1 does the same). BIP-340 masks the key with hash_BIP0340/aux(a) for a 32-byte a, and Bitcoin Core 31.1 signs with a of 32 zero bytes, so Core cannot reproduce these signatures. They are valid and deterministic"
     },
     {
@@ -91,6 +98,7 @@
       "case": "schnorr-two-keys",
       "check": "signature-bytes.0",
       "requirement": "SP-SIG-1",
+      "position": "aux-rand",
       "reason": "As schnorr-key-path"
     },
     {
@@ -98,6 +106,7 @@
       "case": "schnorr-two-keys",
       "check": "signature-bytes.1",
       "requirement": "SP-SIG-1",
+      "position": "aux-rand",
       "reason": "As schnorr-key-path"
     },
     {
@@ -112,6 +121,7 @@
       "case": "unconfirmed-amount-lifted-for-one-signature",
       "check": "without-override",
       "requirement": "SP-REV-3",
+      "position": "unverified-amount",
       "reason": "Deliberate and documented: PSBTParser asks for PSBT_IN_NON_WITNESS_UTXO only on inputs whose sighash commits no amount (models/psbt_parser.py lines 315-320 and 640-646). Lines 577-595 give the reason, that a false segwit v0 amount invalidates the signature rather than spending more, and accept the attack that leaves open when a multi-input transaction is signed more than once (CVE-2020-14199), because coordinators seldom send a QR signer the previous transaction. It has no override to hold the input behind. The profile treats that amount as the coordinator's word (BIP-174 line 415); which is right is a question for the profile's review"
     },
     {
@@ -119,6 +129,7 @@
       "case": "unconfirmed-amount-lifted-for-one-signature",
       "check": "not-stored",
       "requirement": "SP-REV-22",
+      "position": "unverified-amount",
       "reason": "Follows from without-override: it signs the third time for the same reason it signed the first, not because an override was kept"
     },
     {
@@ -126,6 +137,7 @@
       "case": "genuine-change-segwit-v0",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "The change screen draws the address on one line as its first and last seven characters around \"...\" (gui/screens/psbt_screens.py lines 714-717, gui/components.py lines 951-983), beside \"Address verified!\" (psbt_screens.py lines 720-748), so the full address is never shown. SeedSigner has already proved the output is the seed's by re-deriving its script (models/psbt_parser.py lines 1009-1019 and 1070-1090). SP-REV-5 says no address may be elided; whether a re-derived change address must be shown in full is a question for the profile"
     },
     {
@@ -133,6 +145,7 @@
       "case": "genuine-change-segwit-v0",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "The change screen shows the branch and the last index, \"change address #0\" (gui/screens/psbt_screens.py lines 693-704), not the path. The full path is passed to the screen (views/psbt_views.py line 507) and not drawn. SP-REV-6 asks for the path beside the output"
     },
     {
@@ -154,6 +167,7 @@
       "case": "change-at-index-99",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.address"
     },
     {
@@ -161,6 +175,7 @@
       "case": "change-at-index-99",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.changePath"
     },
     {
@@ -168,6 +183,7 @@
       "case": "change-at-index-100",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.address"
     },
     {
@@ -175,6 +191,7 @@
       "case": "change-at-index-100",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.changePath"
     },
     {
@@ -182,6 +199,7 @@
       "case": "change-at-index-999",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.address"
     },
     {
@@ -189,6 +207,7 @@
       "case": "change-at-index-999",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.changePath"
     },
     {
@@ -196,6 +215,7 @@
       "case": "payment-to-own-receive-address",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.address"
     },
     {
@@ -203,6 +223,7 @@
       "case": "payment-to-own-receive-address",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.changePath"
     },
     {
@@ -210,6 +231,7 @@
       "case": "fee-one-input",
       "check": "output 1.address",
       "requirement": "SP-REV-5",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.address in review-change.json"
     },
     {
@@ -217,6 +239,7 @@
       "case": "fee-one-input",
       "check": "output 1.changePath",
       "requirement": "SP-REV-6",
+      "position": "in-full",
       "reason": "As genuine-change-segwit-v0 output 1.changePath in review-change.json"
     },
     {
@@ -252,6 +275,7 @@
       "case": "segwit-v0-witness-utxo-only",
       "check": "verdict",
       "requirement": "SP-REV-3",
+      "position": "unverified-amount",
       "reason": "As unconfirmed-amount-lifted-for-one-signature in sign-override.json: a segwit v0 input with only PSBT_IN_WITNESS_UTXO passes the amount check (models/psbt_parser.py lines 640-646), a documented choice (lines 577-595), and Approve signs"
     },
     {
@@ -266,6 +290,7 @@
       "case": "one-of-two-segwit-v0-unverified",
       "check": "verdict",
       "requirement": "SP-REV-3",
+      "position": "unverified-amount",
       "reason": "As segwit-v0-witness-utxo-only. Two inputs, one with no previous transaction, is the case lines 582-595 accept by name (CVE-2020-14199). Both are at m/84'/0'/0', so the rule against segwit v0 inputs from several base paths without previous transactions (lines 2076-2101) does not apply"
     },
     {

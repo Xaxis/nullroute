@@ -43,6 +43,10 @@ export default async function ChapterPage({ params }: Props) {
   const book = await loadBook()
   const chapter = book.chapters.find((c) => c.meta.slug === slug)
   if (chapter === undefined) notFound()
+  // The lead block is a section's opening, linked by its heading. Listed
+  // again under it, its summary repeated the chapter's own lede: the install
+  // page said "Needs Linux or macOS, Node 24, git" twice in one screen.
+  const listed = chapter.sections.filter((section) => section.href !== chapter.lead?.href)
 
   return (
     <DocsShell book={book} here={chapter.href}>
@@ -81,12 +85,12 @@ export default async function ChapterPage({ params }: Props) {
             what is in them. */}
         <div>
           <h2 className="mt-10 font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
-            In this chapter
+            {chapter.lead === undefined ? 'In this chapter' : 'Also in this chapter'}
           </h2>
           <ol className="mt-3 border-t-[1.5px] border-ink">
             {/* No numbers of our own: the sections that are steps carry theirs
               in the title, and a second count beside it ran one ahead. */}
-            {chapter.sections.map((section) => (
+            {listed.map((section) => (
               <li key={section.href} className="border-b border-line">
                 <Link href={section.href} className="group flex py-4">
                   <span className="min-w-0">

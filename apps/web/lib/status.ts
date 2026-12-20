@@ -55,6 +55,8 @@ export function readPhases(): readonly Phase[] {
 export interface Part {
   readonly part: string
   readonly what: string
+  /** As the README writes it: "$110 (Pi 5), or $100 (Pi 4)", "About $10". */
+  readonly price: string
   readonly notes: string
 }
 
@@ -73,14 +75,21 @@ export function readParts(): { readonly parts: readonly Part[]; readonly cost: s
   // build, whose Board and Screen rows would otherwise be listed again under
   // the first build's Case and PSU as if both were one parts list.
   for (const line of section.split('\n')) {
-    const match = /^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|\s*$/.exec(line)
+    // Four columns: part, what to get, price, notes. The small build's
+    // table has three and comes after the break below.
+    const match = /^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|\s*$/.exec(line)
     if (match === null) {
       if (parts.length > 0) break
       continue
     }
-    const [, part = '', what = '', notes = ''] = match
+    const [, part = '', what = '', price = '', notes = ''] = match
     if (part === 'Part' || /^-+$/.test(part)) continue
-    parts.push({ part, what, notes })
+    // A row with no figure in its price is a parts list nobody can check,
+    // which is what the column exists to end.
+    if (!/\$\d/.test(price)) {
+      throw new Error(`nullroute.diy: README.md's ${part} row has no price.`)
+    }
+    parts.push({ part, what, price, notes })
   }
   if (cost === undefined || parts.length < 5) {
     throw new Error('nullroute.diy: could not read the parts table and its cost from README.md.')
@@ -105,6 +114,12 @@ export interface LogEntry {
    * the kit: the entry names nullroute.diy. Both pages leave these out.
    */
   readonly site: boolean
+  /**
+   * About the test harness rather than what the device does: the entry opens
+   * "The test suite". The status page lists changes to the device, and "test
+   * hooks get the suite's fifteen seconds" there read as one.
+   */
+  readonly harness: boolean
 }
 
 /** Splits after a sentence's full stop, never inside a code span's `e.g.` or a version. */
@@ -132,6 +147,7 @@ export function readLog(): readonly LogEntry[] {
       text,
       ...splitHeadline(text),
       site: text.includes('nullroute.diy'),
+      harness: text.startsWith('The test suite'),
     })
   }
   if (entries.length === 0)

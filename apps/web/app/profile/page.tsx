@@ -4,6 +4,7 @@ import Link from 'next/link'
 import {
   changedTheProfile,
   countWord,
+  POSITIONS,
   readProfile,
   statusKind,
   type Finding,
@@ -11,7 +12,7 @@ import {
 import { docHref, requirementHrefs } from '../../lib/docbook'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { ResultsTable, requirementHref } from '../../components/ResultsTable'
-import { Ruled } from '../../components/report'
+import { InlineMd, Ruled } from '../../components/report'
 import { SectionHead } from '../../components/SectionHead'
 
 export const metadata: Metadata = {
@@ -35,18 +36,6 @@ export const metadata: Metadata = {
  */
 
 /** A README table cell: plain text with `code` spans and nothing else. */
-function inline(text: string) {
-  return text.split('`').map((part, i) =>
-    i % 2 === 1 ? (
-      <code key={i} className="code">
-        {part}
-      </code>
-    ) : (
-      part
-    )
-  )
-}
-
 const QUESTIONS: readonly (readonly [string, string])[] = [
   [
     'Where did the seed come from?',
@@ -63,25 +52,6 @@ const QUESTIONS: readonly (readonly [string, string])[] = [
   [
     'What hardware does the argument assume?',
     'Capabilities rather than models: a display only the signer drives, a way in that is not a network, and radios absent or with their drivers and firmware removed.',
-  ],
-]
-
-const POSITIONS: readonly (readonly [string, string])[] = [
-  [
-    '100 rolls, not 99.',
-    'Three signers accept 99, which is 255.911 bits. The profile asks for 100, and the cost is that a 99-roll seed from those devices cannot be reproduced here.',
-  ],
-  [
-    'A segwit v0 input without its previous transaction blocks signing.',
-    'Its amount is the coordinator’s word, and BIP-174 describes the attack that exploits it. The block can be lifted for one signature, never stored.',
-  ],
-  [
-    'Schnorr signatures with aux_rand fixed to zero.',
-    'BIP-340 notes that fresh randomness there increases protection against fault injection. The profile gives that up so anyone holding the seed can recompute every signature byte for byte.',
-  ],
-  [
-    'Change is only what the signer can re-derive.',
-    'Anything the PSBT merely claims is shown as a payment, with the claim reported.',
   ],
 ]
 
@@ -203,7 +173,7 @@ export default async function ProfilePage() {
           </p>
         </SectionHead>
         <div className="sheet-body">
-          <Ruled items={POSITIONS} />
+          <Ruled items={Object.values(POSITIONS)} />
           <p className="mt-8 max-w-2xl text-body">
             If you build a signer or a coordinator, the most useful thing you can do is run the kit
             against it, or{' '}
@@ -306,10 +276,10 @@ export default async function ProfilePage() {
                 </a>
                 <span className="min-w-0">
                   <span className="block text-[0.875rem] leading-snug text-ink">
-                    {profile.openings.get(row.id)}
+                    <InlineMd text={profile.openings.get(row.id) ?? ''} />
                   </span>
                   <span className="mt-1 block text-[0.8125rem] leading-snug text-muted">
-                    {row.status}
+                    <InlineMd text={row.status} />
                   </span>
                 </span>
               </li>
@@ -352,9 +322,11 @@ export default async function ProfilePage() {
             ))}
             <p>
               A pass means the verdict matched, not that the signer refused for the reason the case
-              exists: a refusal that ends in a crash counts, and the findings below say where.
-              &ldquo;Known&rdquo; counts the failures listed in advance with the code that decides
-              each. A column for your signer is one adapter away.
+              exists: a refusal that ends in a crash counts, and the findings below say where. Every
+              failure is listed in advance with the code that decides it. A gap is one the profile
+              treats as a fault. &ldquo;By position&rdquo; is one that follows only from a position
+              above, which that signer&rsquo;s authors may reasonably reject. A column for your
+              signer is one adapter away.
             </p>
           </div>
           <ResultsTable profile={profile} hrefs={hrefs} />
@@ -384,7 +356,7 @@ export default async function ProfilePage() {
               >
                 <dt className="min-w-0">
                   <span className="block text-[0.9375rem] leading-snug text-ink">
-                    {inline(f.finding)}
+                    <InlineMd text={f.finding} />
                   </span>
                   <span className="mt-1 flex flex-wrap gap-x-2">
                     {f.requirement.split(', ').map((id) => (
@@ -399,7 +371,7 @@ export default async function ProfilePage() {
                   </span>
                 </dt>
                 <dd className="min-w-0 text-[0.9375rem] leading-relaxed text-body">
-                  {inline(f.question)}
+                  <InlineMd text={f.question} />
                 </dd>
               </div>
             ))}
