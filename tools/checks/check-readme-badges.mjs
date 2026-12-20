@@ -27,6 +27,14 @@
  * root. Every row is checked here against the same report, and --write
  * rewrites it.
  *
+ * THE SIGNER PROFILE'S COUNT TOO. Both files say how many requirements
+ * spec/signer-profile.md has, in a sentence. It said 66 in both after the
+ * profile reached 68 (SP-SIG-2 and SP-TX-8, 19 December), the second time an
+ * addition left it behind. The count is taken the way the site takes it
+ * (apps/web/lib/profile.ts, a line opening with the bold id), and the
+ * sentence is found by its words, so a rewording fails rather than passing
+ * with its number unread.
+ *
  * A MISSING BADGE IS A FAILURE, NOT A PASS. The obvious way to write this is to
  * scan whatever badges are present and compare those. That check is defeated by
  * deleting a badge, which is the one edit somebody makes when a badge is
@@ -53,6 +61,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const README = join(ROOT, 'README.md')
 const SUMMARY = join(ROOT, 'research/proposal-summary.md')
 const REPORT = join(ROOT, 'verification-report.json')
+const PROFILE = join(ROOT, 'spec/signer-profile.md')
 const WRITE = process.argv.includes('--write')
 
 /**
@@ -181,6 +190,45 @@ const rows = [
 const summary = readFileSync(SUMMARY, 'utf8')
 const summaryLines = summary.split('\n')
 let summaryStale = 0
+
+// The profile's requirement count, in the sentence each file states it in.
+const requirements = [...readFileSync(PROFILE, 'utf8').matchAll(/^\*\*SP-[A-Z]+-\d+\.\*\*/gmu)]
+  .length
+const counted = (text, file, pattern) => {
+  const found = [...text.matchAll(pattern)]
+  if (found.length !== 1) {
+    problems.push(
+      `${file} should state the signer profile's requirement count once, as ${String(pattern)}, and states it ${found.length} times.`
+    )
+    return text
+  }
+  const [hit] = found
+  if (Number(hit[2]) === requirements) {
+    matched.push(`${file} requirements ${requirements}`)
+    return text
+  }
+  problems.push(
+    `${file} says the signer profile has ${hit[2]} requirements, spec/signer-profile.md has ${requirements}.`
+  )
+  return text.replace(hit[0], `${hit[1]}${requirements}${hit[3]}`)
+}
+patched = counted(
+  patched,
+  'README.md',
+  /(a draft for any air-gapped signer, )(\d+)( requirements)/gu
+)
+const requirementLine = summaryLines.findIndex((line) => / requirements in seven$/u.test(line))
+if (requirementLine === -1) {
+  problems.push('the proposal summary has no line ending "requirements in seven".')
+} else {
+  const before = summaryLines[requirementLine]
+  summaryLines[requirementLine] = counted(
+    before,
+    'research/proposal-summary.md',
+    /(It has )(\d+)( requirements in seven$)/gu
+  )
+  if (summaryLines[requirementLine] !== before) summaryStale += 1
+}
 for (const [label, rest] of rows) {
   const at = summaryLines.findIndex((line) => line.startsWith(label))
   const want = `${label} ${rest}`
@@ -221,5 +269,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `check-readme-badges: ${matched.length} badges and summary lines match verification-report.json`
+  `check-readme-badges: ${matched.length} badges and summary lines match verification-report.json and the signer profile`
 )

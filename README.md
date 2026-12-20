@@ -105,7 +105,7 @@ The full procedure, written for someone who does not trust this project, is in
 Signers agree by convention on things no BIP writes down: how dice become a
 seed, what must be on screen before a signature, and what a device shows about
 the software it runs. [spec/signer-profile.md](spec/signer-profile.md) writes
-those rules down as a draft for any air-gapped signer, 66 requirements that each
+those rules down as a draft for any air-gapped signer, 68 requirements that each
 name their check, and nullroute is its reference implementation, not its owner.
 
 [conformance/](conformance/README.md) is the testable part: 168 JSON cases

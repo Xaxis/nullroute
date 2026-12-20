@@ -531,6 +531,18 @@ BIP-340 implementation given 32 zero bytes reproduces. Check: vector
 bitcoinjs-lib, 120 cases); manual: `docs/VERIFICATION.md`, section "4.
 Reproducing a signature".
 
+**SP-SIG-2.** A signer that signs messages, in BIP-322's format or the legacy
+one, SHOULD say before signing for a P2PKH, P2SH-P2WPKH or P2WPKH address that
+the proof gives away that address's public key. Those addresses keep the key
+off chain until they are spent from; a BIP-322 proof for them carries it in
+its witness, and anyone can recover it from a legacy signature, so the proof
+hands it to everyone who sees it. A public key is what a quantum computer
+able to derive private keys would need. A P2TR address carries its key
+already, and the line is not needed there. Check: nullroute INV-UI-124, with
+INV-MSG-18 holding the sentence to the proofs the signer makes for each
+address type; manual: start a message signature for each address type the
+signer offers and read the screen before confirming.
+
 ### 3.5 nullroute conformance
 
 | Id | Status | Evidence |
@@ -560,6 +572,7 @@ Reproducing a signature".
 | SP-REV-25 | Met | INV-PSBT-14 |
 | SP-REV-26 | Met | INV-UI-14 |
 | SP-SIG-1 | Met | INV-SIG-1, INV-SIG-2; plain RFC 6979, and all six cases of `sign-deterministic.json` match Bitcoin Core's bytes |
+| SP-SIG-2 | Met | INV-UI-124 on the message screen for native segwit, nested segwit and legacy; INV-MSG-18 finds the key in the proof the device makes for each, and a taproot proof's witness is the signature alone |
 
 ## 4. Attestation: the software identity shown before secrets
 
@@ -872,7 +885,20 @@ transfer in progress or MAY abandon it. The registry (BCR-2020-006) recommends w
 encoder); vector `spec/vectors/ur-bcr.json` (bc-ur's test suite and the BCR
 papers, pinned); nullroute INV-UR-1 to INV-UR-6.
 
-### 6.2 nullroute conformance
+### 6.2 What an export gives away
+
+**SP-TX-8.** Where a signer shows or writes an extended public key, an output
+descriptor, its own key for a multisig quorum, or a quorum's descriptor or
+coordinator file, it SHOULD say beside the export that whoever holds it can
+work out every public key the export covers, spent from or not. Single-key
+P2PKH, P2SH-P2WPKH and P2WPKH addresses and P2WSH quorums keep their keys off
+chain until each is spent from; an export gives all of them away at once, and
+a public key is what a quantum computer able to derive private keys would
+need. The export cannot spend, and the line need not call it a secret. Check:
+nullroute INV-UI-120 and INV-UI-125; manual: open each export the signer
+offers and read the text beside it.
+
+### 6.3 nullroute conformance
 
 | Id | Status | Evidence |
 | --- | --- | --- |
@@ -883,6 +909,7 @@ papers, pinned); nullroute INV-UR-1 to INV-UR-6.
 | SP-TX-5 | Met for PSBT and transaction frames | INV-QR-4 covers mismatched headers and conflicting repeats. INV-QR-10 refuses a PSBT or transaction set that does not join into exactly one (`bbqr-psbt.json`, `two-transfers-disjoint-indices`). A structural check, not a digest: other file types, and a splice that happens to parse, are not caught |
 | SP-TX-6 | Met | Every BBQr frame is drawn in QR alphanumeric mode (INV-QR-8, INV-QR-9); `bbqr-psbt.json`, both writer cases, read the mode indicator from the modules |
 | SP-TX-7 | Met | Reads `crypto-psbt` and `psbt`, writes `crypto-psbt`, and reproduces every value in `spec/vectors/ur-bcr.json` (INV-UR-1 to INV-UR-6). Reads every case in `ur-psbt.json`, written by SeedSigner's own encoder, and SeedSigner's own decoder reads what it writes (`make interop-ur`). Stricter than the reference: dCBOR only, and a part from another transfer is refused with a message rather than dropped |
+| SP-TX-8 | Met | INV-UI-120 for the single-key descriptor and xpub, INV-UI-125 for this device's multisig key, the coordinator bundle and the quorum line offered for backup |
 
 ## 7. Normative dependencies
 
@@ -972,9 +999,10 @@ scope", restated without the nullroute specifics.
   disagreement, not shared error.
 - **A quantum computer** large enough to derive a private key from a public
   one. Every key this profile covers is secp256k1, and no output type that
-  resists one is active on Bitcoin. SP-REV-16 and SP-REV-17 keep a signer from
-  hiding when a payment is to an undefined output type or leaves coins at a
-  key already on chain; neither protects a coin.
+  resists one is active on Bitcoin. SP-REV-16, SP-REV-17, SP-SIG-2 and SP-TX-8
+  keep a signer from hiding when a payment is to an undefined output type,
+  when it leaves coins at a key already on chain, and when a proof or an
+  export gives keys away; none of them protects a coin.
 - **The user's own operational security.**
 
 ## 9. Change log
@@ -994,3 +1022,4 @@ scope", restated without the nullroute specifics.
 | 0.1 | 29 November 2026 | SP-REV-15 added: a BIP-68 relative lock that consensus enforces MUST be shown for each input that sets one, and none shown where consensus applies none. SP-REV-9 covered `nLockTime` and replaceability only, so a signer could meet every requirement and show a transaction that cannot confirm for a year as merely replaceable, as nullroute did until INV-PSBT-21. Vector file `review-relative-locks.json` added, each case checked against Bitcoin Core's mempool, which refuses exactly the ones whose lock the coin has not yet met |
 | 0.1 | 1 December 2026 | One case added to `review-sighash.json` for SP-REV-23: sighash type 0x41, ALL with Bitcoin Cash's FORKID bit, which Bitcoin does not define. Its low five bits read as ALL, and nullroute named it SIGHASH_ALL in the warning that refused it until INV-PSBT-29. SeedSigner and Krux compare the whole value and sign nothing. No requirement changed |
 | 0.1 | 11 December 2026 | SP-REV-16 and SP-REV-17 added. A payment to a witness version no soft fork defines SHOULD be flagged as spendable by anyone under today's rules, and MUST NOT be called protected, by a quantum computer or otherwise, while nothing defines it; a coordinator can build one for a draft output type before it activates. An output paying back to a script an input spends from SHOULD be pointed out, since spending put its key on chain. Both are checked by nullroute invariants for now, and out of scope gains a quantum computer |
+| 0.1 | 19 December 2026 | SP-SIG-2 and SP-TX-8 added. Before signing a message for an address that keeps its key off chain, a signer SHOULD say the proof gives that key away; beside an xpub, descriptor or quorum export, that whoever holds it can work out every public key it covers. Both are what a quantum computer would need. Checked by nullroute invariants for now; section 6 gains 6.2, and its conformance table is 6.3 |

@@ -1,6 +1,6 @@
 {
   "bundle": "3305a147b7cdc26cccac7dc6c25918ffece0a76bc0a7921c93f9deaf38e9113f",
-  "root": "293faeb29e50061a083c7800ec06d59d9e85e64b70fff0a42a367f37f5053717",
+  "root": "458927fb661e0a620553435ba2c560a03c525f6a94b9aa24ae3efd6d1323e56e",
   "platform": "linux-x64",
   "browser": "Chrome/159.0.8154.6",
   "screens": "lock,dice,seed,review,review-portrait,review-clean,review-clean-portrait,receive,verify,lock-portrait,dice-portrait,seed-portrait,receive-portrait,verify-portrait"
