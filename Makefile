@@ -334,12 +334,12 @@ test-repro: ## Sign the same PSBT 100 times and cross-check the bytes against li
 
 test-recovery-drill: build ## INV-INTEROP-1. Recover a wallet in Bitcoin Core alone. Needs regtest bitcoind.
 	# The most important test here, and the only one that proves this project
-	# is ABANDONABLE: Core derives the addresses, Core builds the spend, Core
-	# finalises and broadcasts. nullroute contributes a signature and nothing
-	# else. Not part of `make check`, because it needs a bitcoind that most
-	# machines do not have, and it exits non-zero rather than skipping when
-	# there is none: a vacuous pass on this claim means somebody's funds are
-	# unrecoverable and nothing said so.
+	# is ABANDONABLE: the words give the addresses the device shows, derived
+	# with OpenSSL and Core, and a Core wallet restored from the words spends
+	# with no nullroute code at all. Not part of `make check`, because it
+	# needs a bitcoind that most machines do not have, and it exits non-zero
+	# rather than skipping when there is none: a vacuous pass on this claim
+	# means somebody's funds are unrecoverable and nothing said so.
 	@node tools/recovery-drill.mjs
 
 lint: $(ADMIN_DEPS) ## ESLint, including the no-network rule that enforces INV-NET-2

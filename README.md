@@ -92,10 +92,13 @@ have recomputed has no room in it to hide a leaked key. For the six test
 transactions in the conformance kit, Bitcoin Core's own code writes the same
 bytes.
 
-**Check you do not need us.** Take the mnemonic and descriptor to Bitcoin Core
-and confirm it sees the same addresses. `make test-recovery-drill` runs that
-against a real regtest Core for all four address types, a 2-of-3 segwit quorum
-and a 2-of-3 taproot quorum. If it ever fails, that is a security report.
+**Check you do not need us.** Take the descriptors to Bitcoin Core and
+confirm it sees the same addresses. `make test-recovery-drill` goes further
+against a real regtest Core: it derives each wallet from its words without
+nullroute code, then Core spends from the device's export and again from the
+words alone. It covers all four address types with and without a passphrase,
+a 2-of-3 segwit quorum and a 2-of-3 taproot quorum. If it ever fails, that is
+a security report.
 
 The full procedure, written for someone who does not trust this project, is in
 [docs/VERIFICATION.md](docs/VERIFICATION.md).

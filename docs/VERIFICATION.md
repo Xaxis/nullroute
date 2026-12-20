@@ -248,12 +248,22 @@ verifiability: right for a device you are meant to audit, but a real trade.
 **This is the most important check in this document.** If it fails, your funds
 depend on this project continuing to exist.
 
-INV-INTEROP-1, stated in [the threat model](THREAT-MODEL.md) and not declared
-as an invariant in any spec: every wallet nullroute creates is fully
-recoverable from the BIP-39 mnemonic (plus passphrase, if set) and a standard
-output descriptor, with third-party software and no nullroute code in the path.
+INV-INTEROP-1, stated in [the threat model](THREAT-MODEL.md): every wallet
+nullroute creates is recoverable from the BIP-39 mnemonic (plus passphrase, if
+set) and a standard output descriptor, with third-party software and no
+nullroute code in the path. No spec declares it, because checking it needs a
+Bitcoin Core node and `make verify` does not run one. The CI drill below
+enforces it instead.
 
-To confirm it for your own wallet against a Bitcoin Core node:
+It has two halves, and they fail differently:
+
+- **Your words give the wallet the device shows.** This is what you rely on if
+  the device is lost: a BIP-39 wallet restored from your words derives the
+  addresses the words give, whatever the device exported.
+- **The export is enough to watch and spend.** This is what your wallet
+  software relies on day to day.
+
+To check the export for your own wallet against a Bitcoin Core node:
 
 1. Export both descriptors from nullroute, Receiving and Change. Each is a
    canonical BIP-380 descriptor with a checksum.
@@ -281,23 +291,42 @@ To confirm it for your own wallet against a Bitcoin Core node:
 Try a testnet or signet wallet first, with the same script type as your real
 one.
 
+To check the words, make a throwaway wallet on the device with the same script
+type as your real one, and a passphrase if yours has one, with the device on
+testnet or signet. Restore its words in other wallet software on the same
+network, and compare the first few receive and change addresses. Never type the words of a wallet you will fund
+into a computer. The device derives every wallet with the same code, so a
+throwaway that restores correctly is evidence for your real wallet, not proof:
+a modified build could treat them differently, which is what the manifest
+root is for.
+
 CI runs this drill on every push to main and every pull request, with a Bitcoin
-Core from bitcoincore.org checked against a pinned SHA-256. For **all four**
-single-signature address types, taproot included, and for a **2-of-3 quorum**
-as `wsh` and as `tr`, it:
+Core from bitcoincore.org checked against a pinned SHA-256. It asks the device
+through the calls its screens make. For **all four** single-signature address
+types, taproot included, each with and without a BIP-39 passphrase, it:
 
-- derives each wallet with nullroute's core package from test mnemonics with
-  no passphrase. The descriptors are written by the drill, or by nullroute's
-  `assembleQuorum` for the `wsh` quorum, not taken from the device's export
-- has Core derive receive addresses 0 to 4 and asserts they match nullroute's;
-  change addresses are not compared
-- imports the receive and change descriptors, funds one address, has Core
-  build the spend (Core fills in the taproot PSBT fields for a `tr()`
-  descriptor), signs it with nullroute, and has Core finalise and broadcast it
+- derives the wallet again from its words, with OpenSSL for the BIP-39 seed
+  and the BIP-32 master key and Core for every step below, and requires the
+  receive and change addresses 0 to 4 the device shows, and the fingerprint
+  and path its export names
+- has Core derive from the two descriptors the device exports, and requires
+  the same addresses
+- imports those descriptors watch-only, funds the wallet, has Core build a
+  spend, has the device sign it, and has Core finalise and broadcast it
+- restores the words into a fresh Core wallet with keys, which finds the
+  change from that spend and sends it on, signed by Core alone
 
-nullroute contributes only a signature to the recovery path. With no regtest
-node reachable the drill exits non-zero rather than skipping: a vacuous pass
-would put a green tick beside the claim that someone's funds are recoverable.
+For a **2-of-3 quorum**, as `wsh` built on the device and as `tr` from a
+coordinator, it checks each cosigner's key against its words, compares receive
+and change addresses with Core, and has two devices sign in turn, with one
+signature required not to finalise. Then cosigners 2 and 3 spend the change
+from their words and the descriptor, with Core alone.
+
+The words are published BIP-39 test vectors, imported. A mnemonic the device
+makes from dice or its own entropy goes through the same derivation, but is
+not what the drill restores. With no regtest node reachable the drill exits
+non-zero rather than skipping: a vacuous pass would put a green tick beside
+the claim that someone's funds are recoverable.
 
 Run it yourself with `make test-recovery-drill` against a local regtest node.
 If you cannot reproduce this by hand, that is a security report, not a support

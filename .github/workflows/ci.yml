@@ -349,9 +349,9 @@ jobs:
           echo "bitcoind did not become ready" >&2
           exit 1
 
-      # For every supported wallet type: create in nullroute, export the
-      # descriptor, import into a regtest Core, assert identical addresses and
-      # balance, and spend. No nullroute code in the recovery path.
+      # For every supported wallet type: the words give the device's receive
+      # and change addresses without nullroute code, Core spends from the
+      # device's export, and a Core wallet restored from the words spends alone.
       - name: Recovery drill (INV-INTEROP-1)
         run: make test-recovery-drill
 

@@ -15,6 +15,15 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The recovery drill restores each wallet from its words with no
+  nullroute code: OpenSSL makes the seed and master key, Bitcoin Core derives
+  every address and must match the device's receive and change addresses, and
+  a Core wallet holding only the words spends the money. It now drills the
+  descriptors the device actually exports, through the daemon, and every
+  address type with and without a BIP-39 passphrase. Before, it derived the
+  wallets with nullroute's own code, wrote the descriptors itself, compared
+  receive addresses only and signed every spend with nullroute, so the docs
+  said more than it checked (INV-INTEROP-1, INV-INTEROP-2).
 - **2026-12-19** On nullroute.diy every invariant id the docs cite links to
   where it is defined: the line in its spec file, which lists its tests, its
   provisioning profile, or the threat model's table. The site does not build

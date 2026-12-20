@@ -1,19 +1,33 @@
 #!/usr/bin/env node
 /**
- * The no-lock-in drill. INV-INTEROP-1.
+ * The no-lock-in drill. INV-INTEROP-1 and INV-INTEROP-2.
  *
- * Takes a wallet nullroute created, hands its descriptor to a real Bitcoin
- * Core on regtest, and proves Core alone can find the money and spend it. No
- * nullroute code is in the recovery path: Core derives the addresses, Core
- * builds the spend, Core finalises and broadcasts it. nullroute's only job is
- * to produce a signature, which is the one thing a signing device is for.
+ * Takes the wallets the device hands out, through the same daemon calls its
+ * screens make, and proves two things a user restoring without nullroute
+ * relies on:
+ *
+ * 1. THE WORDS ARE THE WALLET. The drill derives each wallet again from its
+ *    words, with OpenSSL for the seed and master key and Bitcoin Core for
+ *    everything below, and requires the same receive and change addresses the
+ *    device shows. Someone who types the twelve words into another wallet gets
+ *    those keys, not the ones nullroute exported, so if the two ever differed
+ *    the export was a different wallet. With and without a BIP-39 passphrase.
+ *
+ * 2. THE EXPORT IS ENOUGH. Core imports the descriptors the device exports,
+ *    watch-only, finds the money, and builds the spend. The device signs it,
+ *    and Core finalises and broadcasts. nullroute's part of the spend is the
+ *    signature, which is the one thing a signing device is for.
  *
  * This is the most important test in the repository, and it is worth being
  * precise about why. Every other guarantee here is about nullroute behaving
  * correctly. This one is about nullroute being ABANDONABLE: if the project is
  * hit by a bus, if the code is lost, if a future version is backdoored, a user
- * with their mnemonic and a copy of Bitcoin Core still has their coins. A
+ * with their words and a copy of Bitcoin Core still has their coins. A
  * verified wallet you cannot leave is a trap with good paperwork.
+ *
+ * What it does NOT cover: a mnemonic the device writes, as opposed to one it
+ * is given (the words here are published test vectors, imported), the wallet
+ * file sealed on the card, and coordinators other than Core.
  *
  * IT MUST NEVER VACUOUSLY PASS. Without a reachable Core this exits non-zero
  * and says so. A drill that quietly skipped would put a green tick against the
@@ -27,12 +41,15 @@
  * locally. The version is printed on every run for that reason.
  *
  * Run: make test-recovery-drill
- * Needs: bitcoind on regtest. In CI it is a service container. Locally:
+ * Needs: bitcoind on regtest. In CI it is fetched and started by the workflow.
+ * Locally:
  *   bitcoind -regtest -fallbackfee=0.0002 -rpcuser=nullroute -rpcpassword=drill
  */
 
 import { spawnSync } from 'node:child_process'
+import { createECDH, createHash, createHmac, pbkdf2Sync } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { base58 } from '@scure/base'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -43,6 +60,17 @@ const RPC_PASSWORD = process.env['BITCOIN_RPC_PASSWORD'] ?? 'drill'
 /** A wallet nobody should ever fund. The all-zeros BIP-39 vector. */
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+
+/**
+ * A BIP-39 passphrase with a character NFKD changes.
+ *
+ * The precomposed é (U+00E9) becomes e followed by a combining acute accent
+ * before it is hashed. A device that skipped the normalisation would derive a
+ * different wallet from the one any other BIP-39 wallet derives from the same
+ * words and the same typed passphrase, and an ASCII passphrase would never
+ * show it.
+ */
+const PASSPHRASE = 'drill passphrase, café'
 
 /**
  * Two more published vectors, so a quorum has three DISTINCT keys.
@@ -73,6 +101,20 @@ const COSIGNER_MNEMONICS = [
  * is exactly the claim INV-INTEROP-1 makes.
  */
 const SCRIPT_TYPES = ['p2wpkh', 'p2sh-p2wpkh', 'p2pkh', 'p2tr']
+
+/** BIP-44, 49, 84 and 86 accounts on a test network: coin type 1, account 0. */
+const ACCOUNT_PATH = {
+  p2pkh: "44'/1'/0'",
+  'p2sh-p2wpkh': "49'/1'/0'",
+  p2wpkh: "84'/1'/0'",
+  p2tr: "86'/1'/0'",
+}
+
+/** BIP-48's native segwit multisig account on a test network. */
+const QUORUM_KEY_PATH = "48'/1'/0'/2'"
+
+/** How many receive and change addresses each comparison covers. */
+const COUNT = 5
 
 let rpcId = 0
 
@@ -113,242 +155,185 @@ async function rpc(method, params = [], wallet) {
   return body.result
 }
 
-/**
- * Ask nullroute for a wallet's descriptor and addresses.
- *
- * Run in a child process against the built core package, so that what is
- * compared is the code as it ships rather than something this script recreated.
- * The output is the ONLY thing nullroute contributes before signing.
- */
-function nullrouteWallet(scriptType, network, count) {
-  const script = `
-    import { mnemonicToSeed, deriveAccountXpub, deriveAddresses, rootFromSeed,
-             accountPath, normalizePath, withChecksum, networkById } from '@nullroute/core'
-    const network = networkById(${JSON.stringify(network)})
-    const seed = mnemonicToSeed(${JSON.stringify(MNEMONIC)}, '')
-    const path = normalizePath(accountPath(${JSON.stringify(scriptType)}, network, 0))
-    const account = deriveAccountXpub(seed, network, path)
-    const root = rootFromSeed(seed, network)
-    const key = root.derive(path)
-    const addresses = deriveAddresses(key, {
-      scriptType: ${JSON.stringify(scriptType)}, network, change: false, start: 0, count: ${String(count)},
-    })
-    root.wipePrivateData(); seed.dispose()
-    const origin = '[' + account.masterFingerprint + path.slice(1) + ']'
-    const wrap = (suffix) => {
-      const inner = origin + account.xpub + suffix
-      return ${JSON.stringify(scriptType)} === 'p2pkh' ? 'pkh(' + inner + ')'
-        : ${JSON.stringify(scriptType)} === 'p2sh-p2wpkh' ? 'sh(wpkh(' + inner + '))'
-        : ${JSON.stringify(scriptType)} === 'p2wpkh' ? 'wpkh(' + inner + ')'
-        : 'tr(' + inner + ')'
+/** A descriptor with the checksum Core computes for it. */
+async function checksummed(descriptor) {
+  const info = await rpc('getdescriptorinfo', [descriptor])
+  return `${descriptor}#${String(info.checksum)}`
+}
+
+/** Core's addresses 0 to COUNT - 1 for a descriptor without a checksum. */
+async function coreDerives(descriptor) {
+  return rpc('deriveaddresses', [await checksummed(descriptor), [0, COUNT - 1]])
+}
+
+function sameList(what, expected, actual) {
+  for (let i = 0; i < COUNT; i += 1) {
+    if (expected[i] === undefined || expected[i] !== actual[i]) {
+      throw new Error(
+        `${what} differ at index ${String(i)}.\n` +
+          `  device: ${String(expected[i])}\n  other:  ${String(actual[i])}`
+      )
     }
-    console.log(JSON.stringify({
-      descriptor: withChecksum(wrap('/0/*')),
-      changeDescriptor: withChecksum(wrap('/1/*')),
-      addresses: addresses.map((a) => a.address),
-    }))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`nullroute wallet derivation failed:\n${result.stderr}`)
   }
-  return JSON.parse(result.stdout.trim())
-}
-
-/** Sign a PSBT with nullroute, in a child process against the shipped code. */
-function nullrouteSign(psbtBase64, scriptType, network, inputs) {
-  const script = `
-    import { mnemonicToSeed, signTransaction, reviewTransaction, parsePsbt,
-             encodePsbt, accountPath, normalizePath, networkById, branchPath } from '@nullroute/core'
-    const network = networkById(${JSON.stringify(network)})
-    const seed = mnemonicToSeed(${JSON.stringify(MNEMONIC)}, '')
-    const tx = parsePsbt(${JSON.stringify(psbtBase64)})
-    const review = reviewTransaction(tx, { network, isChange: () => undefined })
-    const result = signTransaction(tx, seed, {
-      network,
-      inputs: ${JSON.stringify(inputs)},
-      review,
-      overrideBlockingWarnings: true,
-    })
-    seed.dispose()
-    console.log(JSON.stringify({ psbt: encodePsbt(result.psbt), inputsSigned: result.inputsSigned }))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`nullroute signing failed:\n${result.stderr}`)
-  }
-  return JSON.parse(result.stdout.trim())
 }
 
 /**
- * The multisig account key for one mnemonic, as a descriptor key expression.
+ * Ask the device, through the daemon's IPC handler.
  *
- * m/48'/1'/0'/2' on regtest, which is BIP-48's native segwit multisig branch.
- * Returned with its origin already attached, because a key without one cannot
- * be traced back to a seed and a device restoring later cannot tell whether it
- * holds it.
+ * The same handler that answers the device's screens, built from the shipped
+ * package and run in a child process, so the descriptor Core imports is the
+ * one the export screen shows and the signature is the one Sign produces. The
+ * wallet is imported ephemeral, so nothing is written, into a store in a
+ * temporary directory that is removed afterwards. The boot attestation is a
+ * stand-in, because what the lock screen reports is not what this drill tests.
+ *
+ * Each call gets a fresh daemon, so state carried between two calls is only
+ * what the user would carry: the words, and a quorum they register again.
  */
-function nullrouteQuorumKey(mnemonic, network) {
+function device(mnemonic, passphrase, calls) {
   const script = `
-    import { mnemonicToSeed, deriveAccountXpub, normalizePath, networkById } from '@nullroute/core'
-    const network = networkById(${JSON.stringify(network)})
-    const seed = mnemonicToSeed(${JSON.stringify(mnemonic)}, '')
-    const path = normalizePath("m/48'/" + (network.id === 'mainnet' ? '0' : '1') + "'/0'/2'")
-    const account = deriveAccountXpub(seed, network, path)
-    seed.dispose()
-    console.log(JSON.stringify({
-      keyExpression: '[' + account.masterFingerprint + path.slice(1) + ']' + account.xpub,
-      fingerprint: account.masterFingerprint,
-      path,
-    }))
+    import { mkdtempSync, rmSync } from 'node:fs'
+    import { tmpdir } from 'node:os'
+    import { join } from 'node:path'
+    import { createHandler, Session, WalletStore, WalletRegistry } from '@nullroute/daemon'
+    const KDF = { m: 8192, t: 1, p: 1 }
+    const dir = mkdtempSync(join(tmpdir(), 'nullroute-drill-'))
+    const session = new Session()
+    const handle = createHandler({
+      backupKdf: KDF,
+      attestation: {
+        rootHash: '0'.repeat(64), verityRootHash: null, specCount: 0, invariantCount: 0,
+        tier: 'signer', version: 'drill', checks: [],
+      },
+      session,
+      store: new WalletStore(dir, KDF),
+      registry: new WalletRegistry(dir, KDF),
+    })
+    const answers = []
+    try {
+      await handle({ id: 'network', method: 'network.set', params: { id: 'regtest' } })
+      await handle({
+        id: 'import',
+        method: 'wallet.import',
+        params: {
+          mnemonic: ${JSON.stringify(mnemonic)},
+          passphrase: ${JSON.stringify(passphrase)},
+          ephemeral: true,
+        },
+      })
+      for (const [i, [method, params]] of ${JSON.stringify(calls)}.entries()) {
+        answers.push(await handle({ id: String(i), method, params }))
+      }
+    } finally {
+      session.lock()
+      rmSync(dir, { recursive: true, force: true })
+    }
+    process.stdout.write(JSON.stringify(answers) + '\\n', () => process.exit(0))
   `
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
     cwd: ROOT,
     encoding: 'utf8',
   })
   if (result.status !== 0) {
-    throw new Error(`nullroute quorum key derivation failed:\n${result.stderr}`)
-  }
-  return JSON.parse(result.stdout.trim())
-}
-
-/**
- * Assemble a quorum ON THE DEVICE, with the code the device ships.
- *
- * Deliberately assembleQuorum rather than a string built here. The point of the
- * drill is that the artefact the device produces is the one Core accepts, and a
- * descriptor the drill wrote itself would prove the drill can write descriptors.
- */
-function nullrouteAssemble(keys, threshold, branch) {
-  const script = `
-    import { assembleQuorum, withChecksum } from '@nullroute/core'
-    const built = assembleQuorum({
-      threshold: ${String(threshold)},
-      keys: ${JSON.stringify(keys.map((key) => key + '/<0;1>/*'))},
-    })
-    // The multipath form is what the device holds and what every cosigner
-    // compares. Core takes one branch at a time, so both are written out here
-    // from the SAME assembled key order rather than assembled twice.
-    const single = (index) => withChecksum(
-      built.descriptor.slice(0, built.descriptor.lastIndexOf('#'))
-        .replaceAll('/<0;1>/*', '/' + index + '/*')
+    throw new Error(
+      `The device refused ${calls.map(([method]) => method).join(', ')}:\n${result.stderr}`
     )
-    console.log(JSON.stringify({
-      descriptor: built.descriptor,
-      checksum: built.checksum,
-      receive: single(0),
-      change: single(1),
-    }))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`nullroute quorum assembly failed:\n${result.stderr}`)
   }
-  const built = JSON.parse(result.stdout.trim())
-  void branch
-  return built
+  return JSON.parse(result.stdout.trim())
 }
 
 /**
- * A TAPROOT quorum, as a coordinator writes one.
+ * The same wallet from its words, with no nullroute code.
  *
- * assembleQuorum deliberately builds only wsh and sh(wsh), so this is not the
- * device assembling: it is the device being handed a descriptor to register,
- * derive from and sign, which is how a taproot quorum actually arrives.
+ * BIP-39 makes the seed with PBKDF2-HMAC-SHA512 over the NFKD-normalised words,
+ * salted with "mnemonic" and the normalised passphrase. BIP-32 makes the master
+ * key with HMAC-SHA512 keyed "Bitcoin seed". Both run in OpenSSL here, through
+ * node:crypto, where nullroute uses @noble/hashes, and so does the master
+ * key's fingerprint. Everything below the master key, every hardened and
+ * unhardened step and every address, Bitcoin Core derives from the extended
+ * private key this returns.
  *
- * The internal key is a NUMS point with no known discrete log, which is what
- * makes this script-path only: nobody can spend it through the key path, so the
- * 2-of-3 in the leaf is the only way to move the money.
+ * The base58 encoding is @scure/base's, as nullroute's is. Core checks the
+ * checksum on the way in, so a wrong encoding would be a refusal here, never
+ * a quiet mismatch.
  */
-function nullrouteTaprootQuorum(keys, threshold) {
-  const NUMS = '50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0'
-  const script = `
-    import { withChecksum } from '@nullroute/core'
-    const keys = ${JSON.stringify(keys)}
-    const wrap = (suffix) => withChecksum(
-      'tr(${NUMS},sortedmulti_a(${String(threshold)},' +
-        keys.map((k) => k + suffix).join(',') + '))'
+function fromWords(mnemonic, passphrase) {
+  const seed = pbkdf2Sync(
+    Buffer.from(mnemonic.normalize('NFKD'), 'utf8'),
+    Buffer.from(`mnemonic${passphrase.normalize('NFKD')}`, 'utf8'),
+    2048,
+    64,
+    'sha512'
+  )
+  const master = createHmac('sha512', 'Bitcoin seed').update(seed).digest()
+  const key = master.subarray(0, 32)
+  const chainCode = master.subarray(32)
+
+  const ecdh = createECDH('secp256k1')
+  ecdh.setPrivateKey(key)
+  const publicKey = ecdh.getPublicKey(undefined, 'compressed')
+  const fingerprint = createHash('ripemd160')
+    .update(createHash('sha256').update(publicKey).digest())
+    .digest()
+    .subarray(0, 4)
+    .toString('hex')
+
+  // tprv, the private version for every test network: depth 0, no parent, index 0.
+  const payload = Buffer.concat([
+    Buffer.from('04358394', 'hex'),
+    Buffer.alloc(1),
+    Buffer.alloc(4),
+    Buffer.alloc(4),
+    chainCode,
+    Buffer.alloc(1),
+    key,
+  ])
+  const check = createHash('sha256').update(createHash('sha256').update(payload).digest()).digest()
+  return { tprv: base58.encode(Buffer.concat([payload, check.subarray(0, 4)])), fingerprint }
+}
+
+/** A single-key descriptor body for a script type, around a key expression. */
+function wrap(scriptType, key) {
+  return scriptType === 'p2pkh'
+    ? `pkh(${key})`
+    : scriptType === 'p2sh-p2wpkh'
+      ? `sh(wpkh(${key}))`
+      : scriptType === 'p2wpkh'
+        ? `wpkh(${key})`
+        : `tr(${key})`
+}
+
+/** The origin a key expression names, as [fingerprint, path] with ' for hardened. */
+function originOf(text) {
+  const match = /\[([0-9a-f]{8})\/([0-9'h/]+)\]/.exec(text)
+  if (match === null) throw new Error(`No key origin in ${text}`)
+  return [match[1], match[2].replaceAll('h', "'")]
+}
+
+/**
+ * The device's key at `path` is the key the words give at `path`.
+ *
+ * The fingerprint and path in the origin are compared as text, and the key by
+ * the addresses it derives: Core derives from the exported key, and again from
+ * the words' master key down the same path, and the two lists must match.
+ */
+async function sameKeyAsWords(what, keyExpression, path, words) {
+  const [fingerprint, exportedPath] = originOf(keyExpression)
+  if (fingerprint !== words.fingerprint) {
+    throw new Error(
+      `${what}: the device's key names master fingerprint ${fingerprint}, and the words ` +
+        `give ${words.fingerprint}. A coordinator would look for this key under another seed.`
     )
-    const full = wrap('/<0;1>/*')
-    console.log(JSON.stringify({
-      descriptor: full,
-      checksum: full.slice(full.lastIndexOf('#') + 1),
-      receive: wrap('/0/*'),
-      change: wrap('/1/*'),
-    }))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`taproot quorum construction failed:\n${result.stderr}`)
   }
-  return JSON.parse(result.stdout.trim())
-}
-
-/**
- * Derive quorum addresses with the device's own code, for comparison with Core.
- *
- * Through deriveQuorumAddresses, the one place that dispatches on script kind.
- * The drill used the wsh function unconditionally, which is why it could never
- * have caught a taproot quorum being undisplayable: it could not build one.
- */
-function nullrouteQuorumAddresses(descriptor, network, count) {
-  const script = `
-    import { parseDescriptor, deriveQuorumAddresses, networkById } from '@nullroute/core'
-    const network = networkById(${JSON.stringify(network)})
-    const parsed = parseDescriptor(${JSON.stringify(descriptor)})
-    const derived = deriveQuorumAddresses(parsed, {
-      network, change: false, start: 0, count: ${String(count)},
-    })
-    console.log(JSON.stringify(derived.map((a) => a.address)))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`nullroute quorum address derivation failed:\n${result.stderr}`)
+  if (exportedPath !== path) {
+    throw new Error(`${what}: the device's key is at ${exportedPath}, not ${path}.`)
   }
-  return JSON.parse(result.stdout.trim())
-}
-
-/** Sign a quorum PSBT as ONE cosigner, with that cosigner's mnemonic. */
-function nullrouteQuorumSign(psbtBase64, mnemonic, network, inputs) {
-  const script = `
-    import { mnemonicToSeed, signTransaction, reviewTransaction, parsePsbt,
-             encodePsbt, networkById } from '@nullroute/core'
-    const network = networkById(${JSON.stringify(network)})
-    const seed = mnemonicToSeed(${JSON.stringify(mnemonic)}, '')
-    const tx = parsePsbt(${JSON.stringify(psbtBase64)})
-    const review = reviewTransaction(tx, { network, isChange: () => undefined })
-    const result = signTransaction(tx, seed, {
-      network,
-      inputs: ${JSON.stringify(inputs)},
-      review,
-      overrideBlockingWarnings: true,
-    })
-    seed.dispose()
-    console.log(JSON.stringify({ psbt: encodePsbt(result.psbt), inputsSigned: result.inputsSigned }))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  })
-  if (result.status !== 0) {
-    throw new Error(`nullroute quorum signing failed:\n${result.stderr}`)
-  }
-  return JSON.parse(result.stdout.trim())
+  const bare = keyExpression.replace(/^\[[^\]]*\]/, '')
+  sameList(
+    `${what}: addresses from the device's key and from the words`,
+    await coreDerives(`pkh(${bare}/0/*)`),
+    await coreDerives(`pkh(${words.tprv}/${path}/0/*)`)
+  )
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -387,90 +372,205 @@ async function ensureWallet(name, options = {}) {
  */
 const RUN = Date.now().toString(36)
 
-async function drill(scriptType) {
-  const label = scriptType.padEnd(12)
-  const wallet = nullrouteWallet(scriptType, 'regtest', 5)
-
-  // --- Core derives the addresses, and they must be identical -------------
-  //
-  // This is the heart of the drill. If Core and nullroute disagree here, a
-  // user restoring from the descriptor is looking at a different wallet.
-  const coreAddresses = await rpc('deriveaddresses', [wallet.descriptor, [0, 4]])
-  for (const [i, address] of wallet.addresses.entries()) {
-    if (coreAddresses[i] !== address) {
-      throw new Error(
-        `${scriptType}: Core derived a different address at index ${String(i)}.\n` +
-          `  nullroute: ${address}\n  core:      ${coreAddresses[i]}`
-      )
-    }
+/** Fund an address from the funding wallet and wait until `wallet` sees it. */
+async function fund(address, wallet, what) {
+  await rpc('sendtoaddress', [address, 0.5], 'drill-funding')
+  await rpc(
+    'generatetoaddress',
+    [6, await rpc('getnewaddress', [], 'drill-funding')],
+    'drill-funding'
+  )
+  let balance = 0
+  for (let attempt = 0; attempt < 20 && balance === 0; attempt += 1) {
+    balance = await rpc('getbalance', ['*', 1, true], wallet)
+    if (balance === 0) await sleep(250)
   }
+  if (balance <= 0) {
+    throw new Error(`${what}: Core sees no balance for the imported descriptors.`)
+  }
+}
 
-  // --- Core imports it as a watch-only wallet ------------------------------
-  //
-  // BOTH branches, and marked ACTIVE. That is what recovering a wallet actually
-  // looks like: the change branch is the one a wallet has to recognise as its
-  // own, and a recovery that imported only receive addresses would find the
-  // money and then be unable to tell its own change from a stranger's.
-  //
-  // It also has to be this way for Core to build a spend at all. With only an
-  // inactive external descriptor, `walletcreatefundedpsbt` on Core 31 fails
-  // with "Transaction needs a change address, but we can't generate it", which
-  // is Core correctly refusing to invent a destination for the remainder. Core
-  // 28, which CI pins, was more forgiving, so the drill passed there and failed
-  // the first time anybody ran it against a newer node.
-  const watchName = `drill-${scriptType}-${RUN}`
-  await ensureWallet(watchName, { disablePrivateKeys: true, blank: true })
+/** Finalise, broadcast, mine, and require the spend to confirm. */
+async function broadcast(psbt, wallet, what) {
+  const finalised = await rpc('finalizepsbt', [psbt])
+  if (finalised.complete !== true) {
+    throw new Error(
+      `${what}: Core could not finalise the signed PSBT. The signatures the device ` +
+        `produced are not ones Core accepts.`
+    )
+  }
+  const txid = await rpc('sendrawtransaction', [finalised.hex])
+  await rpc(
+    'generatetoaddress',
+    [1, await rpc('getnewaddress', [], 'drill-funding')],
+    'drill-funding'
+  )
+  const confirmed = await rpc('gettransaction', [txid, true], wallet)
+  if ((confirmed.confirmations ?? 0) < 1) {
+    throw new Error(`${what}: the spend did not confirm.`)
+  }
+  return txid
+}
+
+/**
+ * Recover from the words alone, and spend with Core alone.
+ *
+ * The last step of each drill, after the device has signed a spend from its
+ * export. A fresh Core wallet with keys imports private descriptors built from
+ * the words (fromWords, then Core's own derivation down the path), rescans,
+ * finds the change that spend left behind, and sends all of it back. Core
+ * signs. No nullroute code runs in this step at all, which is what a user
+ * whose device is gone, or whose project is gone, would be doing.
+ */
+async function spendFromWords(what, receive, change, label, after) {
+  const wallet = `drill-words-${label}-${RUN}`
+  await ensureWallet(wallet, { blank: true })
   const imported = await rpc(
     'importdescriptors',
     [
       [
         {
-          desc: wallet.descriptor,
-          timestamp: 'now',
+          desc: await checksummed(receive),
+          timestamp: 0,
           range: [0, 20],
           active: true,
           internal: false,
         },
         {
-          desc: wallet.changeDescriptor,
-          timestamp: 'now',
+          desc: await checksummed(change),
+          timestamp: 0,
           range: [0, 20],
           active: true,
           internal: true,
         },
       ],
     ],
+    wallet
+  )
+  if (imported.some((entry) => entry.success !== true)) {
+    throw new Error(
+      `${what}: Core refused the descriptors from the words: ${JSON.stringify(imported)}`
+    )
+  }
+  // The change from THIS run's device spend, not just any balance: a node
+  // that has seen earlier runs holds older outputs on the same addresses, and
+  // a rescan finds those too.
+  const unspent = await rpc('listunspent', [], wallet)
+  if (!unspent.some((output) => output.txid === after)) {
+    throw new Error(
+      `${what}: a Core wallet restored from the words does not see the change from the ` +
+        `device's spend ${after}. The words do not lead to the wallet the device spent from.`
+    )
+  }
+  const balance = await rpc('getbalance', [], wallet)
+  const sent = await rpc('sendall', [[await rpc('getnewaddress', [], 'drill-funding')]], wallet)
+  if (sent.complete !== true) {
+    throw new Error(`${what}: Core, holding the words, could not sign the spend alone.`)
+  }
+  await rpc(
+    'generatetoaddress',
+    [1, await rpc('getnewaddress', [], 'drill-funding')],
+    'drill-funding'
+  )
+  const confirmed = await rpc('gettransaction', [sent.txid], wallet)
+  if ((confirmed.confirmations ?? 0) < 1) {
+    throw new Error(`${what}: the spend from the words did not confirm.`)
+  }
+  return { balance, txid: sent.txid }
+}
+
+async function drill(scriptType, passphrase) {
+  const name = passphrase === '' ? scriptType : `${scriptType}, passphrase`
+  const [receive, change, receiving, changing] = device(MNEMONIC, passphrase, [
+    ['wallet.descriptor', { scriptType }],
+    ['wallet.descriptor', { scriptType, change: true }],
+    ['wallet.addresses', { scriptType, count: COUNT }],
+    ['wallet.addresses', { scriptType, change: true, count: COUNT }],
+  ])
+  const shown = {
+    receive: receiving.addresses.map((entry) => entry.address),
+    change: changing.addresses.map((entry) => entry.address),
+  }
+
+  // --- The words are the wallet -------------------------------------------
+  //
+  // The export names this seed and the standard account path, and the words,
+  // derived without nullroute, give the addresses the device shows. Change
+  // too: a wallet restored from paper that did not recognise its own change
+  // would find the money and then lose track of it.
+  const words = fromWords(MNEMONIC, passphrase)
+  const path = ACCOUNT_PATH[scriptType]
+  for (const exported of [receive.descriptor, change.descriptor]) {
+    const [fingerprint, exportedPath] = originOf(exported)
+    if (fingerprint !== words.fingerprint || exportedPath !== path) {
+      throw new Error(
+        `${name}: the export names [${fingerprint}/${exportedPath}], and the words give ` +
+          `[${words.fingerprint}/${path}].`
+      )
+    }
+  }
+  sameList(
+    `${name}: receive addresses from the device and from the words`,
+    shown.receive,
+    await coreDerives(wrap(scriptType, `${words.tprv}/${path}/0/*`))
+  )
+  sameList(
+    `${name}: change addresses from the device and from the words`,
+    shown.change,
+    await coreDerives(wrap(scriptType, `${words.tprv}/${path}/1/*`))
+  )
+
+  // --- The export is enough -----------------------------------------------
+  //
+  // Core derives from the two descriptors the device exports, and they must
+  // match what it shows. If they did not, money sent to an address the device
+  // displayed would be invisible to the wallet somebody recovers with.
+  sameList(
+    `${name}: receive addresses from the device and from its export`,
+    shown.receive,
+    await rpc('deriveaddresses', [receive.descriptor, [0, COUNT - 1]])
+  )
+  sameList(
+    `${name}: change addresses from the device and from its export`,
+    shown.change,
+    await rpc('deriveaddresses', [change.descriptor, [0, COUNT - 1]])
+  )
+
+  // Core imports them watch-only. BOTH branches, and marked ACTIVE: that is
+  // what recovering a wallet looks like, and it has to be this way for Core
+  // to build a spend at all. With only an inactive external descriptor,
+  // `walletcreatefundedpsbt` on Core 31 fails with "Transaction needs a change
+  // address, but we can't generate it", which is Core correctly refusing to
+  // invent a destination for the remainder. Core 28, which CI pins, was more
+  // forgiving, so the drill passed there and failed the first time anybody
+  // ran it against a newer node.
+  const watchName = `drill-${scriptType}${passphrase === '' ? '' : '-pass'}-${RUN}`
+  await ensureWallet(watchName, { disablePrivateKeys: true, blank: true })
+  const imported = await rpc(
+    'importdescriptors',
+    [
+      [
+        {
+          desc: receive.descriptor,
+          timestamp: 'now',
+          range: [0, 20],
+          active: true,
+          internal: false,
+        },
+        { desc: change.descriptor, timestamp: 'now', range: [0, 20], active: true, internal: true },
+      ],
+    ],
     watchName
   )
   if (imported.some((entry) => entry.success !== true)) {
-    throw new Error(`${scriptType}: Core refused the descriptor: ${JSON.stringify(imported)}`)
+    throw new Error(`${name}: Core refused the export: ${JSON.stringify(imported)}`)
   }
 
-  // --- Fund it -------------------------------------------------------------
-  const target = wallet.addresses[0]
-  await rpc('sendtoaddress', [target, 0.5], 'drill-funding')
-  await rpc(
-    'generatetoaddress',
-    [6, await rpc('getnewaddress', [], 'drill-funding')],
-    'drill-funding'
-  )
+  await fund(shown.receive[0], watchName, name)
 
-  // Core, not nullroute, decides what this wallet owns.
-  let balance = 0
-  for (let attempt = 0; attempt < 20 && balance === 0; attempt += 1) {
-    balance = await rpc('getbalance', ['*', 1, true], watchName)
-    if (balance === 0) await sleep(250)
-  }
-  if (balance <= 0) {
-    throw new Error(`${scriptType}: Core sees no balance for the imported descriptor.`)
-  }
-
-  // --- Core builds the spend ----------------------------------------------
-  const destination = await rpc('getnewaddress', [], 'drill-funding')
-  // change_type has to match the descriptor, because Core otherwise reaches for
-  // a bech32 change address and a wallet holding only sh(wpkh()) descriptors has
-  // none. Real recovery has the same constraint: change goes back to the branch
-  // that was imported, not to whatever the node would prefer.
+  // Core builds the spend. change_type has to match the descriptor, because
+  // Core otherwise reaches for a bech32 change address, and a wallet holding
+  // only sh(wpkh()) descriptors has none to give.
   const CHANGE_TYPE = {
     p2pkh: 'legacy',
     'p2sh-p2wpkh': 'p2sh-segwit',
@@ -481,7 +581,7 @@ async function drill(scriptType) {
     'walletcreatefundedpsbt',
     [
       [],
-      [{ [destination]: 0.1 }],
+      [{ [await rpc('getnewaddress', [], 'drill-funding')]: 0.1 }],
       0,
       {
         includeWatching: true,
@@ -492,64 +592,73 @@ async function drill(scriptType) {
     watchName
   )
 
-  // --- nullroute signs, and that is all it does ---------------------------
-  //
-  // The index is read out of the PSBT rather than assumed to be 0. Core chooses
-  // which UTXO to spend, and on a node that has seen an earlier run it can
-  // reasonably choose a different one. A drill that assumed index 0 failed with
-  // "none of the derivation paths matched", which reads as a signing bug and is
-  // actually the drill telling the device to sign with the wrong key.
-  const decoded = await rpc('decodepsbt', [funded.psbt])
-  // Taproot writes its derivations under a DIFFERENT key. PSBT v0 has
-  // PSBT_IN_BIP32_DERIVATION for everything else and PSBT_IN_TAP_BIP32_DERIVATION
-  // for taproot, and Core surfaces them as two separate fields. Reading only the
-  // first reports a correctly built taproot PSBT as having no derivations at
-  // all, which is what happened here first.
-  // Each path paired with the input it signs: the signer signs those inputs
-  // and no others (INV-SIG-13).
-  const derivations = (decoded.inputs ?? []).flatMap((input, index) => [
-    ...(input.bip32_derivs ?? []).map((entry) => ({ index, path: entry.path })),
-    ...(input.taproot_bip32_derivs ?? []).map((entry) => ({ index, path: entry.path })),
+  // The device signs it, finding its own inputs as it does for any PSBT.
+  const [signed] = device(MNEMONIC, passphrase, [
+    ['psbt.sign', { psbt: funded.psbt, overrideBlockingWarnings: true }],
   ])
-  if (derivations.length === 0) {
-    throw new Error(
-      `${scriptType}: Core built a PSBT with no BIP-32 derivations, so nothing identifies which ` +
-        `key signs it. That is a broken import rather than a signing problem.`
-    )
-  }
-  const signed = nullrouteSign(funded.psbt, scriptType, 'regtest', derivations)
   if (signed.inputsSigned < 1) {
-    throw new Error(`${scriptType}: nullroute signed nothing.`)
+    throw new Error(`${name}: the device signed nothing.`)
   }
+  const txid = await broadcast(signed.psbt, watchName, name)
 
-  // --- Core finalises and broadcasts --------------------------------------
-  const finalised = await rpc('finalizepsbt', [signed.psbt])
-  if (finalised.complete !== true) {
-    throw new Error(
-      `${scriptType}: Core could not finalise the signed PSBT. The signature nullroute ` +
-        `produced is not one Core accepts.`
-    )
-  }
-  const txid = await rpc('sendrawtransaction', [finalised.hex])
-  await rpc(
-    'generatetoaddress',
-    [1, await rpc('getnewaddress', [], 'drill-funding')],
-    'drill-funding'
+  const recovered = await spendFromWords(
+    name,
+    wrap(scriptType, `${words.tprv}/${path}/0/*`),
+    wrap(scriptType, `${words.tprv}/${path}/1/*`),
+    `${scriptType}${passphrase === '' ? '' : '-pass'}`,
+    txid
   )
-
-  const confirmed = await rpc('gettransaction', [txid, true], watchName)
-  if ((confirmed.confirmations ?? 0) < 1) {
-    throw new Error(`${scriptType}: the spend did not confirm.`)
-  }
 
   console.log(
-    `  ok      ${label} Core derived ${String(coreAddresses.length)} identical addresses, spent ${txid.slice(0, 16)}...`
+    `  ok      ${name.padEnd(22)} words and export give the same ${String(COUNT)} receive and ` +
+      `${String(COUNT)} change addresses; spent from the export (${txid.slice(0, 12)}...), ` +
+      `then ${String(recovered.balance)} from the words with Core alone (${recovered.txid.slice(0, 12)}...)`
   )
-  return { scriptType, txid, addresses: coreAddresses.length }
+  return { name, txid }
 }
 
 /**
- * The drill that matters most for a fleet, and the one that did not exist.
+ * A TAPROOT quorum, as a coordinator writes one.
+ *
+ * assembleQuorum deliberately builds only wsh and sh(wsh), so this is not the
+ * device assembling: it is the device being handed a descriptor to register,
+ * derive from and sign, which is how a taproot quorum actually arrives.
+ *
+ * The internal key is a NUMS point with no known discrete log, which is what
+ * makes this script-path only: nobody can spend it through the key path, so the
+ * 2-of-3 in the leaf is the only way to move the money.
+ *
+ * The coordinator's checksum on the descriptor it registers comes from
+ * nullroute's core package, because Core 28 cannot parse a <0;1> descriptor
+ * to compute one. Core computes its own for the two single-branch descriptors
+ * it imports.
+ */
+function coordinatorTaprootQuorum(keys, threshold) {
+  const NUMS = '50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0'
+  const body = `tr(${NUMS},sortedmulti_a(${String(threshold)},${keys.map((k) => `${k}/<0;1>/*`).join(',')}))`
+  const script = `
+    import { withChecksum } from '@nullroute/core'
+    console.log(withChecksum(${JSON.stringify(body)}))
+  `
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    throw new Error(`taproot quorum construction failed:\n${result.stderr}`)
+  }
+  return result.stdout.trim()
+}
+
+/** A <0;1> descriptor's receive or change branch, without a checksum. */
+function branch(descriptor, index) {
+  return descriptor
+    .slice(0, descriptor.lastIndexOf('#'))
+    .replaceAll('/<0;1>/*', `/${String(index)}/*`)
+}
+
+/**
+ * The drill that matters most for a fleet.
  *
  * INV-INTEROP-2. A quorum is recoverable from its descriptor, and its threshold
  * is the one that was asked for.
@@ -557,32 +666,40 @@ async function drill(scriptType) {
  * A 2-of-3 CANNOT BE REBUILT FROM MNEMONICS. Holding all three seed phrases is
  * not enough: the other keys, the threshold and the script type live only in
  * the descriptor. So the single-signature drill above, which proves a mnemonic
- * plus Core recovers a wallet, proves nothing at all about a quorum. Every one
- * of the four bugs found in the multisig screens this week lived on a path
- * nothing here exercised.
+ * plus Core recovers a wallet, proves nothing at all about a quorum. What the
+ * words do give is each cosigner's key, and that is checked: every key the
+ * devices hand over is the key its words give at BIP-48's path.
  *
  * THREE DISTINCT SEEDS, and that is not a detail. A 2-of-3 assembled from one
  * seed three times derives, imports and signs perfectly, and is a 1-of-1 with
  * extra steps. The drill would have passed.
  *
- * TWO DIFFERENT DEVICES SIGN, sequentially, exactly as a fleet does it: the
- * first signs and hands the partial PSBT on, the second signs the same PSBT,
- * and only then does Core finalise. Signing twice with one seed would pass a
- * carelessly written version of this and prove nothing about a quorum.
+ * TWO DIFFERENT DEVICES SIGN, sequentially, exactly as a fleet does it: each
+ * registers the quorum, the first signs and hands the partial PSBT on, the
+ * second signs the same PSBT, and only then does Core finalise.
  *
  * Core does all the recovery: Core derives the addresses, Core builds the
- * spend, Core finalises and broadcasts. nullroute assembles the descriptor and
- * produces two signatures.
+ * spend, Core finalises and broadcasts. nullroute assembles the wsh descriptor
+ * and produces two signatures.
  */
-async function drillQuorum(kind = 'wsh') {
-  const network = 'regtest'
+async function drillQuorum(kind) {
   const mnemonics = [MNEMONIC, ...COSIGNER_MNEMONICS]
-  const keys = mnemonics.map((mnemonic) => nullrouteQuorumKey(mnemonic, network))
+  const keys = []
+  for (const [index, mnemonic] of mnemonics.entries()) {
+    const [ours] = device(mnemonic, '', [['multisig.ourKey', {}]])
+    await sameKeyAsWords(
+      `quorum: cosigner ${String(index + 1)}`,
+      ours.keyExpression,
+      QUORUM_KEY_PATH,
+      fromWords(mnemonic, '')
+    )
+    keys.push(ours)
+  }
 
   // Three distinct seeds produce three distinct fingerprints. Asserted rather
   // than assumed, because the failure it guards against is a drill that looks
   // like it tests a quorum and tests one key.
-  const fingerprints = new Set(keys.map((key) => key.fingerprint))
+  const fingerprints = new Set(keys.map((key) => key.masterFingerprint))
   if (fingerprints.size !== 3) {
     throw new Error(
       `quorum: the three cosigners share a key. ${String(fingerprints.size)} distinct ` +
@@ -590,46 +707,46 @@ async function drillQuorum(kind = 'wsh') {
     )
   }
 
-  // wsh is what the device ASSEMBLES. A taproot quorum arrives from a
-  // coordinator instead, because assembleQuorum deliberately builds only wsh
-  // and sh(wsh), so the drill constructs one the same way a coordinator would
-  // and hands it to the device to register, derive and sign.
-  const quorum =
+  // wsh is what the device ASSEMBLES, through the call Build a quorum makes.
+  // A taproot quorum arrives from a coordinator instead.
+  const expressions = keys.map((key) => key.keyExpression)
+  const descriptor =
     kind === 'tr'
-      ? nullrouteTaprootQuorum(
-          keys.map((key) => key.keyExpression),
-          2
-        )
-      : nullrouteAssemble(
-          keys.map((key) => key.keyExpression),
-          2
-        )
+      ? coordinatorTaprootQuorum(expressions, 2)
+      : device(MNEMONIC, '', [
+          ['multisig.assemble', { threshold: 2, keys: expressions.map((key) => `${key}/<0;1>/*`) }],
+        ])[0].descriptor
+  const receive = await checksummed(branch(descriptor, 0))
+  const change = await checksummed(branch(descriptor, 1))
 
-  // --- Core derives the addresses, and they must be identical --------------
-  //
-  // The heart of it, same as the single-signature drill. If Core and the device
-  // disagree here, money sent to an address the device displayed is invisible
-  // to the wallet somebody recovers with.
-  const ours = nullrouteQuorumAddresses(quorum.receive, network, 5)
-  const theirs = await rpc('deriveaddresses', [quorum.receive, [0, 4]])
-  for (const [index, address] of ours.entries()) {
-    if (theirs[index] !== address) {
-      throw new Error(
-        `quorum: Core derived a different address at index ${String(index)}.\n` +
-          `  nullroute: ${address}\n  core:      ${theirs[index]}`
-      )
-    }
-  }
+  // The device registers it and shows its addresses, and Core derives the same
+  // ones from the descriptor, receive and change.
+  const [, receiving, changing] = device(MNEMONIC, '', [
+    ['multisig.register', { descriptor }],
+    ['multisig.addresses', { descriptor, count: COUNT }],
+    ['multisig.addresses', { descriptor, change: true, count: COUNT }],
+  ])
+  const shown = receiving.addresses.map((entry) => entry.address)
+  sameList(
+    'quorum: receive addresses from the device and from Core',
+    shown,
+    await rpc('deriveaddresses', [receive, [0, COUNT - 1]])
+  )
+  sameList(
+    'quorum: change addresses from the device and from Core',
+    changing.addresses.map((entry) => entry.address),
+    await rpc('deriveaddresses', [change, [0, COUNT - 1]])
+  )
 
   // --- Core imports the quorum as watch-only -------------------------------
-  const watchName = `drill-quorum-${RUN}`
+  const watchName = `drill-quorum-${kind}-${RUN}`
   await ensureWallet(watchName, { disablePrivateKeys: true, blank: true })
   const imported = await rpc(
     'importdescriptors',
     [
       [
-        { desc: quorum.receive, timestamp: 'now', range: [0, 20], active: true, internal: false },
-        { desc: quorum.change, timestamp: 'now', range: [0, 20], active: true, internal: true },
+        { desc: receive, timestamp: 'now', range: [0, 20], active: true, internal: false },
+        { desc: change, timestamp: 'now', range: [0, 20], active: true, internal: true },
       ],
     ],
     watchName
@@ -638,30 +755,14 @@ async function drillQuorum(kind = 'wsh') {
     throw new Error(`quorum: Core refused the descriptor: ${JSON.stringify(imported)}`)
   }
 
-  // --- Fund it -------------------------------------------------------------
-  await rpc('sendtoaddress', [ours[0], 0.5], 'drill-funding')
-  await rpc(
-    'generatetoaddress',
-    [6, await rpc('getnewaddress', [], 'drill-funding')],
-    'drill-funding'
-  )
-
-  let balance = 0
-  for (let attempt = 0; attempt < 20 && balance === 0; attempt += 1) {
-    balance = await rpc('getbalance', ['*', 1, true], watchName)
-    if (balance === 0) await sleep(250)
-  }
-  if (balance <= 0) {
-    throw new Error('quorum: Core sees no balance for the imported quorum descriptor.')
-  }
+  await fund(shown[0], watchName, 'quorum')
 
   // --- Core builds the spend ----------------------------------------------
-  const destination = await rpc('getnewaddress', [], 'drill-funding')
   const funded = await rpc(
     'walletcreatefundedpsbt',
     [
       [],
-      [{ [destination]: 0.1 }],
+      [{ [await rpc('getnewaddress', [], 'drill-funding')]: 0.1 }],
       0,
       {
         includeWatching: true,
@@ -673,52 +774,22 @@ async function drillQuorum(kind = 'wsh') {
     watchName
   )
 
-  const decoded = await rpc('decodepsbt', [funded.psbt])
-  // Taproot writes its derivations under a DIFFERENT key, and reading only the
-  // classic field reports a correctly built taproot PSBT as having none.
-  const derivations = (decoded.inputs ?? []).flatMap((input, index) => [
-    ...(input.bip32_derivs ?? []).map((entry) => ({
-      index,
-      path: entry.path,
-      fingerprint: entry.master_fingerprint,
-    })),
-    ...(input.taproot_bip32_derivs ?? []).map((entry) => ({
-      index,
-      path: entry.path,
-      fingerprint: entry.master_fingerprint,
-    })),
-  ])
-  if (derivations.length === 0) {
-    throw new Error(
-      'quorum: Core built a PSBT with no BIP-32 derivations, so nothing identifies which keys ' +
-        'sign it. That is a broken import rather than a signing problem.'
-    )
-  }
-
   // --- Two DIFFERENT devices sign, one after the other ---------------------
   //
-  // Each is given only the paths belonging to its own fingerprint. Handing a
-  // device every path in the PSBT would let one seed appear to satisfy the
-  // quorum, which is the thing being disproved.
+  // Each registers the quorum and signs whatever of the PSBT is its own, as a
+  // device does. It is not told which inputs or paths to sign: handing it
+  // every path would let one seed appear to satisfy the quorum, which is the
+  // thing being disproved.
   let psbt = funded.psbt
-  let signedBy = 0
   for (const index of [0, 1]) {
-    const key = keys[index]
-    const mine = derivations
-      .filter((entry) => entry.fingerprint?.toLowerCase() === key.fingerprint.toLowerCase())
-      .map((entry) => ({ index: entry.index, path: entry.path }))
-    if (mine.length === 0) {
-      throw new Error(
-        `quorum: no input names cosigner ${String(index + 1)}'s fingerprint ${key.fingerprint}, ` +
-          `so this device has nothing to sign and the quorum Core imported is not the one built.`
-      )
-    }
-    const result = nullrouteQuorumSign(psbt, mnemonics[index], network, mine)
-    if (result.inputsSigned < 1) {
+    const [, signed] = device(mnemonics[index], '', [
+      ['multisig.register', { descriptor }],
+      ['psbt.sign', { psbt, overrideBlockingWarnings: true }],
+    ])
+    if (signed.inputsSigned < 1) {
       throw new Error(`quorum: cosigner ${String(index + 1)} signed nothing.`)
     }
-    psbt = result.psbt
-    signedBy += 1
+    psbt = signed.psbt
 
     // INV-INTEROP-2. After ONE signature a 2-of-3 must not finalise. If it
     // does, the threshold is not what the descriptor says and one device can
@@ -727,43 +798,54 @@ async function drillQuorum(kind = 'wsh') {
       const early = await rpc('finalizepsbt', [psbt])
       if (early.complete === true) {
         throw new Error(
-          'quorum: Core finalised a 2-of-3 after ONE signature. The threshold in the built ' +
+          'quorum: Core finalised a 2-of-3 after ONE signature. The threshold in the ' +
             'descriptor is not the one that was asked for, and one device can spend this money.'
         )
       }
     }
   }
 
-  // --- Core finalises and broadcasts --------------------------------------
-  const finalised = await rpc('finalizepsbt', [psbt])
-  if (finalised.complete !== true) {
-    throw new Error(
-      'quorum: Core could not finalise the PSBT after two signatures. The signatures nullroute ' +
-        'produced are not ones Core accepts for this quorum.'
+  const txid = await broadcast(psbt, watchName, 'quorum')
+
+  // --- Cosigners 2 and 3 recover from their words, with Core alone ---------
+  //
+  // The descriptor with their two account keys replaced by the extended
+  // private keys their words give, and cosigner 1's public key as the device
+  // exported it. Any two of three must be able to move the money without
+  // nullroute, and not the two that happened to sign above.
+  let held = descriptor.slice(0, descriptor.lastIndexOf('#'))
+  for (const index of [1, 2]) {
+    const exported = `${expressions[index]}/<0;1>/*`
+    if (!held.includes(exported)) {
+      throw new Error(
+        `quorum: cosigner ${String(index + 1)}'s key is not in the descriptor as exported.`
+      )
+    }
+    held = held.replace(
+      exported,
+      `${fromWords(mnemonics[index], '').tprv}/${QUORUM_KEY_PATH}/<0;1>/*`
     )
   }
-  const txid = await rpc('sendrawtransaction', [finalised.hex])
-  await rpc(
-    'generatetoaddress',
-    [1, await rpc('getnewaddress', [], 'drill-funding')],
-    'drill-funding'
+  const recovered = await spendFromWords(
+    'quorum',
+    branch(`${held}#`, 0),
+    branch(`${held}#`, 1),
+    `quorum-${kind}`,
+    txid
   )
 
-  const confirmed = await rpc('gettransaction', [txid, true], watchName)
-  if ((confirmed.confirmations ?? 0) < 1) {
-    throw new Error('quorum: the spend did not confirm.')
-  }
-
-  const label = kind === 'tr' ? '2-of-3 tr  ' : '2-of-3 wsh '
+  const name = kind === 'tr' ? '2-of-3 tr' : '2-of-3 wsh'
   console.log(
-    `  ok      ${label}  checksum ${quorum.checksum}, ${String(ours.length)} identical ` +
-      `addresses, ${String(signedBy)} devices signed, spent ${txid.slice(0, 16)}...`
+    `  ok      ${name.padEnd(22)} 3 keys match their words, ${String(COUNT)} receive and ` +
+      `${String(COUNT)} change addresses match Core; 2 devices signed (${txid.slice(0, 12)}...), ` +
+      `then cosigners 2 and 3 spent ${String(recovered.balance)} from their words with Core alone ` +
+      `(${recovered.txid.slice(0, 12)}...)`
   )
-  return { scriptType: `2-of-3 ${kind}`, txid, addresses: ours.length }
+  return { name, txid }
 }
 
 async function main() {
-  console.log('\nnullroute recovery drill (INV-INTEROP-1)\n')
+  console.log('\nnullroute recovery drill (INV-INTEROP-1, INV-INTEROP-2)\n')
 
   const info = await rpc('getblockchaininfo')
   if (info.chain !== 'regtest') {
@@ -788,8 +870,10 @@ async function main() {
   }
 
   const results = []
-  for (const scriptType of SCRIPT_TYPES) {
-    results.push(await drill(scriptType))
+  for (const passphrase of ['', PASSPHRASE]) {
+    for (const scriptType of SCRIPT_TYPES) {
+      results.push(await drill(scriptType, passphrase))
+    }
   }
 
   // The quorums, last, because they are the longest and the ones whose failure
@@ -798,7 +882,8 @@ async function main() {
   results.push(await drillQuorum('tr'))
 
   console.log(
-    `\n  ${String(results.length)} of ${String(results.length)} wallet kinds recovered and spent with Core alone.`
+    `\n  ${String(results.length)} of ${String(results.length)} wallets: the words give the ` +
+      `device's addresses, Core spent from its export, and Core alone spent from the words.`
   )
 
   console.log('recovery drill passed\n')

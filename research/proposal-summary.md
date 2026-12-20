@@ -304,12 +304,18 @@ Raspberry Pi, and it does not mean reviewed by anyone but the author.
 | Dice to seed | INV-DICE-1 to INV-DICE-8, and `dice-to-entropy.json` | `printf \| sha256sum`; BIP-39 checked against the Trezor vectors |
 | The card image boots, and a modified copy does not | `make image` then `make image-boot-test`, under QEMU (run for this summary: the card booted and started the signing daemon; the copy with one byte flipped reported a corrupted verity block and was rejected) | The kernel's dm-verity mapping in the booted guest, judged on the host from the console log. The kiosk browser needs a display and is not judged, and Raspberry Pi firmware is not exercised |
 
-**The recovery drill** was run for this summary against Bitcoin Core 31.1.0 on
-regtest. It recovered and spent six wallet kinds with Core alone: p2wpkh,
-p2sh-p2wpkh, p2pkh, p2tr, a 2-of-3 `wsh(sortedmulti)` and a 2-of-3 taproot
-quorum. Core derived the addresses, built each spend, finalised and broadcast
-it. nullroute contributed only signatures. CI runs the same drill against Core
-28.0, downloaded from bitcoincore.org and checked against a pinned SHA-256.
+**The recovery drill** was run for this summary on 2026-12-19 against Bitcoin
+Core 28.0 on regtest, the version CI pins, downloaded from bitcoincore.org and
+checked against its SHA-256. For p2wpkh, p2sh-p2wpkh, p2pkh and p2tr, each with
+and without a BIP-39 passphrase, it derived the wallet from its words with
+OpenSSL and Core and matched the device's receive and change addresses, had
+Core spend from the descriptors the device exported with the device signing,
+then had a Core wallet restored from the words spend the change with no
+nullroute code. For a 2-of-3 `wsh(sortedmulti)` and a 2-of-3 taproot quorum it
+checked each key against its words, had two devices sign, and had the other
+two cosigners spend from their words with Core alone. An earlier version of
+the drill, which compared receive addresses only and signed every spend with
+nullroute, also passed against Core 31.1.0.
 
 The review rules checked by vectors include: change only when re-derived from
 the device's own seed or a registered quorum; the fee computed as inputs minus

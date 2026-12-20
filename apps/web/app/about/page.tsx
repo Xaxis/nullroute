@@ -115,9 +115,10 @@ export default function AboutPage() {
             for a quorum its descriptor as well, since the seeds alone do not say who the other
             cosigners were. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor,
             and that is a rule rather than a habit: a feature that would make funds recoverable only
-            by nullroute is forbidden (INV-INTEROP-1). The recovery drill restores and spends
-            single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C> and taproot
-            with Bitcoin Core alone, on every push to <C>main</C>.
+            by nullroute is forbidden (INV-INTEROP-1). On every push to <C>main</C>, the recovery
+            drill restores test wallets in all four script types from their words, and 2-of-3 quorums
+            in <C>wsh</C> and taproot from two cosigners&rsquo; words and the descriptor, and spends
+            from each with Bitcoin Core alone.
           </p>
           <p>
             The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}

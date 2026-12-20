@@ -216,7 +216,7 @@ export default async function Home() {
     {
       term: 'Recovery',
       value: 'Your words and a BIP-380 descriptor, in other software',
-      body: 'Each wallet the device creates is recovered in Bitcoin Core from its words and its descriptor, with no nullroute code in the path.',
+      body: 'On every push, Bitcoin Core restores test wallets of all four types, and two 2-of-3 quorums, from their words and spends from them with no nullroute code. It also spends from the descriptors the device exports.',
       ...(await docCite('docs/VERIFICATION.md', '5-recovering-without-nullroute')),
     },
     {

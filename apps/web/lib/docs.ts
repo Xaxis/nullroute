@@ -125,7 +125,7 @@ export const DOCS: readonly DocMeta[] = [
       'building-a-device':
         'Building a card whose image a stranger can check: the hardware, what the hardening does, the three provisioning tiers, and verifying an image.',
       '5-recovering-without-nullroute':
-        'Restore the wallet in Bitcoin Core from its two descriptors, compare the addresses and the balance, and build a spend, with no nullroute code in the path. If this fails, your funds depend on this project.',
+        'Check that your export restores in Bitcoin Core and that your words give the same wallet, and what the CI drill proves: Core spending from the words alone, for every wallet type. If this fails, your funds depend on this project.',
       'what-verification-does-not-give-you':
         'It does not verify the operating system, the hardware or the dependencies, or that the specs are the right ones, and it does not prove the absence of bugs.',
     },

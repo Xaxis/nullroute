@@ -240,7 +240,8 @@ yourself.
   coordinator. Registering, deriving addresses, recognising change and signing
   the script path all work, and the recovery drill proves it against a real
   Bitcoin Core: identical addresses, one signature that does not finalise, two
-  devices that do.
+  devices that do, and two other cosigners who spend from their words with
+  Core alone.
 - It does not build taproot quorums: your coordinator writes that descriptor and
   every device registers it.
 
