@@ -39,6 +39,16 @@ export interface DocMeta {
    * section stops the build, so a renamed heading cannot strand its summary.
    */
   readonly sectionSummaries?: Readonly<Record<string, string>>
+  /**
+   * The block a reader comes to the chapter for, shown on its front page
+   * above the list of sections: the commands, the five checks and what each
+   * misses, what crosses the air gap. A chapter page that was only a list of
+   * links made a reader click before learning anything. Named by section id
+   * and the kind of block; the first of that kind directly in the section is
+   * taken with what leads up to it from its heading, and a name that finds
+   * none stops the build.
+   */
+  readonly lead?: { readonly section: string; readonly block: 'pre' | 'table' }
 }
 
 export const DOCS: readonly DocMeta[] = [
@@ -47,6 +57,7 @@ export const DOCS: readonly DocMeta[] = [
     file: 'docs/INSTALL.md',
     title: 'Install',
     group: 'Use it',
+    lead: { section: 'running-it-on-your-computer', block: 'pre' },
     summary:
       'Run the whole device on your computer, build or download a card, flash it, and what the device does at first boot.',
     sectionSummaries: {
@@ -73,6 +84,7 @@ export const DOCS: readonly DocMeta[] = [
     file: 'docs/ENTROPY.md',
     title: 'Entropy and seeds',
     group: 'Use it',
+    lead: { section: 'modes', block: 'table' },
     summary:
       'How dice become a seed, byte for byte, with a worked example you can reproduce with sha256sum.',
     sectionSummaries: {
@@ -87,6 +99,7 @@ export const DOCS: readonly DocMeta[] = [
     file: 'docs/THREAT-MODEL.md',
     title: 'Threat model',
     group: 'Trust it',
+    lead: { section: 'what-the-air-gap-does-and-does-not-do', block: 'table' },
     summary:
       'What the device defends against, what it only mitigates, and what it cannot do, the air gap included.',
     sectionSummaries: {
@@ -105,6 +118,7 @@ export const DOCS: readonly DocMeta[] = [
     file: 'docs/VERIFICATION.md',
     title: 'Verification',
     group: 'Trust it',
+    lead: { section: 'the-five-things-you-can-check', block: 'table' },
     summary:
       'Five checks you can run yourself, with or without this project’s tools, and how to build a device a stranger can check.',
     sectionSummaries: {

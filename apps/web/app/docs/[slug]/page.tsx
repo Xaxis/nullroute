@@ -59,6 +59,22 @@ export default async function ChapterPage({ params }: Props) {
           <div className="prose-doc mt-8" dangerouslySetInnerHTML={{ __html: chapter.introHtml }} />
         )}
 
+        {/* The block a reader came for (DocMeta.lead), under the heading it
+            sits under in its section, which the heading links to. */}
+        {chapter.lead === undefined ? null : (
+          <section className="mt-10">
+            <h2 className="font-semibold text-[1.25rem] leading-snug tracking-[-0.01em] text-ink">
+              <Link href={chapter.lead.href} className="hover:text-link">
+                {chapter.lead.title}
+              </Link>
+            </h2>
+            {/* Repository content rendered at build time, as the intro is. */}
+            <div
+              className="prose-doc mt-3"
+              dangerouslySetInnerHTML={{ __html: chapter.lead.html }}
+            />
+          </section>
+        )}
         {/* The sections, with what each says, at every width. Hidden beside
             the sidebar's list, a chapter page on a desktop was its intro and
             a Next link; the sidebar names the sections and only this says

@@ -58,6 +58,8 @@ export interface Chapter {
   /** What comes before the first h2, rendered. Empty when there is none. */
   readonly introHtml: string
   readonly sections: readonly Section[]
+  /** The block the chapter page leads with (DocMeta.lead), and where it is from. */
+  readonly lead?: { readonly html: string; readonly title: string; readonly href: string }
   /** SHA-256 of the file, shown under every page cut from it. */
   readonly digest: string
 }
@@ -283,6 +285,63 @@ function rewriteLinks(
   }
 }
 
+/**
+ * The chapter page's lead: the run from a heading to the first `pre`, or table
+ * box (rehypeTables), directly in the named section, titled by that heading.
+ * The run, not the block alone, so the sentence that says what a block needs
+ * ("Needs Node 24 and git") comes with it. A copy, so the section's own page
+ * is untouched; without ids, so the chapter page does not repeat an anchor the
+ * section page owns; and with its links rewritten for the chapter page.
+ */
+function leadOf(
+  meta: DocMeta,
+  parts: readonly { h2: Element; nodes: RootContent[] }[],
+  href: string,
+  where: Map<string, Map<string, string>>
+): Chapter['lead'] {
+  const want = meta.lead
+  if (want === undefined) return undefined
+  const part = parts.find((p) => String(p.h2.properties.id) === want.section)
+  if (part === undefined) {
+    throw new Error(`${meta.file}: the chapter lead names #${want.section}, which is not a section`)
+  }
+  const sectionHref = `${href}/${sectionSlug(want.section)}`
+  let title = textOf(part.h2).trim()
+  let at = sectionHref
+  let run: RootContent[] = []
+  for (const node of part.nodes) {
+    if (!isElement(node)) {
+      run.push(node)
+      continue
+    }
+    if (/^h[3-6]$/.test(node.tagName) && typeof node.properties.id === 'string') {
+      title = textOf(node).trim()
+      at = `${sectionHref}#${node.properties.id}`
+      run = []
+      continue
+    }
+    run.push(node)
+    const cls = node.properties.className
+    const isBlock =
+      want.block === 'pre'
+        ? node.tagName === 'pre'
+        : node.tagName === 'div' && Array.isArray(cls) && cls.includes('table-scroll')
+    if (!isBlock) continue
+    const copy = structuredClone(run)
+    for (const el of copy) {
+      if (!isElement(el)) continue
+      visit(el, 'element', (inner: Element) => {
+        delete inner.properties.id
+      })
+    }
+    rewriteLinks(copy, meta.file, href, where)
+    return { html: stringify(copy), title, href: at }
+  }
+  throw new Error(
+    `${meta.file}: #${want.section} has no ${want.block} for the chapter to lead with`
+  )
+}
+
 let cached: Promise<Book> | undefined
 
 async function build(): Promise<Book> {
@@ -293,6 +352,9 @@ async function build(): Promise<Book> {
     const href = `/docs/${meta.slug}`
     const { intro, parts } = cut(tree)
     rewriteLinks(intro, meta.file, href, where)
+    // Before the sections: their links are rewritten for their own pages, and
+    // the lead's are for the chapter page.
+    const lead = leadOf(meta, parts, href, where)
     const sections = parts.map((part): Section => {
       const id = String(part.h2.properties.id)
       const slug = sectionSlug(id)
@@ -317,7 +379,7 @@ async function build(): Promise<Book> {
         throw new Error(`${meta.file}: a hand-written summary names #${id}, which is not a section`)
       }
     }
-    return { meta, href, introHtml: stringify(intro), sections, digest }
+    return { meta, href, introHtml: stringify(intro), sections, digest, lead }
   })
 
   const pages = chapters.flatMap((chapter) => [

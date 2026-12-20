@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** On nullroute.diy the Install, Threat model, Verification and
+  Entropy chapter pages open with the block a reader came for: the four
+  commands, what crosses the air gap, the five checks and what each misses, and
+  the entropy modes. Each was a list of links before.
 - **2026-12-19** On nullroute.diy the sections sit closer together, the docs
   show two device screens stacked on a phone instead of too small to read side
   by side, identifiers such as BIP-39 no longer break at their hyphen, and in
