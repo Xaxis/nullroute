@@ -163,12 +163,18 @@ On macOS, use `shasum -a 256` instead of `sha256sum`. The output is identical.
 That 32-byte value is the BIP-39 entropy. It produces this 24-word mnemonic:
 
 ```
- 1. tornado     7. home       13. deputy     19. forum
- 2. cactus      8. neither    14. glide      20. swear
- 3. wheel       9. trend      15. open       21. side
- 4. picture    10. picture    16. oxygen     22. alcohol
- 5. target     11. shoulder   17. another    23. devote
- 6. finish     12. endless    18. ability    24. random
+ 1. tornado    13. deputy
+ 2. cactus     14. glide
+ 3. wheel      15. open
+ 4. picture    16. oxygen
+ 5. target     17. another
+ 6. finish     18. ability
+ 7. home       19. forum
+ 8. neither    20. swear
+ 9. trend      21. side
+10. picture    22. alcohol
+11. shoulder   23. devote
+12. endless    24. random
 ```
 
 And, with an empty passphrase, this BIP-39 seed:
@@ -178,7 +184,7 @@ e50a429924dbdf4500fa0cf03cca5b1a5dab1524cf1cd0efe1868eee17837be0
 2e061f3eaae7e08aaae894eb0dd14b6f04f793826f246d9b4960aded98ab8011
 ```
 
-(shown on two lines for width, it is one 64-byte value)
+(split across lines for width, it is one 64-byte value)
 
 The device shows you the rolls it hashed and the words that resulted, never the
 hex in between. If it shows different words for the same 100 rolls, **stop and

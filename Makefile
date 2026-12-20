@@ -38,7 +38,7 @@ ADMIN_ORIGIN ?= https://nullroute.diy/admin
         screens screen-fit ui-race ui-constants dev-check verify-image docs-reachable no-dead-ends \
         image-env image-shell image-system image-repro journeys \
         web-isolation web-csp web-responsive web-site-links device-shots device-shots-check brand brand-check \
-        web-check web-root web-live-check deploy image image-boot-test verify-runtime slow-feedback ui-refusals typeable \
+        web-check web-root web-copy web-live-check deploy image image-boot-test verify-runtime slow-feedback ui-refusals typeable \
         admin-check admin-deploy admin-live-check
 
 help: ## List available targets
@@ -980,7 +980,10 @@ brand-check: ## The committed icons and social card match the mark they are draw
 web-site-links: ## Every link in the BUILT site resolves, routes and anchors both
 	@node tools/checks/check-site-links.mjs
 
-web-check: web-lint web-type-check web-build web-isolation web-csp web-root web-responsive web-site-links ## Every website check
+web-copy: ## A docs Copy button copies commands, never output or a seed
+	@node tools/checks/check-copy-commands.mjs
+
+web-check: web-lint web-type-check web-build web-isolation web-csp web-root web-responsive web-site-links web-copy ## Every website check
 
 web-live-check: ## Load the DEPLOYED site in a real browser and assert nothing is broken
 	# The one check that caught a broken CSP. Every other check passed while

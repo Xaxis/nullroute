@@ -285,13 +285,14 @@ body {
   a.card:hover {
     border-color: var(--border);
   }
+  /* The button in its own row above the block, never over its text. */
   .code-wrap {
-    position: relative;
+    display: flex;
+    flex-direction: column;
   }
   .code-copy {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    align-self: flex-end;
+    margin-bottom: 0.375rem;
     font-family: var(--font-sans);
     font-size: 0.75rem;
     font-weight: 600;
@@ -300,22 +301,10 @@ body {
     border: 1px solid var(--line);
     border-radius: 3px;
     padding: 0.25rem 0.5rem;
-    opacity: 0;
-    transition:
-      opacity 0.15s,
-      color 0.15s;
-  }
-  .code-wrap:hover .code-copy,
-  .code-copy:focus-visible {
-    opacity: 1;
+    transition: color 0.15s;
   }
   .code-copy:hover {
     color: var(--ink);
-  }
-  @media (hover: none) {
-    .code-copy {
-      opacity: 1;
-    }
   }
 }
 
@@ -543,8 +532,14 @@ body {
   border-radius: 4px;
   padding: 1rem 1.125rem;
   margin-bottom: 1.25rem;
-  /* Wide content scrolls inside its own box. Without this a single long hash
-     pushes the whole page sideways on a phone. */
+  /* Long lines wrap, anywhere, inside the box. Scrolled sideways, the dice
+     worked example's roll string and the commands that carry it ran off the
+     block with nothing to say they went on, and on a phone a hash a reader
+     compares by eye was cut in half. A copy is unaffected: wrapping is drawn,
+     not written. Scrolling stays as the backstop for anything that cannot
+     break. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow-x: auto;
   font-size: 0.8125rem;
   line-height: 1.65;

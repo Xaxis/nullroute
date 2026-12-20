@@ -15,6 +15,11 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** On nullroute.diy a command block's Copy button copies the
+  commands without their prompts or output, and sits above the block instead
+  of over its first line. Blocks of output, such as the worked example's words
+  and seed, have no Copy button, and long lines wrap inside their box rather
+  than running off it.
 - **2026-12-19** nullroute.diy says what the boot check is: the device will
   not start unless its build passed verification, and the hash it shows is its
   own report, which catches an accident and not a replaced build. The status
