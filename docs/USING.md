@@ -57,7 +57,8 @@ above the hash, naming the failed check and the file, and unlock is disabled.
 Only a status this screen recognises counts as a pass; anything else fails. A
 check with nothing to check here is not applicable: it does not block, is not
 counted as passed, and is named in the verdict. A device that reports no checks,
-or none that passed, has verified nothing and is refused.
+or none that passed, has verified nothing and is refused. A device that passes
+says **Self-check passed**, not "verified", because it is checking itself.
 
 **What the hash does not prove.** The software you are looking at reports these
 values. They catch an accident or a crude substitution, not an attacker who

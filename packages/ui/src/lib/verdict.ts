@@ -12,7 +12,7 @@
  *
  * A verdict with nothing passed is a failure. Zero checks means the verifier
  * said nothing, and every check being not applicable means it verified nothing,
- * and "Verified" would be a claim about neither.
+ * and "Self-check passed" would be a claim about neither.
  */
 
 export interface CheckView {
@@ -52,7 +52,7 @@ export function judge(checks: readonly CheckView[]): Verdict {
   return { verified: reasons.length === 0, passed, notApplicable, failing, reasons }
 }
 
-/** The sentence under "Verified": what passed, and what was not applicable. */
+/** The sentence beside "Self-check passed": what passed, and what was not applicable. */
 export function passSentence(verdict: Verdict): string {
   const count = verdict.passed.length
   const passed =

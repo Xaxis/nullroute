@@ -114,10 +114,12 @@ export function AttestationScreen(props: AttestationScreenProps): ReactElement {
             className={`nr-status ${verified ? 'nr-status--ok' : 'nr-status--fail'}`}
             data-testid="attestation-verdict"
           >
+            {/* The lock screen's word for a pass (INV-UI-5): the device checked
+                itself, which is not a verification by anyone else. */}
             {verified
               ? verdict.notApplicable.length === 0
-                ? 'Verification passed'
-                : `Verification passed, not applicable: ${verdict.notApplicable
+                ? 'Self-check passed'
+                : `Self-check passed, not applicable: ${verdict.notApplicable
                     .map((check) => check.name)
                     .join(', ')}`
               : `Verification FAILED: ${verdict.reasons.join(', ')}`}

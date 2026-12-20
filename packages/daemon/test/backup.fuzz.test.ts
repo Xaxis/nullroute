@@ -131,18 +131,30 @@ function edited(
   return document
 }
 
-/** Pass when `call` returns or throws a StoreError, within SLOWEST_MS. */
+/**
+ * Milliseconds of CPU this process spent, as ipc.fuzz.test.ts measures. The
+ * budget is for a parser that goes quadratic or worse on hostile input, and
+ * the clock measured the scheduler instead: under make check beside other
+ * work, a 16-key descriptor that reads in 60 ms took 4.4 seconds and failed.
+ * Each test file runs in its own process, so this is the parser's own work.
+ */
+function cpuMs(since: NodeJS.CpuUsage): number {
+  const used = process.cpuUsage(since)
+  return (used.user + used.system) / 1000
+}
+
+/** Pass when `call` returns or throws a StoreError, within SLOWEST_MS of CPU. */
 function fuzz<T>(arbitrary: fc.Arbitrary<T>, call: (input: T) => void): void {
   fc.assert(
     fc.property(arbitrary, (input) => {
-      const started = performance.now()
+      const started = process.cpuUsage()
       try {
         call(input)
       } catch (err) {
         if (!(err instanceof StoreError)) throw err
       }
-      const took = performance.now() - started
-      if (took > SLOWEST_MS) throw new Error(`took ${String(Math.round(took))} ms`)
+      const took = cpuMs(started)
+      if (took > SLOWEST_MS) throw new Error(`took ${String(Math.round(took))} ms of CPU`)
     }),
     { numRuns: RUNS }
   )

@@ -116,9 +116,13 @@ invariants:
   - id: INV-UI-5
     statement: >
       The screen states that its own values are reported by the software being
-      looked at, rather than implying they are independent proof.
+      looked at, rather than implying they are independent proof, and names a
+      pass as a self-check rather than a verification, as Check this device
+      does.
     tests:
       - packages/ui/test/lock-screen.test.tsx::states-the-limit-of-what-these-numbers-prove
+      - packages/ui/test/lock-screen.test.tsx::calls-a-pass-a-self-check-not-a-verification
+      - packages/ui/test/attestation-screen.test.tsx::calls-a-pass-a-self-check-like-the-lock-screen
 
   - id: INV-UI-6
     statement: >

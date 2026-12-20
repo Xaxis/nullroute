@@ -150,6 +150,17 @@ describe('ui.screens.lock', () => {
     expect(screen.getByTestId('fingerprint').textContent).toBe('b8688df1')
   })
 
+  /**
+   * INV-UI-5. A pass is named as what it is, the device checking itself.
+   * "Verified" above the caveat read as the independent proof the caveat
+   * says these numbers are not.
+   */
+  it('calls-a-pass-a-self-check-not-a-verification', () => {
+    render(<LockScreen attestation={passing} network={mainnet} onUnlock={() => undefined} />)
+    expect(screen.getByTestId('verified').textContent).toMatch(/^Self-check passed/)
+    expect(document.body.textContent).not.toMatch(/\bVerified\b/)
+  })
+
   it('states-the-limit-of-what-these-numbers-prove', () => {
     render(<LockScreen attestation={passing} network={mainnet} onUnlock={() => undefined} />)
     // The caveat is on the screen, not only in the docs. Overclaiming here
@@ -283,7 +294,7 @@ describe('ui.screens.lock verdict', () => {
       // And it does not claim the code is wrong either. Nothing was checked.
       const blocked = screen.getByTestId('blocked').textContent
       expect(blocked).toContain('Nothing was verified')
-      expect(blocked).not.toContain('not running the code')
+      expect(blocked).not.toContain('A self-check failed')
     }
     expect(screen.getByTestId('verification-status').textContent).toContain(
       'no check had anything to check'
@@ -372,6 +383,9 @@ describe('ui.screens.lock refusal placement', () => {
     const said = screen.getByTestId('blocked').textContent
     expect(said).toContain('Do not enter your passphrase')
     expect(said).toContain('hd.ts does not match MANIFEST.lock')
+    // Both things a failure can mean, not only the one about other code: a
+    // test that failed in the build fails on the code the device was built from.
+    expect(said).toContain('code other than what you built, or the code you built does not pass')
   })
 
   it('is-absent-when-there-is-nothing-to-refuse', () => {

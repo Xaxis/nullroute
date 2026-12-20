@@ -1,6 +1,6 @@
 {
-  "bundle": "3305a147b7cdc26cccac7dc6c25918ffece0a76bc0a7921c93f9deaf38e9113f",
-  "root": "458927fb661e0a620553435ba2c560a03c525f6a94b9aa24ae3efd6d1323e56e",
+  "bundle": "083789100e9488ad12777b7dd1e01c74eea1dc161242c38ed108babe6526e960",
+  "root": "a09d475328345aa9876d19104e9cb0df216f265de415493e70d3f0aab31a6e98",
   "platform": "linux-x64",
   "browser": "Chrome/159.0.8154.6",
   "screens": "lock,dice,seed,review,review-portrait,review-clean,review-clean-portrait,receive,verify,lock-portrait,dice-portrait,seed-portrait,receive-portrait,verify-portrait"

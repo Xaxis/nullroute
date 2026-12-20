@@ -54,7 +54,7 @@ describe('AttestationScreen', () => {
   /**
    * INV-UI-70. The same count as the lock screen: a check with nothing to
    * check is named as not applicable, is not coloured as a pass, and a list
-   * with nothing passed is a failure rather than "Verification passed".
+   * with nothing passed is a failure rather than "Self-check passed".
    */
   it('names-a-check-that-had-nothing-to-do-rather-than-passing-it', () => {
     render(<AttestationScreen attestation={attestation()} onBack={vi.fn()} />)
@@ -70,6 +70,14 @@ describe('AttestationScreen', () => {
       render(<AttestationScreen attestation={attestation({ checks })} onBack={vi.fn()} />)
       expect(screen.getByTestId('attestation-verdict').textContent).toContain('FAILED')
     }
+  })
+
+  /** INV-UI-5. The lock screen's word for a pass, here too. */
+  it('calls-a-pass-a-self-check-like-the-lock-screen', () => {
+    render(<AttestationScreen attestation={attestation()} onBack={vi.fn()} />)
+    const said = screen.getByTestId('attestation-verdict').textContent
+    expect(said).toMatch(/^Self-check passed/)
+    expect(said).not.toContain('Verification passed')
   })
 
   /**

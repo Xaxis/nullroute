@@ -14,6 +14,10 @@ import { defineConfig } from 'vitest/config'
  * anything that would let a genuine hang go unreported, and the few tests that
  * legitimately need longer say so individually.
  *
+ * Hooks get the same, not vitest's ten: the signing fuzz test's beforeAll
+ * imports a wallet, which runs Argon2id, and timed out at ten seconds under
+ * make check beside other work with every test in the file still to run.
+ *
  * Set on every project rather than once at the root: with `projects`, root
  * `test` options do NOT cascade, so a single value at the top silently does
  * nothing. Confirmed by watching a test keep failing at six seconds with a
@@ -39,6 +43,7 @@ export default defineConfig({
           include: ['test/**/*.test.ts'],
           setupFiles: ['../../vitest.setup.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
       {
@@ -49,6 +54,7 @@ export default defineConfig({
           include: ['test/**/*.test.ts'],
           setupFiles: ['../../vitest.setup.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
       {
@@ -61,6 +67,7 @@ export default defineConfig({
           include: ['test/**/*.test.tsx'],
           setupFiles: ['./test/setup.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
       {
@@ -73,6 +80,7 @@ export default defineConfig({
           environment: 'node',
           include: ['test/provisioning/**/*.test.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
       {
@@ -92,6 +100,7 @@ export default defineConfig({
           environment: 'node',
           include: ['test/verify/**/*.test.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
       {
@@ -103,6 +112,7 @@ export default defineConfig({
           environment: 'node',
           include: ['test/eslint-rules/**/*.test.ts'],
           testTimeout: TEST_TIMEOUT,
+          hookTimeout: TEST_TIMEOUT,
         },
       },
     ],

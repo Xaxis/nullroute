@@ -182,8 +182,12 @@ export function LockScreen(props: LockScreenProps): ReactElement {
                 none passed and none failed, nothing was checked, and claiming
                 the code was wrong would be as unfounded as claiming it was
                 right. */}
+            {/* "Not running the code it was built from" was true of a file that
+                no longer matches the manifest and false of a test that failed
+                in the build: that device runs exactly the code it was built
+                from, and the code is what failed. */}
             {failing.length > 0
-              ? 'Verification failed, so the wallet will not load. This device is not running the code it was built from. '
+              ? 'A self-check failed, so the wallet will not load. Either this device is running code other than what you built, or the code you built does not pass its own checks. '
               : 'Nothing was verified, so the wallet will not load. The verifier reported no check that passed, so nothing about the code on this device has been checked. '}
             {failing
               .map((c) => c.detail)
@@ -205,7 +209,11 @@ export function LockScreen(props: LockScreenProps): ReactElement {
       {verified && (
         <div className="nr-verdict" data-testid="verified">
           <div className="nr-verdict__line">
-            <span className="nr-verdict__mark">Verified</span>
+            {/* INV-UI-5. "Verified" sat directly above the sentence saying the
+                software being checked is the one reporting, and read as the
+                independent proof that sentence denies. What happened is the
+                device checking itself, so that is what the mark says. */}
+            <span className="nr-verdict__mark">Self-check passed</span>
             <span className="nr-verdict__detail">{passSentence(verdict)}</span>
           </div>
           {/* THE LIMIT, WITH THE CLAIM. This was a paragraph two cards further

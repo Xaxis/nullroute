@@ -201,7 +201,7 @@ readers, Specter's numbered frames, Coldcard key files, the descriptor parser
 through to derived addresses, and the coordinator importer. It asks one
 thing: that each input is read or refused with that parser's own error, never
 a `TypeError`, a `RangeError` or a library's message nobody wrote, and that no
-case takes more than three seconds. It found four faults when it was
+case takes more than three seconds of CPU. It found four faults when it was
 written, and following one of them found a fifth:
 
 1. The descriptor parser accepted a raw key that is not a point on the curve,

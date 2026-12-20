@@ -15,6 +15,18 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The parser and backup fuzz tests time each case in CPU, as
+  the IPC fuzz test already did, and test hooks get the suite's fifteen
+  seconds. On a busy machine a 16-key descriptor that reads in 60 ms took 4.4
+  seconds by the clock and failed the three-second budget, which is there to
+  catch a parser that slows on hostile input, not a scheduler (INV-PSBT-24).
+- **2026-12-19** The lock screen and Check this device say Self-check passed
+  where they said Verified, because the device is reporting on itself, which
+  the sentence beside it already said. A failed check says the device runs
+  other code or code that does not pass its own checks; it said only the first,
+  which is wrong when a test failed in the build.
+  `calls-a-pass-a-self-check-not-a-verification` in `lock-screen.test.tsx`
+  (INV-UI-5).
 - **2026-12-19** The install chapter says what running the device on your
   computer needs (Linux or macOS, Node 24, about 550 MB), how long the first
   `make dev` takes and why, that you open the address it prints, and how to

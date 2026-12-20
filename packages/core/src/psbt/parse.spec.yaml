@@ -98,8 +98,8 @@ invariants:
     statement: >
       Mutations of every PSBT in spec/vectors and spec/interop, as bytes
       and as base64 text, are decoded or refused with PsbtError and
-      nothing else, and none takes longer than three seconds. Seeded, so a
-      run repeats.
+      nothing else, and none takes more than three seconds of CPU. Seeded, so
+      a run repeats.
     tests:
       - packages/core/test/fuzz.test.ts::psbt-parse-refuses-mutations-with-psbt-error
 
