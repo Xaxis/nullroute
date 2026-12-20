@@ -544,6 +544,10 @@ body {
   font-size: 0.8125rem;
   line-height: 1.65;
 }
+/* An identifier kept whole (rehypeUnbrokenIds): BIP-39, never "BIP-" and "39". */
+.prose-doc .nb {
+  white-space: nowrap;
+}
 .prose-doc pre code {
   background: none;
   border: none;

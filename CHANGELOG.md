@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** On nullroute.diy the sections sit closer together, the docs
+  show two device screens stacked on a phone instead of too small to read side
+  by side, identifiers such as BIP-39 no longer break at their hyphen, and in
+  dark mode each screen has a bezel instead of a black hole.
 - **2026-12-19** The verification chapter says what each of its five checks
   does not catch, and no longer says you can check what a running device runs.
   The status page says the spec system binds invariants to passing tests, not

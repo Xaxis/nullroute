@@ -26,14 +26,17 @@
   }
 }
 
+/* 4.5rem above a section, not 6.5: at 6.5 with 2.75 more under each
+   heading, a section of one paragraph spread over most of a screen, the
+   rhythm of a product page rather than a sheet in a set. */
 .sheet {
   max-width: 80rem;
   margin-inline: auto;
-  padding: 5rem 1rem 0;
+  padding: 3.5rem 1rem 0;
 }
 @media (min-width: 640px) {
   .sheet {
-    padding: 6.5rem 2rem 0;
+    padding: 4.5rem 2rem 0;
   }
 }
 .sheet--hero {
@@ -89,7 +92,7 @@
 }
 
 .sheet-body {
-  margin-top: 2.75rem;
+  margin-top: 2rem;
 }
 .sheet-body--split {
   display: grid;
@@ -964,6 +967,14 @@
   border: 1px solid var(--draw-line);
   border-radius: 3px;
   background: #000;
+}
+/* On the dark paper a black panel had no edge but its hairline, and read as a
+   hole. The bezel takes the drawing's face tone, as the hero draws the device. */
+@media (prefers-color-scheme: dark) {
+  .panel {
+    padding: 0.5rem;
+    background: var(--draw-face-2);
+  }
 }
 .panel--link {
   transition: border-color 0.15s;

@@ -9,7 +9,7 @@ import rehypeStringify from 'rehype-stringify'
 import { visit } from 'unist-util-visit'
 import type { Element, ElementContent, Root, RootContent } from 'hast'
 import { DOCS, GROUPS, type DocGroup, type DocMeta } from './docs'
-import { rehypeRequirementAnchors, rehypeTables } from './markdown'
+import { rehypeRequirementAnchors, rehypeTables, rehypeUnbrokenIds } from './markdown'
 import { readRepoFile } from './repo'
 import { repoBlobUrl } from './site'
 
@@ -173,6 +173,9 @@ async function parse(meta: DocMeta): Promise<Parsed> {
     .use(rehypeSlug)
     .use(rehypeTables)
   if (meta.requirements === true) pipeline.use(rehypeRequirementAnchors)
+  // After the anchors: they link a table cell whose only child is the bare id,
+  // and a span around it first left 68 requirement cells unlinked.
+  pipeline.use(rehypeUnbrokenIds)
   const tree = await pipeline.run(pipeline.parse(source))
   return {
     meta,
