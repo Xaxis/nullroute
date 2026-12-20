@@ -331,7 +331,10 @@ async function main() {
         title: document.title,
         h1: (document.querySelector('h1') || {}).textContent || '',
         chars: document.body.innerText.length,
-        body: (document.querySelector('.prose-doc') || { innerText: '' }).innerText.length
+        // Every block, not the first: a procedure's opening steps render in a
+        // block of their own above its screens, and the first alone is a
+        // fraction of the section.
+        body: [...document.querySelectorAll('.prose-doc')].reduce((n, el) => n + el.innerText.length, 0)
       })`,
       returnByValue: true,
     })
