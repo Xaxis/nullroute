@@ -985,13 +985,25 @@ web-copy: ## A docs Copy button copies commands, never output or a seed
 
 web-check: web-lint web-type-check web-build web-isolation web-csp web-root web-responsive web-site-links web-copy ## Every website check
 
+site-check: prose format-check ci-parity links docs-reachable invariant-claims invariant-ids web-check ## Every check CI runs on a docs or website change
+	# WHY NOT web-check ALONE. A change to docs/ or apps/web is judged in CI
+	# by more than the website's own checks: prose, formatting, links, and the
+	# invariant ids the docs cite. A gate typed by hand before each commit
+	# missed one of those three times (ci-parity, then web-copy, then
+	# format-check), and each time CI failed a commit that was already live.
+	# `deploy` depends on this, so nothing ships that CI will reject.
+	#
+	# It asserts, as CI does, and regenerates nothing. After any change to the
+	# site or the docs, run `make web-build && node tools/gen-csp.mjs` first,
+	# or web-csp fails on the hashes the change moved.
+
 web-live-check: ## Load the DEPLOYED site in a real browser and assert nothing is broken
 	# The one check that caught a broken CSP. Every other check passed while
 	# hydration was dead: 200s, correct HTML, perfect screenshots, React #412 in
 	# the console and nowhere else.
 	@node tools/checks/check-web-live.mjs
 
-deploy: web-check ## Build, hash, and ship those exact bytes to nullroute.diy
+deploy: site-check ## Build, hash, and ship those exact bytes to nullroute.diy
 	# PREBUILT on purpose. Vercel building the same commit on its own runners
 	# emits a different RSC payload than a local build, so the committed CSP
 	# hashes would not cover the served scripts. The failure is silent: the page

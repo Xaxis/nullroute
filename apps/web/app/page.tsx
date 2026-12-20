@@ -292,8 +292,8 @@ export default async function Home() {
             <p className="hero-state">
               Pre-release and unaudited. It runs on your computer today and its card image boots in
               an emulator, QEMU; bring-up on a real Pi is next. Keep real money off it until it has
-              run on real hardware and someone other than the author has reviewed it, and then use it
-              as one key of a multisig quorum, never the only one.
+              run on real hardware and someone other than the author has reviewed it, and then use
+              it as one key of a multisig quorum, never the only one.
             </p>
             <div className="hero-cta">
               {/* The most concrete thing on offer: the whole device on your
