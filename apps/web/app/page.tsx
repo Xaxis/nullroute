@@ -1,7 +1,6 @@
 import { SectionHead } from '../components/SectionHead'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { manifestCommit } from '../lib/commit'
 import { readFacts } from '../lib/facts'
 import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
@@ -123,7 +122,6 @@ function kitChanges(profile: ReturnType<typeof readProfile>): string {
 
 export default async function Home() {
   const facts = readFacts()
-  const commit = manifestCommit()
   const checkedBy = await docCite('docs/VERIFICATION.md', '3-the-verification-report')
   const phases = readPhases()
   const profile = readProfile()
@@ -464,17 +462,23 @@ export default async function Home() {
             The manifest root at the top of this page is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
             packages, specifications and provisioning, and the lockfile that pins every dependency),
-            and the lock screen shows the same number. Clone the source at the commit this page was
-            built from, run two commands, compare. If the two differ, do not type your passphrase.
+            and the lock screen shows the same number. Clone the source, run two commands, compare.
+            If the two differ, do not type your passphrase.
           </p>
         </SectionHead>
         <div className="sheet-body sheet-body--split">
           <div className="sheet-aside">
+            {/* No commit hash here. vercel.json pins the hash of every inline
+                script, those scripts carry every string this page renders,
+                and vercel.json is committed: a page that names the commit
+                holding its own policy can never match it. The root depends
+                on the tree alone, so it can be quoted. */}
             <p>
-              {commit === undefined
-                ? 'This build was made from code not yet committed, so it names no commit to check out. '
-                : `Nothing has been released yet, so this is the root of commit ${commit.slice(0, 12)}, read from the repository when this page was built. A later commit that changes the device’s code has a root of its own. `}
-              Signed releases are planned, not built.
+              Nothing has been released yet, so this is the root of the newest commit when this page
+              was built. A commit since then that changed the device&rsquo;s code has a root of its
+              own, and <code className="code">git log -- MANIFEST.lock</code> lists every such
+              change. What has to agree is your checkout and the device you built from it. Signed
+              releases are planned, not built.
             </p>
             <p>
               The five checks the lock screen counts are the device checking itself. The ones below
@@ -499,13 +503,6 @@ export default async function Home() {
             {'\n'}
             <span className="terminal-p">$ </span>cd nullroute
             {'\n'}
-            {commit === undefined ? null : (
-              <>
-                <span className="terminal-p">$ </span>
-                {`git checkout ${commit.slice(0, 12)}`}
-                {'\n'}
-              </>
-            )}
             <span className="terminal-p">$ </span>sha256sum -c MANIFEST.lock
             {'\n'}
             <span className="terminal-ok">package-lock.json: OK</span>

@@ -17,10 +17,9 @@ status and home pages.
 
 - **2026-12-19** nullroute.diy says what the boot check is: the device will
   not start unless its build passed verification, and the hash it shows is its
-  own report, which catches an accident and not a replaced build. The page
-  names the commit its manifest root belongs to, and a deploy without one is
-  refused. The status page no longer says the browser sees only public data,
-  and the threat model says a compromised browser could draw a false review.
+  own report, which catches an accident and not a replaced build. The status
+  page no longer says the browser sees only public data, and the threat model
+  says a compromised browser could draw a false review.
 - **2026-12-19** The signer profile asks other signers to say when a message
   proof or an export gives keys away. Before a message signature, the proof
   gives away a key its address keeps off chain (SP-SIG-2); beside an xpub,
