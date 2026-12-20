@@ -48,8 +48,7 @@ export default async function DocsHome() {
         </h1>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">
           Everything about nullroute, from a first run on your laptop to the threat model. Every
-          page is rendered from a file in the repository, so what you read here is what ships with
-          the code.
+          page is rendered from a file in the repository, and names that file at its foot.
         </p>
       </header>
 

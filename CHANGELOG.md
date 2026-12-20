@@ -15,6 +15,9 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** On nullroute.diy the entropy chapter links each spec file it
+  names, and each specification row on the front page says which document its
+  cited section is in.
 - **2026-12-19** On nullroute.diy a command block's Copy button copies the
   commands without their prompts or output, and sits above the block instead
   of over its first line. Blocks of output, such as the worked example's words

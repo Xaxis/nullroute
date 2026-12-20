@@ -5,7 +5,7 @@ BIP-39 seed phrase, in enough detail that you can reproduce the result on a
 different machine: the entropy with nothing but `sha256sum`, and the words with
 any offline BIP-39 tool.
 
-**Spec:** `packages/core/src/entropy/dice.spec.yaml`, `packages/core/src/entropy/combine.spec.yaml`, `packages/daemon/src/entropy/health.spec.yaml`, `packages/daemon/src/entropy/modes.spec.yaml`
+**Spec:** [`packages/core/src/entropy/dice.spec.yaml`](../packages/core/src/entropy/dice.spec.yaml), [`packages/core/src/entropy/combine.spec.yaml`](../packages/core/src/entropy/combine.spec.yaml), [`packages/daemon/src/entropy/health.spec.yaml`](../packages/daemon/src/entropy/health.spec.yaml), [`packages/daemon/src/entropy/modes.spec.yaml`](../packages/daemon/src/entropy/modes.spec.yaml)
 
 ---
 
