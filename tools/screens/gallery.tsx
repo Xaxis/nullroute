@@ -273,17 +273,24 @@ const REVIEW = {
       { index: 1, required: 2, cosigners: 3, present: 1, satisfied: false },
     ],
   },
+  // What the daemon says for a 2-of-3 this device belongs to, with one
+  // signature on each input. Without it the review read "This device cannot
+  // tell whether yours is the last signature needed", which the daemon says
+  // only when it truly cannot, and the website numbered that sentence.
+  thisDevice: { completesIfSigned: true, stillNeeded: 0, adds: 2, alreadySigned: false },
   sighash: {
     name: 'SIGHASH_ALL',
     meaning: 'Every input and every output is covered. Nothing can be changed after signing.',
     acceptable: true,
   },
+  // core's figures: the percentage is of the payments alone (350,000 sats),
+  // and the rate keeps two decimals.
   fee: {
     feeBtc: '0.00042000',
     feeSats: '42,000',
-    vsize: 312,
-    satsPerVbyte: 134.6,
-    percentOfSpend: 8.4,
+    vsize: 290,
+    satsPerVbyte: 144.82,
+    percentOfSpend: 12,
   },
   inputs: [
     {
@@ -326,16 +333,6 @@ const REVIEW = {
     },
     {
       index: 2,
-      address: null,
-      // An OP_RETURN, which has no address and is drawn as its script.
-      script: '6a0b68656c6c6f20776f726c64',
-      amountBtc: '0.00000000',
-      amountSats: '0',
-      kind: 'payment' as const,
-      changePath: null,
-    },
-    {
-      index: 3,
       address: 'bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l',
       script: '00142b05d564e6a7a33c087f16e0f730d1440123799d',
       amountBtc: '0.00150000',
@@ -344,27 +341,35 @@ const REVIEW = {
       changePath: "m/48'/0'/0'/2'/1/7",
     },
   ],
+  // EXACTLY WHAT core's review emits for this transaction, in its order and
+  // its words. This fixture used to block on the fee, which core never does
+  // (a fee above 5 percent of the spend is a warning you may sign past), and
+  // to describe the bare-script output in a sentence core never writes, so
+  // the website's picture of a blocked transaction showed a refusal the
+  // device cannot make. The block is the real one: two segwit v0 inputs
+  // whose amounts the file states without the transactions they spend.
+  //
+  // One advisory, not two. With the bare-script output's warning as well, the
+  // second sat under the action bar on arrival on the 360 pixel wide panels,
+  // and the first did too under the idle countdown. That output has a state of
+  // its own, psbt-script-output.
   warnings: [
     {
-      // The kind this device actually emits. It read 'fee-high' here, which is
-      // not one, so the gallery was showing a refusal the daemon cannot cause.
       kind: 'high-fee' as const,
-      message:
-        'The fee is 8.4 percent of what this transaction spends, which is far above anything normal. Check the amounts before signing.',
-      blocking: true,
-    },
-    {
-      kind: 'unknown-fields' as const,
-      message:
-        'Output 2 has no address this device can render. It is a bare script, and nothing here can tell you where that money goes.',
+      message: 'The fee is 12 percent of what you are sending. Confirm this is what you meant.',
       blocking: false,
     },
     {
-      // Review's message (INV-PSBT-32) word for word, so the tightest screen
-      // is measured with three warnings stacked.
+      kind: 'unverified-amount' as const,
+      message:
+        'The amount of inputs 0, 1 is stated by this file and could not be checked, because it does not carry the transaction those inputs spend. A coordinator that understates it can make the real fee larger than the one shown. Ask it to include the previous transactions.',
+      blocking: true,
+    },
+    {
+      // Review's message (INV-PSBT-32) word for word.
       kind: 'address-reuse' as const,
       message:
-        'Output 3 pays back to the address input 0 spends from, whose key is on chain once this is broadcast.',
+        'Output 2 pays back to the address input 0 spends from, whose key is on chain once this is broadcast.',
       blocking: false,
     },
   ],
@@ -373,11 +378,10 @@ const REVIEW = {
 /*
  * A review with nothing wrong in it, for the website's figure of what a person
  * reads on an ordinary day. Not REVIEW with its warnings removed: that fee is
- * 8.4 percent of the spend, and a picture of it with no warning would show the
- * device staying quiet about something it never stays quiet about. Here the
- * fee is 1,404 sats (0.4 percent at 4.5 sat/vB), the bare-script output and
- * its warning are gone, and the change takes up the difference, so the
- * figures add up as the daemon's would.
+ * 12 percent of the payments, and a picture of it with no warning would show
+ * the device staying quiet about something it never stays quiet about. Here
+ * the fee is 1,404 sats (0.4 percent at 4.84 sat/vB) and the change takes up
+ * the difference, so the figures add up as the daemon's would.
  */
 const CLEAN_REVIEW = {
   ...REVIEW,
@@ -386,15 +390,45 @@ const CLEAN_REVIEW = {
     feeBtc: '0.00001404',
     feeSats: '1,404',
     vsize: 312,
-    satsPerVbyte: 4.5,
+    satsPerVbyte: 4.84,
     percentOfSpend: 0.4,
   },
-  outputs: REVIEW.outputs
-    .filter((o) => o.address !== null)
-    .map((o) =>
-      o.kind === 'change' ? { ...o, index: 2, amountBtc: '0.00190596', amountSats: '190,596' } : o
-    ),
+  outputs: REVIEW.outputs.map((o) =>
+    o.kind === 'change' ? { ...o, amountBtc: '0.00190596', amountSats: '190,596' } : o
+  ),
   warnings: [],
+}
+
+/*
+ * An ordinary review with an OP_RETURN among the outputs: no address, so the
+ * row is drawn as its script, and the warning core gives for any such output.
+ * The output adds 22 vbytes and no value, so the payments and the percentage
+ * are CLEAN_REVIEW's and the rate falls.
+ */
+const SCRIPT_OUTPUT_REVIEW = {
+  ...CLEAN_REVIEW,
+  fee: { ...CLEAN_REVIEW.fee, vsize: 312, satsPerVbyte: 4.5 },
+  outputs: [
+    ...CLEAN_REVIEW.outputs.filter((o) => o.kind === 'payment'),
+    {
+      index: 2,
+      address: null,
+      script: '6a0b68656c6c6f20776f726c64',
+      amountBtc: '0.00000000',
+      amountSats: '0',
+      kind: 'payment' as const,
+      changePath: null,
+    },
+    ...CLEAN_REVIEW.outputs.filter((o) => o.kind === 'change').map((o) => ({ ...o, index: 3 })),
+  ],
+  warnings: [
+    {
+      kind: 'no-change-verified' as const,
+      message:
+        'One or more outputs use a script with no standard address form, so it could not be checked against your wallet. It is shown as a payment.',
+      blocking: false,
+    },
+  ],
 }
 
 const QUORUM = {
@@ -873,6 +907,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   psbt: () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={MENU}
       initialPsbt=""
       onScan={noop}
@@ -887,6 +922,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-signed-partial': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -952,6 +988,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-failed': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={MENU}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -1084,6 +1121,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-unreadable-quorum': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={MENU}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -1103,6 +1141,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-unprotected-output': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={MENU}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -1139,6 +1178,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-not-ours': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={MENU}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -1275,6 +1315,7 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-review': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
@@ -1287,10 +1328,24 @@ const SCREENS: Record<string, () => React.ReactElement> = {
   'psbt-clean': () => (
     <PsbtScreen
       identity={DEVICE}
+      walletLabel="Cold storage, three of five"
       nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
       initialPsbt="cHNidP8BAHUCAAAAAQ=="
       onScan={noop}
       onReview={async () => Promise.resolve(CLEAN_REVIEW)}
+      onSign={never}
+      onBack={noop}
+    />
+  ),
+  // An output with no address, drawn as its script, and what core says of it.
+  'psbt-script-output': () => (
+    <PsbtScreen
+      identity={DEVICE}
+      walletLabel="Cold storage, three of five"
+      nav={<NavMenu open={false} onToggle={noop} onNavigate={noop} />}
+      initialPsbt="cHNidP8BAHUCAAAAAQ=="
+      onScan={noop}
+      onReview={async () => Promise.resolve(SCRIPT_OUTPUT_REVIEW)}
       onSign={never}
       onBack={noop}
     />
@@ -2055,6 +2110,7 @@ const REACH: Record<string, readonly (readonly string[])[]> = {
   ],
   'psbt-signed-partial': [['psbt-review'], ['psbt-review', 'scroll', 'psbt-sign']],
   'psbt-clean': [['psbt-review'], ['psbt-review', 'scroll']],
+  'psbt-script-output': [['psbt-review'], ['psbt-review', 'scroll']],
   // Into the review, which is where the header has the least room to spare.
   'psbt-idle': [['psbt-review']],
   // The failure paths. Each taps the control whose handler rejects, so the

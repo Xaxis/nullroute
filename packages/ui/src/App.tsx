@@ -1043,7 +1043,7 @@ export function App() {
   if (stage.at === 'loading') {
     return (
       <Screen title="nullroute" testId="loading">
-        <p className="nr-note">Reading the device attestation.</p>
+        <p className="nr-note">Reading what this device reports about itself.</p>
       </Screen>
     )
   }
@@ -1054,8 +1054,14 @@ export function App() {
         <div className="nr-banner nr-banner--caution">
           <strong>Not running</strong>
           <span>
-            The signing daemon is not reachable, so there is no attestation to show and no wallet to
-            unlock. Start it with <span className="nr-mono">make dev</span>.
+            {/* Not "start it with make dev", which is the advice for a
+                laptop and none at all on a device. The usual reason it is
+                not running is the one that matters: it refused to start
+                (INV-BUILD-1). */}
+            The signing daemon is not running, so there is nothing to unlock. It refuses to start
+            when its verification report is missing, stale or failing, and its log says why: the
+            terminal running <span className="nr-mono">make dev</span>, or on a device the boot log
+            over serial.
           </span>
         </div>
         <p className="nr-hint nr-mono">{stage.message}</p>
@@ -1662,6 +1668,7 @@ export function App() {
         nav={menu('sign')}
         banner={banner}
         identity={identity}
+        {...(chipWallet === undefined ? {} : { walletLabel: chipWallet.label })}
         // Withheld in the signed view, where leaving destroys the signature.
         // See PsbtScreen's identityFixed and NavMenu's rule.
         identityFixed={identityFixed}

@@ -159,6 +159,26 @@ describe('ui.screens.psbt', () => {
     }
   })
 
+  /**
+   * INV-UI-127. The header chip shortens a long wallet name; the review is
+   * where the wallet that signs has to be whole.
+   */
+  it('names-the-wallet-that-signs-in-full', async () => {
+    const onReview = vi.fn().mockResolvedValue(review())
+    render(
+      <PsbtScreen
+        walletLabel="Cold storage, three of five"
+        onReview={onReview}
+        onSign={vi.fn()}
+        onBack={vi.fn()}
+      />
+    )
+    await reachReview()
+    expect(screen.getByTestId('psbt-wallet').textContent).toContain(
+      'Signing with' + 'Cold storage, three of five'
+    )
+  })
+
   it('refuses-to-sign-until-the-review-has-been-read', async () => {
     const body = { scrollTop: 0, clientHeight: 300, scrollHeight: 1300 }
     const spies = (['scrollTop', 'clientHeight', 'scrollHeight'] as const).map((name) =>
@@ -735,8 +755,7 @@ describe('PsbtScreen quorum progress', () => {
     await reachReview()
 
     const shown = screen.getByTestId('psbt-quorum').textContent
-    expect(shown).toContain('0 of 2 present')
-    expect(shown).toContain('3 cosigners')
+    expect(shown).toContain('0 of the 2 needed, from 3 cosigners')
     expect(shown).toContain('would not be the last')
     expect(shown).toContain('1 more signature')
   })
@@ -769,7 +788,11 @@ describe('PsbtScreen quorum progress', () => {
   it('says-it-cannot-tell-rather-than-guessing', async () => {
     quorumSetup({ reviewProgress: progress(0, 2) })
     await reachReview()
-    expect(screen.getByTestId('psbt-quorum-hint').textContent).toContain('cannot tell')
+    const hint = screen.getByTestId('psbt-quorum-hint').textContent
+    expect(hint).toContain('cannot tell')
+    // And which case it cannot see, so "1 of 2" beside it does not read as a
+    // question with an obvious answer.
+    expect(hint).toContain('signature count this device cannot read')
   })
 
   it('says-before-signing-when-yours-completes-it', async () => {
@@ -780,7 +803,7 @@ describe('PsbtScreen quorum progress', () => {
     await reachReview()
 
     const shown = screen.getByTestId('psbt-quorum').textContent
-    expect(shown).toContain('1 of 2 present')
+    expect(shown).toContain('1 of the 2 needed')
     expect(shown).toContain('last signature needed')
     expect(shown).toContain('becomes spendable')
   })

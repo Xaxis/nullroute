@@ -3,7 +3,7 @@
 [![CI](https://github.com/Xaxis/nullroute/actions/workflows/ci.yml/badge.svg)](https://github.com/Xaxis/nullroute/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Specs](https://img.shields.io/badge/specs-43-informational)](packages/verify)
-[![Invariants](https://img.shields.io/badge/invariants-439-informational)](docs/THREAT-MODEL.md)
+[![Invariants](https://img.shields.io/badge/invariants-440-informational)](docs/THREAT-MODEL.md)
 
 An air-gapped Bitcoin signing device you build from a Raspberry Pi. You roll
 100 dice, it turns them into a seed by a rule you can repeat with `sha256sum`,
@@ -147,8 +147,8 @@ will lower them when memory gets cheaper.
 
 | Part | What to get | Notes |
 | --- | --- | --- |
-| Board | Raspberry Pi 4 (4GB) or Raspberry Pi 5 | One card carries both, and both are in bring-up. The Pi 4 boots Debian's pinned kernel, whose device tree the build checks for the panel. The Pi 5, the maintainer's board and the first bring-up, boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. A board is supported once a card boots on one with the panel lit. |
-| Screen | Official Raspberry Pi 7 inch touchscreen, or Touch Display 2 (5 or 7 inch) | DSI panels. The kiosk reads which one is attached and draws at its scale: the 7 inch panel at 800x480, Touch Display 2 in portrait at 480x853 or 360x640. |
+| Board | Raspberry Pi 5 (4GB), or a Raspberry Pi 4 (4GB) | The Pi 5 is the reference build: the maintainer's board, the first bring-up, and the one drawn on nullroute.diy. It boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. The same card carries the Pi 4, which boots Debian's pinned kernel, whose device tree the build checks for the panel. Both are in bring-up: a board is supported once a card boots on one with the panel lit. |
+| Screen | Official Raspberry Pi 7 inch touchscreen, the reference build's, or Touch Display 2 (5 or 7 inch) | DSI panels. The kiosk reads which one is attached and draws at its scale: the 7 inch panel at 800x480, Touch Display 2 in portrait at 480x853 or 360x640. |
 | Storage | 16GB+ A2 SD card | The image is about 1.6GB. |
 | Dice | One d6 | Casino grade if you care. Any die works. |
 | Camera | A USB (UVC) webcam | How transactions reach the device. Raspberry Pi CSI camera modules come later: the pinned Debian kernel builds neither the Pi's CSI receiver nor a driver for their sensors. The card carries the UVC driver, the kiosk's permission for video devices and a browser policy that grants the camera to the device's own page only. It carries udev, which loads that driver when a camera is plugged in and gives the video node its group. None has streamed on a Pi yet. Without a camera it can still show codes, but receives nothing: an SD card transport is planned and not built. |
@@ -197,7 +197,7 @@ and anything involving a cloud.
 | --- | --- | --- |
 | 1 | Spec system, entropy, BIP-39/32, daemon, lock screen, mainnet and test networks | **Complete** |
 | 2 | Descriptors, addresses, PSBT review, signing. Provisioning tier 0. | **Complete**, except tier 0 signing and publishing, which are planned. PSBT version 2 is refused by decision, not supported |
-| 3 | Encrypted store, passphrase, multisig, cosigner registration, tier 1 boot attestation | **Complete**, except that tier 1 boot attestation has run under QEMU and waits for Pi bring-up |
+| 3 | Encrypted store, passphrase, multisig, cosigner registration, provisioning tier 1 (dm-verity, its root shown at boot) | **Complete**, except that tier 1 has run under QEMU and waits for Pi bring-up |
 | 4 | BIP-322 message signing, BIP-85 child seeds, BIP-329 labels | **Complete** |
 | 5 | Wallet layer, optional and lower assurance | Not started |
 | 6 | Bridge companion, runs on a networked machine | Not started |
@@ -216,11 +216,11 @@ vectors.
 
 **The card boots.** Under QEMU: dm-verity opens, the root mounts through it,
 every block verifies, systemd starts, the state partition is created, and the
-signing daemon attests itself and listens. A copy with one byte changed is
-refused. The lock screen shows two numbers now: the manifest root, which attests
-the application, and the dm-verity root hash the running kernel is checking every
-block of the root filesystem against, read from the live device-mapper table
-rather than from the card. The image is judged against a profile of assertions
+signing daemon checks its verification report and listens. A copy with one
+byte changed is refused. The lock screen shows two numbers now: the manifest
+root, which names the application's files, and the dm-verity root hash the
+running kernel is checking every block of the root filesystem against, read
+from the live device-mapper table rather than from the card. The image is judged against a profile of assertions
 rather than a recipe, and twenty-five of the twenty-five verifiers are written.
 The last
 three answer questions no artifact at rest can: mount flags in force, swap in
@@ -235,8 +235,8 @@ milestone. That boot is
 what exercises the firmware path from power-on to the kernel, which is built and
 on the card, and what gives the kiosk browser its first display:
 `make image-boot-test` reports that component rather than judging it, because
-an emulator with no virtual terminal cannot. Tier 1 boot attestation is built
-and proven under QEMU. Signing and publishing images come after bring-up.
+an emulator with no virtual terminal cannot. Tier 1, dm-verity with its root
+shown at boot, is built and proven under QEMU. Signing and publishing images come after bring-up.
 
 **Not for funds yet.** It needs somebody other than the author to read the
 cryptography, and a finished hardware bring-up, first.

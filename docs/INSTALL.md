@@ -52,8 +52,9 @@ starts again. Wallets stay in `.nullroute-store/` until you delete it, or run
 
 ## What you need
 
-- **Board.** One card serves a Pi 5, a Pi 4, a Pi 3B or 3B+ and a Zero 2 W,
-  all in bring-up: a board is supported once a card boots on one with its
+- **Board.** The reference build is a Pi 5 with the official 7 inch panel,
+  the maintainer's board and the first bring-up. The same card serves a Pi 4,
+  a Pi 3B or 3B+ and a Zero 2 W. All of them are in bring-up: a board is supported once a card boots on one with its
   panel lit. The Pi 4 boots Debian's kernel and the others Raspberry Pi's.
 - **Screen.** The official 7 inch panel, Touch Display 2 at 5 or 7 inches, or
   on a Zero 2 W a Pimoroni HyperPixel 4.0. The kiosk reads which one is

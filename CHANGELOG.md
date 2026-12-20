@@ -15,6 +15,24 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The review names the wallet that signs in full, where the
+  header shortened it to "Cold storage, three of...". The lock screen and
+  Check this device say to compare the root with `sha256sum MANIFEST.lock`
+  and that the build is unreleased, where they pointed at a published
+  release that does not exist. When the signing daemon is not running, the
+  screen says it refuses to start without a passing verification report and
+  where its log is, instead of telling a device to run `make dev`. The
+  signature count reads "1 of the 2 needed, from 3 cosigners", and when the
+  device cannot tell whether its signature is the last, it says why. The
+  screenshots of a blocked review show the warnings the device really
+  gives: it never blocks on a high fee, and the picture did, and it gave the
+  fee as 8.4 percent where the device, which counts payments alone, says 12. Nothing calls
+  the value the device reports about itself an attestation any more, the
+  signer profile's section 4 included, because attestation means a claim a
+  third party can check. The signer profile, the README and the install and
+  verification chapters name one reference build, a Pi 5 with the official 7
+  inch panel, where they named a Pi 4, a Pi 5 or either (INV-UI-5,
+  INV-UI-127).
 - **2026-12-19** nullroute.diy opens with what to do before using the device:
   one key of a quorum, never the only one, a long passphrase because there is
   no secure element, the browser that draws the review, the boot partition

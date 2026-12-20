@@ -82,7 +82,7 @@ export function AttestationScreen(props: AttestationScreenProps): ReactElement {
   return (
     <Screen
       title="This device"
-      subtitle={`v${attestation.version}`}
+      subtitle={`v${attestation.version}, unreleased`}
       banner={banner}
       nav={nav}
       identity={identity}
@@ -205,14 +205,14 @@ export function AttestationScreen(props: AttestationScreenProps): ReactElement {
               Two different phrasings of one limit would let a reader believe the
               weaker one. */}
           <Info label="What this proves" testId="attestation-caveat">
-            Compare this hash against the published release. These values are reported by the
-            software you are looking at: they catch an accident or a crude substitution, not an
-            attacker who replaced the code that draws them.
+            These values are reported by the software you are looking at: they catch an accident or
+            a crude substitution, not an attacker who replaced the code that draws them.
           </Info>
 
           <p className="nr-hint">
             Check it yourself with <span className="nr-mono">sha256sum MANIFEST.lock</span> on the
-            source you built from. Three numbers should agree: that one, this one, and the release.
+            source you built from: the two should agree. No release has been published, so there is
+            no third number yet.
           </p>
         </div>
 

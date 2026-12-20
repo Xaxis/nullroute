@@ -264,7 +264,10 @@ function lastSignatureHint(thisDevice: PsbtReviewView['thisDevice']): string {
     return 'This device has already signed every input it can. Signing again adds nothing.'
   }
   if (thisDevice?.completesIfSigned == null) {
-    return 'This device cannot tell whether yours is the last signature needed.'
+    // Which case, not only that there is one: with "1 of 2" beside it, a bare
+    // "cannot tell" read as obviously wrong. The daemon says null when an
+    // input's signature requirement cannot be read from its script.
+    return 'An input uses a script whose signature count this device cannot read, so it cannot tell whether yours is the last signature needed.'
   }
   if (thisDevice.completesIfSigned) {
     return 'Yours would be the last signature needed, so this becomes spendable.'
@@ -301,6 +304,15 @@ export interface PsbtScreenProps {
    * about it gets the old behaviour rather than a header with nothing in it.
    */
   readonly identityFixed?: ReactNode
+  /**
+   * The open wallet's name, in full, for the review (INV-UI-127).
+   *
+   * The header chip shortens a long name to fit beside the menu: "Cold
+   * storage, three of five" reads "Cold storage, three of..." on the 7 inch
+   * panel. That is fine on most screens and not on the one that spends from
+   * it, where which wallet signs is part of what is being approved.
+   */
+  readonly walletLabel?: string
   readonly banner?: ReactElement | null
   /**
    * The navigation rail.
@@ -322,12 +334,21 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
     onBack,
     identity,
     identityFixed,
+    walletLabel,
     steps,
     banner,
     nav,
   } = props
 
   const [psbt, setPsbt] = useState(initialPsbt ?? '')
+  /** The open wallet's name in full, for the review's evidence (INV-UI-127). */
+  const walletRow =
+    walletLabel === undefined ? null : (
+      <div className="nr-row" data-testid="psbt-wallet">
+        <span className="nr-label">Signing with</span>
+        <span className="nr-value nr-break">{walletLabel}</span>
+      </div>
+    )
   /**
    * Whether the review has been read to the end.
    *
@@ -945,6 +966,15 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
             </div>
           )}
 
+          {/* Which wallet signs, whole, at the head of the evidence
+              (INV-UI-127). Wraps rather than truncates. In the quorum card
+              when there is one: a card of its own pushed the first output
+              under the action bar on the 5 inch portrait panel, and which
+              wallet signs and where this device sits in it are one fact. */}
+          {walletLabel !== undefined && review.signatures?.required == null && (
+            <div className="nr-card nr-card--tight">{walletRow}</div>
+          )}
+
           {/* Where this device sits in the quorum, BEFORE the amounts. Signing a
               2-of-3 as the first cosigner and as the last are different acts:
               one produces something that has to travel, the other produces
@@ -952,12 +982,15 @@ export function PsbtScreen(props: PsbtScreenProps): ReactElement {
               about to do. */}
           {review.signatures?.required != null && (
             <div className="nr-card nr-card--tight" data-testid="psbt-quorum">
+              {walletRow}
               <div className="nr-row">
                 <span className="nr-label">Signatures</span>
                 <span className="nr-value">
-                  {review.signatures.present} of {review.signatures.required} present
+                  {/* "1 of 2 present, 3 cosigners" left the reader to work
+                      out which number was the quorum. */}
+                  {review.signatures.present} of the {review.signatures.required} needed
                   {review.signatures.inputs[0]?.cosigners != null &&
-                    `, ${String(review.signatures.inputs[0].cosigners)} cosigners`}
+                    `, from ${String(review.signatures.inputs[0].cosigners)} cosigners`}
                 </span>
               </div>
               <p className="nr-hint" data-testid="psbt-quorum-hint">

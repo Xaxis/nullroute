@@ -121,7 +121,7 @@ const AREA_NAMES: Readonly<Record<string, string>> = {
   'SP-ENT': 'Entropy',
   'SP-REV': 'Pre-signing review',
   'SP-SIG': 'Signing',
-  'SP-ATT': 'Attestation',
+  'SP-ATT': 'Software identity',
   'SP-HW': 'Hardware',
   'SP-TX': 'Transport',
   'SP-DEP': 'Dependencies',

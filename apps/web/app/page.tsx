@@ -59,7 +59,7 @@ const CLEAN: readonly Callout[] = [
   {
     id: 'psbt-quorum',
     side: 'left',
-    note: 'Signatures so far, and how many the quorum needs.',
+    note: 'Which wallet signs, its name in full, then the signatures so far and how many the quorum needs.',
   },
   {
     id: 'psbt-first-output',
@@ -83,11 +83,6 @@ const REVIEW: readonly Callout[] = [
     id: 'psbt-warnings',
     side: 'left',
     note: 'Warnings that do not stop it signing sit above the outputs, where they are read first.',
-  },
-  {
-    id: 'psbt-override-note',
-    side: 'left',
-    note: 'What signing anyway means, said before you can tick it.',
   },
   {
     id: 'psbt-refusal',

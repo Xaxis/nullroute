@@ -125,7 +125,12 @@ export function LockScreen(props: LockScreenProps): ReactElement {
          screen you are on, which on the first screen anybody sees is the
          one thing a title is for. */
       title="This device"
-      subtitle={`v${attestation.version}, ${attestation.tier}`}
+      /* UNRELEASED, said rather than implied by a version number. No release
+         has been signed or published, and nothing on the device can tell a
+         release from a build of the same commit, so this is a statement in
+         the source that the first release changes on purpose (INV-UI-5).
+         The tier it replaces is under Build, below the hashes. */
+      subtitle={`v${attestation.version}, unreleased`}
       banner={network.isMainnet ? null : <NetworkBanner network={network} />}
       identity={identity}
       nav={nav}
@@ -222,9 +227,12 @@ export function LockScreen(props: LockScreenProps): ReactElement {
               sight. On a device whose whole argument is that it does not
               overclaim, that was the wrong sentence to lose. */}
           <p className="nr-verdict__limit" data-testid="lock-caveat">
+            {/* What to compare it WITH, which was "the published release":
+                there is none, so the sentence sent somebody looking for a
+                number that does not exist instead of the one they can make. */}
             Reported by the software you are looking at, so it catches an accident or a crude
-            substitution and not an attacker who replaced the code that draws it. Compare the hash
-            against the published release.
+            substitution and not an attacker who replaced the code that draws it. Compare it with{' '}
+            <span className="nr-mono">sha256sum MANIFEST.lock</span> on the source you built.
           </p>
         </div>
       )}

@@ -91,6 +91,9 @@ describe('AttestationScreen', () => {
     expect(said).toContain('not an attacker who replaced the code that draws them')
     // And how to check it independently, which is the point of showing it.
     expect(document.body.textContent).toContain('sha256sum MANIFEST.lock')
+    // With nothing to compare against that does not exist.
+    expect(said).not.toMatch(/release/)
+    expect(document.body.textContent).toContain('No release has been published')
   })
 
   /**

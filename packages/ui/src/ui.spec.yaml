@@ -118,9 +118,12 @@ invariants:
       The screen states that its own values are reported by the software being
       looked at, rather than implying they are independent proof, and names a
       pass as a self-check rather than a verification, as Check this device
-      does.
+      does. It points at the root the user computes with sha256sum, and says
+      the build is unreleased rather than referring to a release that does
+      not exist.
     tests:
       - packages/ui/test/lock-screen.test.tsx::states-the-limit-of-what-these-numbers-prove
+      - packages/ui/test/lock-screen.test.tsx::points-at-the-computed-root-and-says-there-is-no-release
       - packages/ui/test/lock-screen.test.tsx::calls-a-pass-a-self-check-not-a-verification
       - packages/ui/test/attestation-screen.test.tsx::calls-a-pass-a-self-check-like-the-lock-screen
 
@@ -1045,6 +1048,16 @@ invariants:
       - packages/ui/test/multisig-screen.test.tsx::says-the-handed-over-key-gives-every-key-it-adds
       - packages/ui/test/multisig-screen.test.tsx::says-the-bundle-gives-every-key-in-the-quorum
       - packages/ui/test/receive-quorum.test.tsx::says-the-quorum-line-gives-every-key-in-it
+
+  - id: INV-UI-127
+    statement: >
+      The transaction review names the open wallet in full, at the head of
+      its evidence, wrapping rather than shortening it. The header chip
+      shortens a long name to fit, "Cold storage, three of..." on the 7 inch
+      panel, and on the screen that spends from a wallet which wallet signs
+      is part of what is being approved.
+    tests:
+      - packages/ui/test/psbt-screen.test.tsx::names-the-wallet-that-signs-in-full
 
   - id: INV-UI-126
     statement: >

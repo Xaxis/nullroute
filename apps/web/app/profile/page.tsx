@@ -17,7 +17,7 @@ import { SectionHead } from '../../components/SectionHead'
 export const metadata: Metadata = {
   title: 'Air-gapped signer profile and conformance kit',
   description:
-    'A draft specification for air-gapped Bitcoin signers, with requirements for entropy, pre-signing review, signing, attestation, hardware and transport, and a language-neutral conformance kit any signer can run. No expected value in it was produced by nullroute.',
+    'A draft specification for air-gapped Bitcoin signers, with requirements for entropy, pre-signing review, signing, software identity, hardware and transport, and a language-neutral conformance kit any signer can run. No expected value in it was produced by nullroute.',
   openGraph: { title: 'Signer profile and conformance kit | nullroute', images: [OG_IMAGE] },
 }
 

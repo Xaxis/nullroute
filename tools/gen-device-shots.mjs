@@ -81,10 +81,12 @@ const LOCK_MARKS = [
  * packages/ui, because an id added for a website picture would move the
  * manifest root a user compares before entering their PIN.
  */
+// Not the override note: on the 5 inch portrait panel its last line sits
+// under the action bar, and the tick's own callout already says what signing
+// anyway means.
 const REVIEW_MARKS = [
   'psbt-blocking',
   'psbt-warnings',
-  'psbt-override-note',
   'psbt-refusal',
   'psbt-override',
   'psbt-sign',

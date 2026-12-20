@@ -75,14 +75,14 @@ Compute the root hash:
 
 ```console
 $ sha256sum MANIFEST.lock
-a09d475328345aa9876d19104e9cb0df216f265de415493e70d3f0aab31a6e98  MANIFEST.lock
+559ff2426c7564991e4cab41312cff22509c4837046d975d69eacd955caa83ad  MANIFEST.lock
 ```
 
 Regenerate the manifest from scratch and confirm it matches what is committed:
 
 ```console
 $ git ls-files -z package.json package-lock.json packages spec provisioning | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
-a09d475328345aa9876d19104e9cb0df216f265de415493e70d3f0aab31a6e98  -
+559ff2426c7564991e4cab41312cff22509c4837046d975d69eacd955caa83ad  -
 ```
 
 On macOS use `shasum -a 256` in place of `sha256sum`; the values are
@@ -396,7 +396,7 @@ needs first. The parts come to roughly $180 to $200 at list prices.
 
 | Part | Choice | Notes |
 | --- | --- | --- |
-| Board | Raspberry Pi 4 (4GB) or Raspberry Pi 5 | One card carries both, and both are in bring-up: a board is supported once a card boots on one with the panel lit. The Pi 4 boots Debian's pinned kernel, whose device tree the build checks for the panel; the Pi 5 boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. |
+| Board | Raspberry Pi 5 (4GB), the reference build, or a Raspberry Pi 4 (4GB) | One card carries both, and both are in bring-up: a board is supported once a card boots on one with the panel lit. The Pi 4 boots Debian's pinned kernel, whose device tree the build checks for the panel; the Pi 5 boots Raspberry Pi's own kernel, the only one that drives the 7 inch panel there. |
 | Display | Official Raspberry Pi 7 inch touchscreen | The DSI panel, `provisioning/build/overlays/nullroute-7inch-dsi.dts`. Pi 4: config.txt names the overlay in the Pi 4's section (INV-PROV-25) and it is on the card as a device tree blob (INV-PROV-26); the build refuses to finish unless merging it into `bcm2711-rpi-4-b.dtb` leaves `dsi@7e700000` enabled with the panel and touch controller present. Pi 5: the firmware detects the panel and loads Raspberry Pi's own overlay; both overlays it can choose are on the card (INV-PROV-26), and the build refuses to finish unless every label they target exists in all three Pi 5 trees. Only a boot with the panel attached shows whether it lights up. |
 | Display | Touch Display 2 (5 or 7 inch); Pimoroni HyperPixel 4.0 | In bring-up. Touch Display 2 is detected by the firmware on a Pi 5 or a Pi 3, and its overlays are on the card (INV-PROV-26). The HyperPixel is named in the Zero 2 W's section of config.txt (INV-PROV-25). The build refuses to finish unless every label those overlays target exists in each tree they can apply to and every panel in `provisioning/units/panels.tsv` is described by an overlay on the card; INV-PROV-37 checks their drivers are in the image. The kiosk reads the panel from the running device tree and draws at the table's scale, and every screen is measured at each size the table gives: 800x480, 480x853, 360x640 and 360x601 (INV-UI-110). |
 | Board | Raspberry Pi Zero 2 W, or Raspberry Pi 3B or 3B+ | In bring-up. Raspberry Pi's kernel and initramfs, as on the Pi 5, with Raspberry Pi's `raspi-firmware` pinned by digest for the files these boards read off the card. On a board under 800 MB, swap made of compressed memory is turned on; `no-swap-to-storage` fails any swap that is not a zram device writing back to nothing (INV-PROV-11). |

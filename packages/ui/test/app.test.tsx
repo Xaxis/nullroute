@@ -165,6 +165,11 @@ describe('ui.app boot', () => {
       expect(document.body.textContent).toContain('No fake reply for attestation.get')
     })
     expect(screen.queryByTestId('lock-screen')).toBeNull()
+    // Why it may not be running, for a device where `make dev` is no answer:
+    // a daemon refuses to start without a passing report (INV-BUILD-1).
+    expect(screen.getByTestId('unreachable').textContent).toContain(
+      'refuses to start when its verification report is missing, stale or failing'
+    )
   })
 })
 

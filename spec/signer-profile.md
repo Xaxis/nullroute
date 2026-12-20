@@ -42,8 +42,11 @@ when, and only when, they appear in all capitals, as shown here.
 ### 1.3 Requirement identifiers and check lines
 
 Identifiers take the form `SP-<AREA>-<n>`. Areas: `ENT` entropy, `REV` review,
-`SIG` signing, `ATT` attestation, `HW` hardware, `TX` transport, `DEP`
-dependencies. Review requirements numbered below 20 say what is shown, and
+`SIG` signing, `ATT` software identity, `HW` hardware, `TX` transport, `DEP`
+dependencies. `ATT` is the code an earlier draft gave the area when it was
+called attestation. It is not one: attestation means a claim a third party can
+check through a root of trust, and section 4 asks for a value the software
+reports about itself. Review requirements numbered below 20 say what is shown, and
 those from 20 say when signing is disabled; the gap leaves room for additions
 without renumbering.
 
@@ -574,7 +577,7 @@ signer offers and read the screen before confirming.
 | SP-SIG-1 | Met | INV-SIG-1, INV-SIG-2; plain RFC 6979, and all six cases of `sign-deterministic.json` match Bitcoin Core's bytes |
 | SP-SIG-2 | Met | INV-UI-124 on the message screen for native segwit, nested segwit and legacy; INV-MSG-18 finds the key in the proof the device makes for each, and a taproot proof's witness is the signature alone |
 
-## 4. Attestation: the software identity shown before secrets
+## 4. Software identity shown before secrets
 
 ### 4.1 What is displayed
 
@@ -736,9 +739,9 @@ does not require it.
 ### 5.1 Stated as capabilities
 
 No requirement here names a board, SoC or panel. Where nullroute's current
-profile is described, it is the Raspberry Pi 4 (4GB) with the official 7 inch
-DSI touchscreen at 800x480. The same image also carries the Pi 5, the Pi 3B
-and 3B+ and the Zero 2 W, and lays the interface out for Touch Display 2 and
+profile is described, it is the reference build: the Raspberry Pi 5 with the
+official 7 inch DSI touchscreen at 800x480. The same image also carries the
+Pi 4, the Pi 3B and 3B+ and the Zero 2 W, and lays the interface out for Touch Display 2 and
 the HyperPixel 4.0 as well (`docs/VERIFICATION.md`, "Hardware";
 `research/small-boards.md`). First boot on that hardware is the next
 milestone. Until it happens, anything that depends on the panel, the camera or

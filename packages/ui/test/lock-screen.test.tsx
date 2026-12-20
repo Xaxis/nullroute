@@ -169,6 +169,19 @@ describe('ui.screens.lock', () => {
       'Reported by the software you are looking at'
     )
   })
+
+  /**
+   * INV-UI-5. It points at the root the user computes, and says there is no
+   * release: "compare against the published release" sent somebody looking
+   * for a number that does not exist, beside a version that implied one did.
+   */
+  it('points-at-the-computed-root-and-says-there-is-no-release', () => {
+    render(<LockScreen attestation={passing} network={mainnet} onUnlock={() => undefined} />)
+    const caveat = screen.getByTestId('lock-caveat').textContent
+    expect(caveat).toContain('sha256sum MANIFEST.lock')
+    expect(caveat).not.toMatch(/release/)
+    expect(document.body.textContent).toContain('v0.1.0, unreleased')
+  })
 })
 
 /**
