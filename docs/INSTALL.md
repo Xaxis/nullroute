@@ -29,6 +29,14 @@ That builds everything, runs the verification system, and opens the frontend at
 `127.0.0.1:5180`. Like the device at boot, it refuses to start if the code and
 the specifications disagree.
 
+It opens on the lock screen, as the device does. The manifest root there is
+your checkout's, the number `sha256sum MANIFEST.lock` prints, and it moves if
+you edit a source file and run `make dev` again. Under System partition it
+says there is no dm-verity mapping, because only a card has one. **Open a
+wallet** lists the wallets on the device, none yet, and **Add a wallet** makes
+one. [The lock screen](USING.md#the-lock-screen) and
+[Making a wallet](USING.md#making-a-wallet) say what each step shows.
+
 Your wallet goes in `.nullroute-store/` in the checkout. Your computer has a
 network, a swap file and a browser, so treat anything you create here as a toy.
 

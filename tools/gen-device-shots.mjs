@@ -102,16 +102,15 @@ const SCREENS = [
   // screen both come from these, so they follow the screen when it changes.
   // As text because each sits in a box the panel's full width, which would
   // crop to a strip of empty screen with the characters at one end.
-  { name: 'lock-passing', as: 'lock', caption: 'The hash before the PIN', mark: LOCK_MARKS },
-  { name: 'dice', as: 'dice', caption: 'A hundred rolls' },
-  { name: 'seed', as: 'seed', caption: 'The words, once' },
+  { name: 'lock-passing', as: 'lock', mark: LOCK_MARKS },
+  { name: 'dice', as: 'dice' },
+  { name: 'seed', as: 'seed' },
   // Reached by tapping Review. The state on its own is the paste box the
   // review starts from, which is what this picture was for a month: a site
   // captioning "Read before signing" over a text field.
   {
     name: 'psbt-review',
     as: 'review',
-    caption: 'Read before signing',
     reach: ['psbt-review'],
     mark: REVIEW_MARKS,
   },
@@ -127,7 +126,6 @@ const SCREENS = [
   {
     name: 'psbt-review',
     as: 'review-portrait',
-    caption: 'Read before signing',
     reach: ['psbt-review'],
     panel: { w: 360, h: 640 },
     mark: REVIEW_MARKS,
@@ -140,20 +138,18 @@ const SCREENS = [
   {
     name: 'psbt-clean',
     as: 'review-clean',
-    caption: 'An ordinary review',
     reach: ['psbt-review'],
     mark: CLEAN_MARKS,
   },
   {
     name: 'psbt-clean',
     as: 'review-clean-portrait',
-    caption: 'An ordinary review',
     reach: ['psbt-review'],
     panel: { w: 360, h: 640 },
     mark: CLEAN_MARKS,
   },
-  { name: 'receive', as: 'receive', caption: 'An address to check' },
-  { name: 'verify-message', as: 'verify', caption: "Somebody else's proof" },
+  { name: 'receive', as: 'receive' },
+  { name: 'verify-message', as: 'verify' },
 ]
 
 /*

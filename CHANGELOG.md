@@ -15,6 +15,9 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The install chapter says what `make dev` opens on: the lock
+  screen with your checkout's manifest root, no dm-verity mapping, and the way
+  to a first wallet.
 - **2026-12-19** On nullroute.diy the entropy chapter links each spec file it
   names, and each specification row on the front page says which document its
   cited section is in.
