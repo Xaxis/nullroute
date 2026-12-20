@@ -470,14 +470,17 @@ export default async function Home() {
             <div className="sheet-aside annotated-notes">
               <h3 className="figure-head figure-head--side">A transaction it blocks</h3>
               <Callouts callouts={REVIEW} />
-              <p className="sheet-links">
-                <Link href={await docHref('docs/USING.md')} className="sheet-link">
-                  Every screen, and what each one refuses
-                </Link>
-              </p>
             </div>
           </div>
         </div>
+        {/* Every section's links end it, bottom left. They sat in the left
+            column, the right column or under a table depending on the
+            section, so a reader had to look for them each time. */}
+        <p className="sheet-links sheet-foot">
+          <Link href={await docHref('docs/USING.md')} className="sheet-link">
+            Every screen, and what each one refuses
+          </Link>
+        </p>
       </section>
 
       {/* --- Parts ------------------------------------------------------ */}
@@ -530,13 +533,13 @@ export default async function Home() {
                 ))}
               </tbody>
             </table>
-            <p className="sheet-links">
-              <Link href={partsHref} className="sheet-link">
-                How to build one
-              </Link>
-            </p>
           </div>
         </div>
+        <p className="sheet-links sheet-foot">
+          <Link href={partsHref} className="sheet-link">
+            How to build one
+          </Link>
+        </p>
       </section>
 
       {/* --- Check it yourself ------------------------------------------ */}
@@ -568,17 +571,6 @@ export default async function Home() {
               The lock screen&rsquo;s five self-checks are the device checking itself. The ones
               below are yours, and need nothing from this project but its source.
             </p>
-            <p className="sheet-links">
-              <Link
-                href={await docHref('docs/VERIFICATION.md', 'the-five-things-you-can-check')}
-                className="sheet-link"
-              >
-                The checks you run yourself
-              </Link>
-              <Link href={await docHref('docs/THREAT-MODEL.md')} className="sheet-link">
-                The threat model
-              </Link>
-            </p>
           </div>
           <pre className="terminal" aria-label="Recomputing this build's manifest root">
             {/* Two commands, not one joined with &&: on a phone the line
@@ -604,6 +596,17 @@ export default async function Home() {
             {'  MANIFEST.lock'}
           </pre>
         </div>
+        <p className="sheet-links sheet-foot">
+          <Link
+            href={await docHref('docs/VERIFICATION.md', 'the-five-things-you-can-check')}
+            className="sheet-link"
+          >
+            The checks you run yourself
+          </Link>
+          <Link href={await docHref('docs/THREAT-MODEL.md')} className="sheet-link">
+            The threat model
+          </Link>
+        </p>
       </section>
 
       {/* --- Specification ---------------------------------------------- */}
@@ -675,15 +678,15 @@ export default async function Home() {
               ? ' The conformance kit runs against any signer through an adapter.'
               : ` The conformance kit already runs against ${profile.others.map((o) => `${o.label}’s`).join(' and ')} own code${kitChanges(profile)}.`}
           </p>
-          <p className="sheet-links">
-            <Link href="/profile" className="sheet-link">
-              Status and results
-            </Link>
-            <Link href={await docHref('conformance/README.md')} className="sheet-link">
-              Run the kit
-            </Link>
-          </p>
         </SectionHead>
+        <p className="sheet-links sheet-foot">
+          <Link href="/profile" className="sheet-link">
+            Status and results
+          </Link>
+          <Link href={await docHref('conformance/README.md')} className="sheet-link">
+            Run the kit
+          </Link>
+        </p>
       </section>
 
       {/* --- Where it stands -------------------------------------------- */}
@@ -695,7 +698,7 @@ export default async function Home() {
             someone other than the author, then a first signed release.
           </p>
         </SectionHead>
-        <p className="sheet-links">
+        <p className="sheet-links sheet-foot">
           <Link href="/status#log" className="sheet-link">
             Everything that has landed
           </Link>

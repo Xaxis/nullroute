@@ -121,13 +121,9 @@
   gap: 0.5rem 1.5rem;
   margin-top: 1.25rem;
 }
-.sheet-lead .sheet-links {
-  margin-top: 1rem;
-}
-/* `.sheet-aside p` zeroes a paragraph's margins and outranks `.sheet-links`,
-   which left these links touching what is above them. */
-.sheet-aside .sheet-links {
-  margin-top: 1.5rem;
+/* A section's links, as its last line. */
+.sheet-foot {
+  margin-top: 2rem;
 }
 
 /* --- Links, tags, the one button ------------------------------------------ */
@@ -234,7 +230,9 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  margin-top: 0.5rem;
+  /* The drawing's own margin under the width figure scales with it, and at
+     390 a half rem left "192.96" about 2px from this box. */
+  margin-top: 1rem;
 }
 .hero-detail .balloon-key {
   flex: none;
