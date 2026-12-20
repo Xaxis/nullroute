@@ -62,7 +62,7 @@ export const DOCS: readonly DocMeta[] = [
       'Run the whole device on your computer, build or download a card, flash it, and what the device does at first boot.',
     sectionSummaries: {
       'running-it-on-your-computer':
-        'The device’s own interface in a browser window, from a clone of the source and four commands. Needs Node 24 and git.',
+        'The device’s own interface in a browser window, from a clone of the source and four commands. Needs Linux or macOS, Node 24, git and about 550 MB.',
       'what-you-need':
         'A Pi 5, 4, 3B, 3B+ or Zero 2 W, the official 7 inch panel, Touch Display 2 or a HyperPixel 4.0, and a USB webcam. The image has no radio drivers.',
       'what-the-device-does-at-boot':

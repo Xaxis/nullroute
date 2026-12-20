@@ -16,7 +16,9 @@ For a card, check [What you need](#what-you-need), then
 
 ## Running it on your computer
 
-Needs Node 24 and git.
+Needs Linux or macOS, Node 24, git, and about 550 MB of disk, nearly all of
+it `node_modules`. `npm ci` refuses any other Node version. On Windows it would
+need WSL, which this project has not tested.
 
 ```console
 $ git clone https://github.com/Xaxis/nullroute
@@ -25,9 +27,11 @@ $ npm ci
 $ make dev
 ```
 
-That builds everything, runs the verification system, and opens the frontend at
-`127.0.0.1:5180`. Like the device at boot, it refuses to start if the code and
-the specifications disagree.
+`make dev` builds everything and runs the whole test suite and the
+verification system before it starts: about four minutes on a 24-core machine,
+longer on a laptop. Then it prints `http://127.0.0.1:5180`, which you open in a
+browser. Like the device at boot, it refuses to start if the code and the
+specifications disagree.
 
 It opens on the lock screen, as the device does. The manifest root there is
 your checkout's, the number `sha256sum MANIFEST.lock` prints, and it moves if
@@ -39,6 +43,11 @@ one. [The lock screen](USING.md#the-lock-screen) and
 
 Your wallet goes in `.nullroute-store/` in the checkout. Your computer has a
 network, a swap file and a browser, so treat anything you create here as a toy.
+
+Ctrl-C in that terminal stops it. If a run did not shut down, the next
+`make dev` says which process holds the port, and `make restart` stops it and
+starts again. Wallets stay in `.nullroute-store/` until you delete it, or run
+`make restart FRESH=1`, which says how many it erases as it erases them.
 
 ## What you need
 

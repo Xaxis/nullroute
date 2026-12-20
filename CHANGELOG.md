@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The install chapter says what running the device on your
+  computer needs (Linux or macOS, Node 24, about 550 MB), how long the first
+  `make dev` takes and why, that you open the address it prints, and how to
+  stop it and keep or erase your wallets.
 - **2026-12-19** On nullroute.diy the Install, Threat model, Verification and
   Entropy chapter pages open with the block a reader came for: the four
   commands, what crosses the air gap, the five checks and what each misses, and
