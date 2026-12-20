@@ -19,7 +19,9 @@ is about the harness rather than the device.
 - **2026-12-20** Every section of nullroute.diy's front page ends with its
   links in the same place, bottom left, where they had sat in either column
   or under a table, and on a phone the drawing's width figure no longer
-  touches detail A.
+  touches detail A. Its specification table says which invariants are bound
+  to tests, and that the recovery drill (INV-INTEROP-1) is enforced in CI
+  rather than declared in a spec.
 - **2026-12-19** The build comes to roughly $205 to $245, and the parts list
   on nullroute.diy and in the README gives each part's price: Raspberry Pi's
   rise of 1 April 2026 put $25 on each 4GB board, which the old $180 to $200

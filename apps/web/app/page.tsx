@@ -652,7 +652,9 @@ export default async function Home() {
                   {facts.specs} specifications, {facts.invariants} invariants, {facts.tests} tests
                 </span>
                 <span className="spec-detail">
-                  Every invariant is bound to tests, and CI runs all of it on every push.
+                  Each of these invariants is bound to tests. CI runs them all on every push, and
+                  beside them the recovery drill against Bitcoin Core, which no spec can declare
+                  because it needs a node.
                 </span>
               </td>
               <td className="spec-ref">
