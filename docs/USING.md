@@ -159,6 +159,17 @@ what it does not.
 
 ## Signing a transaction
 
+1. In your wallet software, make the transaction and show it as a QR code.
+   Coordinators call this exporting a PSBT.
+2. On the device, open the wallet, choose **Sign a transaction** from the
+   menu, then **Scan a QR code instead**, and hold the code up to the camera.
+3. Read the review. **Sign** stays off until you have scrolled to the end,
+   past the change and the fee, and while a blocking warning stands.
+4. Press **Sign**. The signed transaction comes back as a QR code, with a line
+   saying whether anything else has to sign it.
+5. Scan that code with your wallet software to broadcast it, or carry it to
+   the next cosigner.
+
 The review shows where the money goes, which outputs leave the wallet and which
 are change, the fee in BTC, in sat/vB and as a percentage of the spend, and a
 multisig transaction's signatures so far.

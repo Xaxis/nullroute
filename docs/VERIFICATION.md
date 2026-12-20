@@ -349,9 +349,10 @@ image a stranger can check.
 The design asks for capabilities, not a model: arm64, enough memory for
 Argon2id at the shipped cost plus a Chromium kiosk, a touch panel the
 interface is laid out for, and a camera. Today's image carries the boards
-below, all in bring-up. [research/pi-boards.md](../research/pi-boards.md) and
-[research/small-boards.md](../research/small-boards.md) list what each needs
-first. Target build is under $120.
+below, all in bring-up.
+[Which Raspberry Pi boards can run nullroute](../research/pi-boards.md) and
+[Small boards and small panels](../research/small-boards.md) list what each
+needs first. The parts come to roughly $180 to $200 at list prices.
 
 | Part | Choice | Notes |
 | --- | --- | --- |
@@ -387,8 +388,8 @@ certainty, use a board with no radio hardware.
 The image removes the network stack rather than disabling it, mounts what it
 can read-only, drops capabilities and syscalls the daemon does not need, and
 runs the browser as a separate unit, unconfined on purpose.
-[provisioning/HARDENING.md](https://github.com/Xaxis/nullroute/blob/main/provisioning/HARDENING.md)
-covers which controls, why, and what three are worth on this hardware (less
+[The hardening notes](https://github.com/Xaxis/nullroute/blob/main/provisioning/HARDENING.md)
+cover which controls, why, and what three are worth on this hardware (less
 than they look), next to the profiles that assert it.
 
 ---

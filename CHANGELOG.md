@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** Signing a transaction opens with the five steps from your
+  wallet software to a broadcast, and the verification chapter gives the build
+  price the README does, roughly $180 to $200, where it still said under
+  $120.
 - **2026-12-19** The parser and backup fuzz tests time each case in CPU, as
   the IPC fuzz test already did, and test hooks get the suite's fifteen
   seconds. On a busy machine a 16-key descriptor that reads in 60 ms took 4.4
