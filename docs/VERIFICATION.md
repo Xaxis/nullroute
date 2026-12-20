@@ -5,9 +5,11 @@ have to. It shows what you can check yourself: that the source builds to the
 manifest root a device reports, that the code passes the tests bound to its
 specifications, that a signature hides nothing, and that your coins do not
 depend on this project. Each check says what it cannot show, and none of them
-proves what a running device runs: a device reports its own root. No step
-needs a nullroute tool: each has an equivalent using coreutils and a Bitcoin
-Core node.
+proves what a running device runs: a device reports its own root. Three need
+no nullroute tool, only coreutils and a Bitcoin Core node: the manifest root, a
+signature and a recovery. Reproducing the build runs this project's Makefile,
+and the verification report comes from its own verifier, so trust those two as
+far as you have read the source.
 
 ---
 
@@ -18,13 +20,20 @@ recovery in other software: what each one catches, and what it does not.
 
 | What | How | Catches | Does not catch |
 | --- | --- | --- | --- |
-| The build matches the source | Reproduce it and compare hashes | Build tampering, a backdoored release binary | A flaw in the source itself |
-| The device reports that build | Compare the lock screen root hash | A device swapped or reflashed by accident, or crudely | A build changed to show the expected root; only a signed boot chain closes that, and it is not built |
+| The build matches the source | Build it again and compare hashes | A build whose output does not follow from its source. No release is published, so there is no binary of ours to compare yet | A flaw in the source itself |
+| The device reports that source | Compare the two roots on the lock screen with yours | A device swapped or reflashed by accident, or crudely | A build changed to show the expected roots; only a signed boot chain closes that, and it is not built |
 | The code passes its specs' tests | `make verify` and read the report | Code that quietly stopped doing what it documents | A test too weak to notice, or a spec that is wrong |
 | A signature hides nothing | Recompute it from the seed | Key exfiltration through nonce grinding | A signature you did not check, or a leak through anything but the signature |
 | Your funds do not depend on us | Recover in Bitcoin Core | Lock-in, and nullroute disappearing | A seed that was weak or seen when it was made |
 
 The last is the most important, and the one people skip.
+
+The lock screen's two numbers cover different things. The manifest root is a
+hash over the source files, which you compute with `sha256sum MANIFEST.lock`.
+`make build` turns that source into `dist/`, and two builds must agree byte for
+byte. `make image` puts the build on a system partition, and the dm-verity root
+of that partition is the second number, which your own `make image` prints and
+`make image-repro` builds twice to compare. The device reports both itself.
 
 ---
 
@@ -349,8 +358,10 @@ Raspberry Pi bring-up is the next milestone. Until both are done, this is the
 largest gap in what this document promises. Verification defends the
 application and cannot bootstrap trust in what runs it.
 
-**It does not verify the hardware.** We check the software supply chain. We
-cannot check that your Pi is a real Pi.
+**It does not verify the hardware.** The software is pinned: every
+dependency's hash is in `package-lock.json`, which the manifest covers, and
+`npm ci` refuses a package whose bytes differ. Nobody has reviewed those
+packages line by line, and nothing here can check that your Pi is a real Pi.
 
 **It does not prove the specs are the right specs.** `make verify` shows that
 every invariant in the specifications is bound to a test that passed. Whether
@@ -361,9 +372,9 @@ design, is for human review, which the readable spec format exists to allow.
 independent implementation catches disagreement, not both being wrong the same
 way.
 
-**It does not prove the absence of bugs.** It proves the absence of one class
-of drift: code that no longer matches its documented behaviour, and builds that
-no longer match their sources.
+**It does not prove the absence of bugs.** It catches one kind of drift, where
+a test is there to catch it: code whose tested behaviour no longer matches its
+specification, and a report that does not describe the source it sits beside.
 
 ---
 

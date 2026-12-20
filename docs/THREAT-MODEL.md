@@ -399,8 +399,8 @@ flashed was already backdoored, the manifest hash it displays is whatever the
 backdoor wants it to say. The application verification system defends the
 application, and it cannot bootstrap trust in the thing that runs it.
 
-This is being addressed rather than merely conceded, and
-[Building a device](VERIFICATION.md#building-a-device) states exactly how far each step gets:
+[Building a device](VERIFICATION.md#building-a-device) states how far each
+tier gets:
 
 - **Tier 0** (phase 2) makes the image reproducible and checkable before
   flashing and after reading the card back. What exists today: `make image`
@@ -408,7 +408,8 @@ This is being addressed rather than merely conceded, and
   image-repro` builds it twice and compares. Signing and publishing are planned:
   no signing key exists, nothing is signed, and no image has been published. So
   today tier 0 answers "was the build honest" only for an image you built
-  yourself, and there is no download to ask "was it tampered with" about.
+  yourself. CI's unsigned images are for bring-up, so no published image exists
+  to ask "was it tampered with" about.
 - **Tier 1** (phase 3) puts the system partition under a dm-verity hash tree and
   shows its root hash at boot. Read carefully: **on its own this moves the gap
   rather than closing it.** Without a signed boot chain, an attacker who
@@ -424,8 +425,7 @@ answer would be to build the image yourself or verify a signature on a
 published one. The first is available now and the second is not: `make image`
 builds a flashable card and prints its checksums, `make image-repro` builds it
 twice and compares, and nothing has been published, so there is no signature to
-check. This passage said the build script was never written, which stopped being
-true when it was. See docs/VERIFICATION.md.
+check.
 
 **Evil maid attacks, absent secure boot.** See above. Tier 1 makes an
 unsophisticated modification visible to a user who reads the boot screen. It
@@ -435,8 +435,9 @@ does not defeat an attacker who also rewrites the boot partition.
 this codebase.** Nothing in this repository helps you here. Duress profiles will
 not help you here either, when they exist.
 
-**Malicious hardware in the supply chain.** We check the software supply chain.
-We cannot check that your Pi is a real Pi.
+**Malicious hardware in the supply chain.** The software is pinned by hash in
+the lockfile the manifest covers. Nothing here can check that your Pi is a real
+Pi.
 
 **Your own operational security.** Photographing your seed, typing your
 passphrase into a phone, storing a backup in cloud storage, or telling someone
@@ -660,9 +661,10 @@ challenged:
 - The user reads the screen. Every display-based defence in this document
   assumes this, and it is the assumption most likely to be false.
 - The kiosk browser draws what the frontend sends it. The daemon builds the
-  review and the browser draws it, so keeping keys in the daemon stops key
-  theft through the browser but not a compromised browser drawing a review that
-  is not the transaction being signed. Chromium is Debian's package, under the
+  review and the browser draws it, so keeping keys in the daemon limits a
+  compromised browser to what the daemon hands it (the mnemonic at setup among
+  it), and does not stop that browser drawing a review that is not the
+  transaction being signed. Chromium is Debian's package, under the
   dm-verity tree with the rest of the system partition.
 - The Raspberry Pi's radios stay off once their drivers, firmware and packages
   are removed from the image (INV-PROV-13). The radio hardware is still on the

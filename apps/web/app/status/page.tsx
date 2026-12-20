@@ -87,7 +87,7 @@ const NOT_COVERED: readonly (readonly [string, string])[] = [
   ],
   [
     'The browser is the weakest part',
-    'The screens run in a Chromium kiosk. The daemon holds the keys and hands the screens public data and transactions, with three exceptions you ask for: the mnemonic once at setup, a child mnemonic, and a backup sealed under your passphrase. Keeping keys in the daemon stops key theft through the browser. It does not stop a compromised browser from drawing a review that is not the transaction being signed.',
+    'The screens run in a Chromium kiosk. The daemon holds the keys and hands the screens public data and transactions, with three exceptions you ask for: the mnemonic once at setup, a child mnemonic, and a backup sealed under your passphrase. So keeping keys in the daemon limits a compromised browser to what the daemon hands it, the mnemonic at setup among it. It does not stop that browser from drawing a review that is not the transaction being signed.',
   ],
   [
     'Side channels and physical attack',

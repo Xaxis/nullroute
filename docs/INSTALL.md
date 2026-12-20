@@ -7,8 +7,9 @@ bring-up.
 Pick a way in:
 
 1. [Run it on your computer](#running-it-on-your-computer) with `make dev`.
-2. Download an unsigned card image that the project's automated build made and
-   booted in an emulator: [A card from CI](#a-card-from-ci-for-bring-up).
+2. Take an unsigned card image from CI, which booted it in an emulator. It
+   needs a GitHub login and each one is kept for 14 days:
+   [A card from CI](#a-card-from-ci-for-bring-up).
 3. [Build a card yourself](#building-a-card) with Docker.
 
 For a card, check [What you need](#what-you-need), then

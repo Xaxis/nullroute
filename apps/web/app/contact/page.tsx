@@ -71,8 +71,8 @@ export default function ContactPage() {
                 (the first three parts of an IPv4 address or the first three groups of an IPv6 one),
                 never the full address. They are held by the maintainer&rsquo;s own console, hosted
                 on Vercel with its database on Supabase in the United States, and emailed to the
-                maintainer. Nothing is shared or used for anything else. Ask, and the message is
-                deleted.
+                maintainer through Resend. Those three services handle it, nobody else receives it,
+                and it is used only to answer you. Ask, and the message is deleted.
               </p>
             </div>
           </aside>

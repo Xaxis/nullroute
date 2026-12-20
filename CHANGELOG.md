@@ -15,6 +15,18 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** nullroute.diy opens with what to do before using the device:
+  one key of a quorum, never the only one, a long passphrase because there is
+  no secure element, the browser that draws the review, the boot partition
+  nothing checks, and checking your own export. The dice chapter says the
+  computer you check your rolls on learns your seed, and how to check on one
+  kept offline without leaving the rolls in shell history. Several claims are
+  narrower: the software supply chain is pinned rather than checked, keeping
+  keys in the daemon limits a compromised browser rather than stopping it, a
+  failed verification stops the daemon rather than showing on the lock screen,
+  three of the five verification checks need none of this project's tools,
+  a screen's body scrolls when it is longer than the panel, and the contact
+  form names the three services that handle a message.
 - **2026-12-19** The recovery drill restores each wallet from its words with no
   nullroute code: OpenSSL makes the seed and master key, Bitcoin Core derives
   every address and must match the device's receive and change addresses, and

@@ -140,6 +140,42 @@ export default async function Home() {
     .map((part) => ({ ...part, item: ITEM[part.part] }))
     .sort((a, b) => (a.item ?? 99) - (b.item ?? 99))
 
+  // Before you use it: the limits that change what a user does, near the top,
+  // where the specification's rows sit five screens down. Each says what to
+  // do, and links to the section that argues it.
+  const limits: readonly Row[] = [
+    {
+      term: 'Custody',
+      value: 'One key of several, never the only one',
+      body: 'Use it as one signer of a 2-of-3 or 3-of-5 quorum with devices from other makers. Keep the quorum’s descriptor with your words: the words alone do not rebuild a quorum.',
+      ...(await docCite('docs/THREAT-MODEL.md', 'what-nullroute-is')),
+    },
+    {
+      term: 'The card',
+      value: 'No secure element',
+      body: 'Anyone who copies the SD card is held back by your passphrase and Argon2id, and nothing else. Make the passphrase long.',
+      ...(await docCite('docs/THREAT-MODEL.md', 'out-of-scope')),
+    },
+    {
+      term: 'The screens',
+      value: 'A browser draws the review',
+      body: 'The keys stay in the signing daemon, but a compromised kiosk browser could show you a transaction other than the one being signed. In a quorum, each other signer shows you its own review.',
+      ...(await docCite('docs/THREAT-MODEL.md', 'assumptions-the-design-makes')),
+    },
+    {
+      term: 'Boot',
+      value: 'The boot partition is not checked',
+      body: 'dm-verity detects a changed system partition. Anyone who can rewrite the boot partition chooses the hash the lock screen shows, until a signed boot chain in phase 7.',
+      ...(await docCite('docs/INSTALL.md', 'verifying-before-you-flash-and-the-tiers')),
+    },
+    {
+      term: 'Recovery',
+      value: 'Check your own export before you fund it',
+      body: 'CI restores test wallets from their words in Bitcoin Core. Restore your wallet’s export in Core and compare the addresses, which takes a few minutes.',
+      ...(await docCite('docs/VERIFICATION.md', '5-recovering-without-nullroute')),
+    },
+  ]
+
   const spec: readonly Row[] = [
     {
       term: 'Network',
@@ -156,7 +192,7 @@ export default async function Home() {
     {
       term: 'Seed',
       value: 'SHA-256 of a hundred d6 rolls',
-      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it anywhere. The device can choose instead, and warns first that its choice cannot be checked by hand.',
+      body: 'The rolls as ASCII digits with no trailing newline, so printf and sha256sum reproduce it on a computer you keep offline. The device can choose instead, and warns first that its choice cannot be checked by hand.',
       ...(await docCite('docs/ENTROPY.md', 'mode-a-dice-only')),
     },
     {
@@ -256,7 +292,8 @@ export default async function Home() {
             <p className="hero-state">
               Pre-release and unaudited. It runs on your computer today and its card image boots in
               an emulator, QEMU; bring-up on a real Pi is next. Keep real money off it until it has
-              run on real hardware and someone other than the author has reviewed it.
+              run on real hardware and someone other than the author has reviewed it, and then use it
+              as one key of a multisig quorum, never the only one.
             </p>
             <div className="hero-cta">
               {/* The most concrete thing on offer: the whole device on your
@@ -313,7 +350,8 @@ export default async function Home() {
               The reference build from the front, in millimetres from Raspberry Pi&rsquo;s drawings,
               showing its lock screen. A, the two hashes on it at the panel&rsquo;s own size: the
               first is the root in the title block below, shortened to its first and last eight
-              characters.
+              characters. The second is a sample, because only a card image has a system partition
+              to hash.
             </figcaption>
           </figure>
         </div>
@@ -326,6 +364,45 @@ export default async function Home() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      {/* --- Before you use it ------------------------------------------ */}
+      <section className="sheet">
+        <SectionHead id="before" title="Before you use it">
+          <p>
+            Five limits that change what you should do with it.{' '}
+            <Link href={await docHref('docs/THREAT-MODEL.md', 'out-of-scope')} className="link">
+              The threat model
+            </Link>{' '}
+            lists the rest.
+          </p>
+        </SectionHead>
+        <table className="spec">
+          <thead>
+            <tr>
+              <th scope="col">Limit</th>
+              <th scope="col">What to do</th>
+              <th scope="col" className="spec-ref">
+                In full
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {limits.map((row) => (
+              <tr key={row.term}>
+                <th scope="row">{row.term}</th>
+                <td>
+                  <span className="spec-value">{row.value}</span>
+                  <span className="spec-detail">{row.body}</span>
+                </td>
+                <td className="spec-ref">
+                  <Link href={row.href}>{row.label}</Link>
+                  <span className="spec-ref-chapter">{`in ${row.chapter}`}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       {/* --- How it signs ----------------------------------------------- */}

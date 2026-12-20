@@ -1,9 +1,11 @@
 # Using the device
 
-The device is a fixed touchscreen with no cursor, no keyboard and no page
-scrolling: 800x480 on the 7 inch panel, and as narrow as 360 pixels in portrait
-on the 4 and 5 inch ones. Every screen is laid out to fit each supported panel,
-and a check fails the build when one does not.
+The device is a fixed touchscreen with no cursor and no keyboard: 800x480 on
+the 7 inch panel, and as narrow as 360 pixels in portrait on the 4 and 5 inch
+ones. On each supported panel every screen keeps its header and action bar in
+place and every control reachable, and a check fails the build when one does
+not. A body longer than the panel scrolls between them: the lock screen does on
+every panel, so its second hash and the build line can sit a swipe down.
 
 ## The shape of every screen
 
@@ -12,7 +14,7 @@ Three parts, always in the same places:
 | Part | Holds |
 | --- | --- |
 | Header | Where you are, and which wallet is open |
-| Body | What you are being asked to read |
+| Body | What you are being asked to read. It scrolls when it is longer than the panel |
 | Action bar | The way out, and the primary action |
 
 The action bar never scrolls away. The primary action is never focused by
@@ -52,9 +54,13 @@ and `package-lock.json`), which should match what you computed with
 `sha256sum MANIFEST.lock`. A published release hash will be a third to compare;
 nothing has been released yet. See [Verification](VERIFICATION.md).
 
-**If verification fails, the wallet will not load.** The refusal comes first,
-above the hash, naming the failed check and the file, and unlock is disabled.
-Only a status this screen recognises counts as a pass; anything else fails. A
+**If verification fails, the wallet will not load.** A report that is
+missing, stale or failing stops the signing daemon from starting, so the screen
+says it is not running and there is nothing to unlock; the daemon's log says
+why. If the daemon starts with a report this screen does not accept, the
+refusal comes first, above the hash, naming the failed check, and unlock is
+disabled. Only a status this screen recognises counts as a pass; anything else
+fails. A
 check with nothing to check here is not applicable: it does not block, is not
 counted as passed, and is named in the verdict. A device that reports no checks,
 or none that passed, has verified nothing and is refused. A device that passes
@@ -80,8 +86,9 @@ under Import.
 100 rolls of a six-sided die; 99 would be 255.911 bits, short of 256. The bit
 count is **truncated, never rounded**, so it never claims more entropy than you
 provided. One digit a hundred times is accepted, with a comment; the device does
-not discard your rolls. [Entropy and seeds](ENTROPY.md) has the encoding and a worked
-example to reproduce with `sha256sum` on any machine.
+not discard your rolls. [Entropy and seeds](ENTROPY.md) has the encoding, a worked
+example to reproduce with `sha256sum` on any machine, and how to check your own
+rolls without exposing them.
 
 **The device will roll for you** if asked, one at a time or the rest at once,
 from its own generator with the bias removed. The arithmetic stays checkable but

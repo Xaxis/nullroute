@@ -20,8 +20,8 @@ same offer with more assurance attached.
 That is the wrong answer. The right answer is that you should not have to take
 anyone's word for where your key came from. If you roll the dice, and the rule
 from the rolls the device shows you to the words it shows you is arithmetic you
-can repeat on any computer, then the device cannot lie to you about your seed
-without you being able to catch it.
+can repeat on a computer of your own, then the device cannot lie to you about
+your seed without you being able to catch it.
 
 Every mode below is judged against one question: can the user independently
 confirm that the seed on screen is the seed the inputs imply?
@@ -38,8 +38,10 @@ confirm that the seed on screen is the seed the inputs imply?
 | C | Machine only | No | Discouraged, refused unless acknowledged |
 | D | Import an existing BIP-39 mnemonic | Not applicable | For recovery |
 
-Mode A is the only mode where the device can be caught lying with a pocket
-calculator and a laptop. It is the default for that reason.
+Mode A is the only mode where you can catch the device lying, with
+`sha256sum` and a BIP-39 tool on a computer kept offline
+([Checking your own rolls](#checking-your-own-rolls)). It is the default for
+that reason.
 
 **Mode A' is not Mode A.** The device will roll for you, one at a time or the
 rest in one go, and the digit string it produces hashes exactly as a hand-rolled
@@ -200,6 +202,34 @@ You can confirm the mnemonic step against any offline BIP-39 tool. The entropy
 to mnemonic conversion is plain BIP-39 with no nullroute-specific behaviour, and
 that is deliberate: see INV-INTEROP-1 in the threat model. Nothing about how the
 seed was generated is needed to recover it.
+
+### Checking your own rolls
+
+**The computer you check on learns your seed.** Your rolls are the seed:
+anyone who sees the digit string can rebuild your words. So check on a computer
+that stays offline: boot a live USB system without persistence, with networking
+switched off before it starts, copy an offline BIP-39 tool onto it beforehand,
+and power it off when you are done. Never check on your everyday computer, a
+phone, or a website.
+
+Type the rolls where the shell does not keep them. Run this on its own, then
+type the rolls and press Enter. Nothing appears as you type, and the line is
+not written to the shell's history:
+
+```console
+$ read -rs R
+```
+
+Then count them, hash them, and forget them:
+
+```console
+$ printf '%s' "$R" | wc -c
+$ printf '%s' "$R" | sha256sum
+$ unset R
+```
+
+The count is the number of rolls you made. Give the hash to the BIP-39 tool as
+entropy, and compare the 24 words it shows with the device's.
 
 ### Pattern warnings
 

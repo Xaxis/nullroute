@@ -182,8 +182,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <p className="max-w-[88ch]">
                 This website counts visits, without cookies: each page view sends the page, the
                 referring site, your browser and device type, and how long and how far the page was
-                read. Your IP address makes a daily anonymous count and a rough location and is
-                never stored. Open any page with <code className="code">?ov_ignore=1</code> to stop
+                read. Your IP address is used only to count each day&rsquo;s visitors and to find a
+                rough location, and is never stored. Open any page with <code className="code">?ov_ignore=1</code> to stop
                 counting this browser. The device has no analytics: its frontend can reach nothing
                 but its own daemon (<span className="whitespace-nowrap">INV-NET-3</span>).
               </p>

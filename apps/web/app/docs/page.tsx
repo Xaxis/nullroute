@@ -25,7 +25,7 @@ export default async function DocsHome() {
     },
     {
       title: 'Get a card for a Pi',
-      body: 'Download an unsigned image the automated build made and booted in an emulator, or build your own.',
+      body: 'Take an unsigned image from CI, which needs a GitHub login and keeps each one 14 days, or build your own.',
       href: await docHref('docs/INSTALL.md', 'a-card-from-ci-for-bring-up'),
     },
     {
