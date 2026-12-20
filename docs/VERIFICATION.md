@@ -1,8 +1,11 @@
 # Verifying nullroute
 
 This document is for someone who does not trust this project and should not
-have to. It shows how to check, yourself, that a nullroute device runs the code
-it claims to, and that the code does what its specifications say. No step
+have to. It shows what you can check yourself: that the source builds to the
+manifest root a device reports, that the code passes the tests bound to its
+specifications, that a signature hides nothing, and that your coins do not
+depend on this project. Each check says what it cannot show, and none of them
+proves what a running device runs: a device reports its own root. No step
 needs a nullroute tool: each has an equivalent using coreutils and a Bitcoin
 Core node.
 
@@ -11,15 +14,15 @@ Core node.
 ## The five things you can check
 
 Five checks you can run without trusting this project, from the build to a
-recovery in other software, and what each one catches.
+recovery in other software: what each one catches, and what it does not.
 
-| What | How | Catches |
-| --- | --- | --- |
-| The build matches the source | Reproduce it and compare hashes | Build tampering, a backdoored release binary |
-| The device runs that build | Compare the lock screen root hash | A swapped or reflashed device |
-| The code matches its specs | `make verify` and read the report | Code that quietly stopped doing what it documents |
-| A signature hides nothing | Recompute it from the seed | Key exfiltration through nonce grinding |
-| Your funds do not depend on us | Recover in Bitcoin Core | Lock-in, and nullroute disappearing |
+| What | How | Catches | Does not catch |
+| --- | --- | --- | --- |
+| The build matches the source | Reproduce it and compare hashes | Build tampering, a backdoored release binary | A flaw in the source itself |
+| The device reports that build | Compare the lock screen root hash | A device swapped or reflashed by accident, or crudely | A build changed to show the expected root; only a signed boot chain closes that, and it is not built |
+| The code passes its specs' tests | `make verify` and read the report | Code that quietly stopped doing what it documents | A test too weak to notice, or a spec that is wrong |
+| A signature hides nothing | Recompute it from the seed | Key exfiltration through nonce grinding | A signature you did not check, or a leak through anything but the signature |
+| Your funds do not depend on us | Recover in Bitcoin Core | Lock-in, and nullroute disappearing | A seed that was weak or seen when it was made |
 
 The last is the most important, and the one people skip.
 
@@ -298,7 +301,7 @@ would put a green tick beside the claim that someone's funds are recoverable.
 
 Run it yourself with `make test-recovery-drill` against a local regtest node.
 If you cannot reproduce this by hand, that is a security report, not a support
-question: see [SECURITY.md](../SECURITY.md).
+question: see the [security policy](../SECURITY.md).
 
 ---
 
@@ -320,9 +323,10 @@ application and cannot bootstrap trust in what runs it.
 **It does not verify the hardware.** We check the software supply chain. We
 cannot check that your Pi is a real Pi.
 
-**It does not prove the specs are the right specs.** `make verify` proves the
-code does what the specifications say. Whether they describe a secure design is
-for human review, which the readable spec format exists to allow.
+**It does not prove the specs are the right specs.** `make verify` shows that
+every invariant in the specifications is bound to a test that passed. Whether
+those tests are enough, and whether the specifications describe a secure
+design, is for human review, which the readable spec format exists to allow.
 
 **It does not prove the dependencies are correct.** Cross-checking against an
 independent implementation catches disagreement, not both being wrong the same
@@ -580,7 +584,7 @@ image goes through the same verifiers via `make verify-image` and
 ## Reporting a verification failure
 
 If any check in this document fails, treat it as a security issue and report
-it privately. See [SECURITY.md](../SECURITY.md).
+it privately. See the [security policy](../SECURITY.md).
 
 Include the commit, the root hash you computed, the root hash the device
 displayed, and the exact commands you ran.

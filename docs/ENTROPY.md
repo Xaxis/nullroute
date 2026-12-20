@@ -71,7 +71,7 @@ To reach a full 256 bits of entropy you need:
 **nullroute requires 100 rolls and refuses to proceed with fewer.**
 
 Note that 99 rolls gives 255.911 bits, which is short of 256. Some
-documentation (including an earlier draft of this project's own brief) states
+documentation (including an early draft of this project's own design) states
 that 99 rolls is sufficient. It is not, by 0.089 bits. The shortfall is small
 enough to be academically irrelevant and large enough that a project whose whole
 claim is checkable arithmetic should not round in its own favour. The device
@@ -136,7 +136,10 @@ with its own entropy, hashes differently and is not reproducible here at all.
 
 **Do not use this seed. It is a public demonstration sequence, so anyone can
 spend what is sent to it.** It exists so you can confirm your copy of
-nullroute computes what it claims to compute.
+nullroute computes what it claims to compute. It catches a bug or a wrong
+build. A build written to cheat could recognise this public sequence, pass it,
+and still cheat on your own rolls, which is why the rule is published for you
+to check against the rolls you actually make.
 
 The 100 rolls, `123456` repeated:
 

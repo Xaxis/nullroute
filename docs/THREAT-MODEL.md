@@ -612,7 +612,7 @@ second package.
 **Tier 1, the signer** (`packages/core`, `packages/daemon`, `packages/ui`) is
 small on purpose. Every parser and every branch that runs near a private key is
 a place where a bug becomes a loss. This tier is verified to the standard
-described in [VERIFICATION.md](VERIFICATION.md), and it is what a default build contains.
+described in [Verification](VERIFICATION.md), and it is what a default build contains.
 
 **Tier 2, the wallet layer** (`packages/wallet`) adds UTXO tracking, coin
 control, and transaction construction. It roughly doubles the code on the
@@ -732,5 +732,5 @@ does not keep.
 
 ## Reporting a vulnerability
 
-Report it privately, as [SECURITY.md](../SECURITY.md) describes. Please do not
+Report it privately, as the [security policy](../SECURITY.md) describes. Please do not
 open a public issue for anything that affects key material or signing.

@@ -5,8 +5,11 @@ import type { Phase, PhaseState } from '../lib/status'
  * own words, so "Complete, except tier 0 signing and publishing" is never
  * rounded up to "Complete" on its way to the site.
  */
+// Complete is ink, not green. Green read as proven, and a phase is complete in
+// software: bring-up on a Pi is the next milestone, and some of what phase 1
+// contains, the lock screen on its panel, waits on it.
 const TONE: Record<PhaseState, { className: string; label: string }> = {
-  complete: { className: 'bg-verify-line border-verify-line', label: 'Complete' },
+  complete: { className: 'bg-ink border-ink', label: 'Complete' },
   partial: { className: 'bg-signal border-signal', label: 'Complete with exceptions' },
   'not-started': { className: 'bg-transparent border-muted', label: 'Not started' },
 }

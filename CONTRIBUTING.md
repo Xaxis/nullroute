@@ -276,7 +276,7 @@ boundaries. If a defence is partial, say which part.
 
 ## Reporting security issues
 
-Do not open a public issue. See [SECURITY.md](SECURITY.md).
+Do not open a public issue. See the [security policy](SECURITY.md).
 
 ---
 

@@ -95,6 +95,10 @@ function changedBy(findings: readonly Finding[]): string {
 
 export default async function ProfilePage() {
   const profile = readProfile()
+  const ours = profile.results.reduce(
+    (n, r) => ({ pass: n.pass + r.pass, known: n.known + r.known, fail: n.fail + r.fail }),
+    { pass: 0, known: 0, fail: 0 }
+  )
   const hrefs = await requirementHrefs()
   const fullText = await docHref('spec/signer-profile.md')
   const kit = await docHref('conformance/README.md')
@@ -224,7 +228,8 @@ export default async function ProfilePage() {
         <SectionHead id="conformance-title" title="nullroute against the profile">
           <p>
             nullroute is held to the profile as one implementation among others, not as its
-            reference. Most requirements are met; the rest wait on hardware or a manual procedure.
+            reference. By its own tests most requirements are met; the rest wait on hardware or a
+            manual procedure.
           </p>
         </SectionHead>
         <div className="sheet-body">
@@ -266,7 +271,7 @@ export default async function ProfilePage() {
                     {/* Colour only a count that has something in it: a green or
                         amber zero reads as a result. */}
                     <td
-                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.met === 0 ? 'text-muted' : 'text-verify'}`}
+                      className={`px-4 py-3 max-sm:px-2 text-right font-mono tabular-nums ${area.met === 0 ? 'text-muted' : 'text-ink'}`}
                     >
                       {area.met}
                     </td>
@@ -327,11 +332,16 @@ export default async function ProfilePage() {
               the notes say how each column was made, and above the table
               they put it a screen further down. */}
           <div className="sheet-aside max-lg:order-last">
+            {/* nullroute is a sentence here, not a column. It was written
+                against these vectors, and beside other signers' results its
+                column read as the author's kit scoring the author however it
+                was drawn: last, muted, and labelled. */}
             <p>
-              nullroute is this build&rsquo;s <code className="code">make conformance</code>. It was
-              built against these vectors, so its column is a regression check, not evidence that it
-              meets the profile: the requirements it does not fully meet are listed above, and no
-              vector covers most of them.
+              This build&rsquo;s <code className="code">make conformance</code> passes{' '}
+              {`${String(ours.pass)} of ${String(profile.caseCount)}${ours.known > 0 ? `, ${String(ours.known)} known` : ''}${ours.fail > 0 ? `, ${String(ours.fail)} failing` : ''}`}
+              . nullroute was written against these vectors, so that is a regression check, not a
+              score, and it has no column beside signers that were not. The requirements it does not
+              fully meet are listed above, and no vector covers most of them.
             </p>
             {profile.others.map((o) => (
               <p key={o.label}>

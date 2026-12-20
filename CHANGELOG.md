@@ -15,6 +15,12 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** The verification chapter says what each of its five checks
+  does not catch, and no longer says you can check what a running device runs.
+  The status page says the spec system binds invariants to passing tests, not
+  that it proves the code, and that one review is not an audit. On the signer
+  profile, nullroute's own conformance run is a sentence beside the results,
+  not a column among other signers'.
 - **2026-12-19** The install chapter says what `make dev` opens on: the lock
   screen with your checkout's manifest root, no dm-verity mapping, and the way
   to a first wallet.

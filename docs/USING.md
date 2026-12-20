@@ -50,7 +50,7 @@ It shows the **manifest root hash**, the SHA-256 of a `sha256sum` listing of
 the device's own code (`packages/`, `spec/`, `provisioning/`, `package.json`
 and `package-lock.json`), which should match what you computed with
 `sha256sum MANIFEST.lock`. A published release hash will be a third to compare;
-nothing has been released yet. See [VERIFICATION.md](VERIFICATION.md).
+nothing has been released yet. See [Verification](VERIFICATION.md).
 
 **If verification fails, the wallet will not load.** The refusal comes first,
 above the hash, naming the failed check and the file, and unlock is disabled.
@@ -79,7 +79,7 @@ under Import.
 100 rolls of a six-sided die; 99 would be 255.911 bits, short of 256. The bit
 count is **truncated, never rounded**, so it never claims more entropy than you
 provided. One digit a hundred times is accepted, with a comment; the device does
-not discard your rolls. [ENTROPY.md](ENTROPY.md) has the encoding and a worked
+not discard your rolls. [Entropy and seeds](ENTROPY.md) has the encoding and a worked
 example to reproduce with `sha256sum` on any machine.
 
 **The device will roll for you** if asked, one at a time or the rest at once,
@@ -153,7 +153,7 @@ spend. A large enough quantum computer could work on a key from then on, and
 neither kind protects anything once you have handed out the descriptor or xpub,
 which reveal every key in the wallet. **Export** says this under the script
 type you pick.
-[THREAT-MODEL.md](THREAT-MODEL.md#quantum-computers) says what that means and
+[The threat model](THREAT-MODEL.md#quantum-computers) says what that means and
 what it does not.
 
 ## Signing a transaction
@@ -517,7 +517,7 @@ address proves nothing.
 proof carries it, and anyone with a legacy signature and its message recovers
 it. Those addresses otherwise keep the key hidden until you spend from them, so
 the review says so before you sign. A taproot address is its key already.
-[THREAT-MODEL.md](THREAT-MODEL.md#where-your-public-keys-become-known) says why
+[The threat model](THREAT-MODEL.md#where-your-public-keys-become-known) says why
 that matters.
 
 **Read the message before you sign it.** If somebody else chose the string and

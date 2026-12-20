@@ -240,21 +240,23 @@ export default async function Home() {
                 could not hold; the counts are in the specification's Checked
                 by row, beside their unit. */}
             <p className="hero-lead">
-              It will not start unless the build it runs passed verification, and before it asks for
-              a passphrase it shows a hash over its source that you can recompute with{' '}
+              An unmodified build will not start unless its own verification passed, and before it
+              asks for a passphrase it shows a hash over its source that you can recompute with{' '}
               <code className="code">sha256sum</code>. The device reports that hash itself, so it
               catches an accident or a crude substitution, not a replaced build.
             </p>
             <p className="hero-lead hero-lead--next">
               Off-the-shelf parts, roughly {cost}, nothing to solder. Its image has no network
-              drivers or firmware, so transactions cross to it and back as QR codes.
+              drivers or firmware, and transactions cross to it and back as QR codes. The
+              board&rsquo;s radio chip is still there, so anyone who can rewrite the card can put
+              the drivers back.
             </p>
             {/* Before the buttons, in ink: what a stranger needs to know
                 before following any of them. */}
             <p className="hero-state">
-              Pre-release and unaudited. It runs on your computer today and its card boots under
-              QEMU; Pi bring-up is next. Keep real money off it until it has run on real hardware
-              and someone other than the author has reviewed it.
+              Pre-release and unaudited. It runs on your computer today and its card image boots in
+              an emulator, QEMU; bring-up on a real Pi is next. Keep real money off it until it has
+              run on real hardware and someone other than the author has reviewed it.
             </p>
             <div className="hero-cta">
               {/* The most concrete thing on offer: the whole device on your
@@ -481,8 +483,8 @@ export default async function Home() {
               releases are planned, not built.
             </p>
             <p>
-              The five checks the lock screen counts are the device checking itself. The ones below
-              are yours, and need nothing from this project but its source.
+              The lock screen&rsquo;s five self-checks are the device checking itself. The ones
+              below are yours, and need nothing from this project but its source.
             </p>
             <p className="sheet-links">
               <Link

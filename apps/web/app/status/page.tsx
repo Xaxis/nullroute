@@ -58,9 +58,9 @@ const NEXT: readonly { title: string; proves: string; changes: string }[] = [
   {
     title: 'An outside review of the code that holds keys',
     proves:
-      'That somebody other than the author has read the entropy, derivation, review and signing paths and the specs they are held to. The spec system proves the code matches its specs; only a reviewer can say the specs are right.',
+      'That somebody other than the author has read the entropy, derivation, review and signing paths and the specs they are held to. The spec system checks that every invariant is bound to a passing test; only a reviewer can say the tests are enough and the specs are right.',
     changes:
-      'The word "unaudited" comes off this site when the review and its fixes are published.',
+      'The site names the reviewer and links the report and its fixes. One review is not an audit, so the word "unaudited" stays until a scoped audit is published.',
   },
   {
     title: 'A first tagged release',
