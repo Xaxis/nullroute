@@ -544,6 +544,19 @@ body {
   font-size: 0.8125rem;
   line-height: 1.65;
 }
+/* An invariant id (rehypeInvariantLinks), linked to its statement and tests.
+   Quieter than a link in a sentence, because a page can cite a dozen; whole,
+   like the identifiers below. */
+.prose-doc a.inv {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--muted);
+}
+.prose-doc a.inv:hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
 /* An identifier kept whole (rehypeUnbrokenIds): BIP-39, never "BIP-" and "39". */
 .prose-doc .nb {
   white-space: nowrap;

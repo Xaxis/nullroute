@@ -116,22 +116,23 @@ export function rehypeRequirementAnchors() {
 }
 
 /**
- * Keep hyphenated identifiers on one line: BIP-39, INV-PROV-18, SP-REV-15,
- * a 64-byte value. Broken at the hyphen, "BIP-" ended one line and "39"
+ * Keep hyphenated identifiers on one line: BIP-39, SHA-256, INV-PROV-18,
+ * SP-REV-15, a 64-byte value. Broken at the hyphen, "BIP-" ended one line and "39"
  * began the next, which reads as two things. Each match is wrapped in a span
  * that does not wrap; the text is unchanged, so search and copy see the same
  * characters. Text inside code and pre is left alone: it is already set.
  */
 const UNBROKEN =
-  /\b(?:(?:BIP|SLIP|RFC|CVE)-\d+|(?:INV|SP)-[A-Z]+-\d+|\d+-(?:bit|bits|byte|bytes|word|words))\b/g
+  /\b(?:(?:BIP|SLIP|RFC|CVE|SHA)-\d+|(?:INV|SP)-[A-Z]+-\d+|\d+-(?:bit|bits|byte|bytes|word|words))\b/g
 
 export function rehypeUnbrokenIds() {
   return (tree: Root): void => {
     visit(tree, 'element', (node: Element) => {
       if (node.tagName === 'code' || node.tagName === 'pre') return 'skip'
-      // A span this made: its text matches again, and wrapping it again never ends.
+      // A span this made, whose text matches again and would be wrapped
+      // without end, or an invariant link, which does not wrap already.
       const cls = node.properties.className
-      if (node.tagName === 'span' && Array.isArray(cls) && cls.includes('nb')) return 'skip'
+      if (Array.isArray(cls) && (cls.includes('nb') || cls.includes('inv'))) return 'skip'
       const next: ElementContent[] = []
       let changed = false
       for (const child of node.children) {
@@ -147,6 +148,55 @@ export function rehypeUnbrokenIds() {
             type: 'element',
             tagName: 'span',
             properties: { className: ['nb'] },
+            children: [{ type: 'text', value: m[0] }],
+          })
+          last = at + m[0].length
+          changed = true
+        }
+        if (last === 0) next.push(child)
+        else if (last < child.value.length)
+          next.push({ type: 'text', value: child.value.slice(last) })
+      }
+      if (changed) node.children = next
+      return undefined
+    })
+  }
+}
+
+/**
+ * Link every invariant id in the prose to where it is defined.
+ *
+ * `hrefOf` says where; it throws for an id defined nowhere, because a
+ * citation of nothing is a claim nothing backs, and returns undefined where
+ * a link would only point at the page it is on. Ids inside code, pre or an
+ * existing link are left alone. The link carries `inv`, so it reads quieter
+ * than a link in a sentence: a page can cite a dozen.
+ */
+const INVARIANT = /\bINV-[A-Z]+-\d+\b/g
+
+export function rehypeInvariantLinks(options: {
+  readonly hrefOf: (id: string) => string | undefined
+}) {
+  return (tree: Root): void => {
+    visit(tree, 'element', (node: Element) => {
+      if (node.tagName === 'code' || node.tagName === 'pre' || node.tagName === 'a') return 'skip'
+      const next: ElementContent[] = []
+      let changed = false
+      for (const child of node.children) {
+        if (child.type !== 'text') {
+          next.push(child)
+          continue
+        }
+        let last = 0
+        for (const m of child.value.matchAll(INVARIANT)) {
+          const href = options.hrefOf(m[0])
+          if (href === undefined) continue
+          const at = m.index
+          if (at > last) next.push({ type: 'text', value: child.value.slice(last, at) })
+          next.push({
+            type: 'element',
+            tagName: 'a',
+            properties: { href, className: ['inv'] },
             children: [{ type: 'text', value: m[0] }],
           })
           last = at + m[0].length

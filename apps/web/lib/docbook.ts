@@ -9,7 +9,13 @@ import rehypeStringify from 'rehype-stringify'
 import { visit } from 'unist-util-visit'
 import type { Element, ElementContent, Root, RootContent } from 'hast'
 import { DOCS, GROUPS, type DocGroup, type DocMeta } from './docs'
-import { rehypeRequirementAnchors, rehypeTables, rehypeUnbrokenIds } from './markdown'
+import { invariantHomes } from './invariants'
+import {
+  rehypeInvariantLinks,
+  rehypeRequirementAnchors,
+  rehypeTables,
+  rehypeUnbrokenIds,
+} from './markdown'
 import { readRepoFile } from './repo'
 import { repoBlobUrl } from './site'
 
@@ -175,6 +181,23 @@ async function parse(meta: DocMeta): Promise<Parsed> {
     .use(rehypeSlug)
     .use(rehypeTables)
   if (meta.requirements === true) pipeline.use(rehypeRequirementAnchors)
+  // A relative link, so rewriteLinks resolves it to the page the table is on
+  // the same way it resolves a link written in the file.
+  const homes = invariantHomes()
+  const table = `${posix.relative(posix.dirname(meta.file), 'docs/THREAT-MODEL.md')}#invariants`
+  pipeline.use(rehypeInvariantLinks, {
+    hrefOf: (id: string): string | undefined => {
+      const home = homes.get(id)
+      if (home === undefined) {
+        throw new Error(
+          `${meta.file}: cites ${id}, which no spec file, provisioning profile or threat model row defines`
+        )
+      }
+      if (home.kind === 'file') return home.url
+      // The table itself: a link from a row to the table it is in goes nowhere.
+      return meta.file === 'docs/THREAT-MODEL.md' ? undefined : table
+    },
+  })
   // After the anchors: they link a table cell whose only child is the bare id,
   // and a span around it first left 68 requirement cells unlinked.
   pipeline.use(rehypeUnbrokenIds)

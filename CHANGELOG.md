@@ -15,6 +15,10 @@ status and home pages.
 
 ## December 2026
 
+- **2026-12-19** On nullroute.diy every invariant id the docs cite links to
+  where it is defined: the line in its spec file, which lists its tests, its
+  provisioning profile, or the threat model's table. The site does not build
+  if a page cites an id that nothing defines.
 - **2026-12-19** Signing a transaction opens with the five steps from your
   wallet software to a broadcast, and the verification chapter gives the build
   price the README does, roughly $180 to $200, where it still said under
