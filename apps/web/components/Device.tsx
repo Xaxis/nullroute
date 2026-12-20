@@ -43,7 +43,7 @@ export function checkedScreens(has: (specId: string) => boolean): readonly Scree
 const SCREENS: readonly Screen[] = [
   {
     file: 'lock',
-    caption: 'Two hashes, before the PIN',
+    caption: 'Two hashes, before the passphrase',
     detail:
       'The manifest root of the application, and the dm-verity root the kernel is checking every block of the root filesystem against, read from the live device-mapper table rather than from the card. Compare the first against your own build. The manifest root here is this build’s; the dm-verity root is a sample, because only the image build makes one.',
     specs: ['ui.screens.lock'],

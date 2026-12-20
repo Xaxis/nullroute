@@ -245,7 +245,8 @@ export function SourceNote({ chapter }: { chapter: Chapter }) {
       >
         {chapter.meta.file}
       </a>
-      , the same bytes that ship with the code. Its SHA-256:
+      , the file in the repository. Documentation is outside the manifest root the device shows. Its
+      SHA-256:
       <Hash value={chapter.digest} className="mt-1.5 text-body" />
     </p>
   )

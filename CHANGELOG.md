@@ -15,11 +15,17 @@ status and home pages.
 
 ## December 2026
 
-- **2026-12-19** The signer profile asks other signers what nullroute already
-  does: say before a message signature that the proof gives away a key its
-  address keeps off chain (SP-SIG-2), and say beside an xpub, descriptor or
-  quorum export that whoever holds it can work out every public key it covers
-  (SP-TX-8). Both are what a quantum computer would need.
+- **2026-12-19** nullroute.diy says what the boot check is: the device will
+  not start unless its build passed verification, and the hash it shows is its
+  own report, which catches an accident and not a replaced build. The page
+  names the commit its manifest root belongs to, and a deploy without one is
+  refused. The status page no longer says the browser sees only public data,
+  and the threat model says a compromised browser could draw a false review.
+- **2026-12-19** The signer profile asks other signers to say when a message
+  proof or an export gives keys away. Before a message signature, the proof
+  gives away a key its address keeps off chain (SP-SIG-2); beside an xpub,
+  descriptor or quorum export, whoever holds it can work out every public key
+  it covers (SP-TX-8). Both are what a quantum computer would need.
 - **2026-12-19** Every amount on the transaction review stays on one line, on
   every panel (INV-UI-126). On the 5 inch portrait panel each output's amount
   broke after its fifth decimal, "0.00250" over "000", which reads as two

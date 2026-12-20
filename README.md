@@ -7,13 +7,13 @@
 
 An air-gapped Bitcoin signing device you build from a Raspberry Pi. You roll
 100 dice, it turns them into a seed by a rule you can repeat with `sha256sum`,
-and before it asks for a PIN it shows one hash over all of its own code, for
+and before it asks for a passphrase it shows a hash over its own source, for
 you to compare with your own build.
 
 > **Pre-1.0 and unaudited, with hardware bring-up on a Raspberry Pi 5 and a Pi 4 next.
 > Keep real money off it until both are done.** See [Status](#status).
 
-<img src="apps/web/public/device/lock.png" alt="The lock screen, showing the manifest root before a PIN is entered" width="800">
+<img src="apps/web/public/device/lock.png" alt="The lock screen, showing the manifest root before a passphrase is entered" width="800">
 
 ## Run it in three commands
 
@@ -66,7 +66,7 @@ Every step here uses tools that are not ours. This is the part that makes
 nullroute different, so it is worth doing once.
 
 ```console
-$ sha256sum -c MANIFEST.lock   # every source file matches
+$ sha256sum -c MANIFEST.lock   # every file under the manifest roots matches
 $ sha256sum MANIFEST.lock      # the number the device shows at boot
 ```
 
@@ -165,9 +165,9 @@ You do **not** need a network connection on the device, ever. That is the point.
 Read [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) before trusting this with
 anything. The headlines:
 
-**No secure element.** Your keys are encrypted with a key derived from your PIN
+**No secure element.** Your keys are encrypted with a key derived from your passphrase
 and that is the entire physical defence. Someone holding your SD card is limited
-only by how good your PIN is. A Coldcard or a BitBox02 is genuinely better on
+only by how good your passphrase is. A Coldcard or a BitBox02 is genuinely better on
 this specific point, which is exactly why the recommended setup puts one of them
 next to nullroute in a quorum.
 

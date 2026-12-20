@@ -27,7 +27,7 @@ const HELP: readonly (readonly [string, string])[] = [
   ],
   [
     'Read the code that holds keys',
-    'packages/core and the signing paths in packages/daemon are small on purpose. Read them against their specs and open an issue where a spec is wrong, not only where the code is.',
+    'packages/core and the signing paths in packages/daemon are where the keys are. Read them against their specs and open an issue where a spec is wrong, not only where the code is.',
   ],
   [
     'Bring up a board',
@@ -111,11 +111,13 @@ export default function AboutPage() {
       <section className="sheet" id="stops" aria-labelledby="stops-title">
         <SectionHead id="stops-title" title="Your funds if the project stops">
           <p>
-            Nothing happens to them. A wallet here is a BIP-39 mnemonic and a canonical BIP-380
-            descriptor, and that is a rule rather than a habit: a feature that would make funds
-            recoverable only by nullroute is forbidden (INV-INTEROP-1). The recovery drill restores
-            and spends single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C>{' '}
-            and taproot with Bitcoin Core alone, on every push to <C>main</C>.
+            Nothing happens to them, as long as you keep what any wallet needs: the mnemonic, and
+            for a quorum its descriptor as well, since the seeds alone do not say who the other
+            cosigners were. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor,
+            and that is a rule rather than a habit: a feature that would make funds recoverable only
+            by nullroute is forbidden (INV-INTEROP-1). The recovery drill restores and spends
+            single-key wallets in all four script types and 2-of-3 quorums in <C>wsh</C> and taproot
+            with Bitcoin Core alone, on every push to <C>main</C>.
           </p>
           <p>
             The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}

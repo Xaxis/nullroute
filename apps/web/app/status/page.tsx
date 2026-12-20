@@ -83,11 +83,11 @@ const NOT_COVERED: readonly (readonly [string, string])[] = [
   ],
   [
     'The boot partition is not covered',
-    'dm-verity detects modification of the system partition and does not prevent it. An attacker who rewrites the boot partition supplies their own root hash. A signed boot chain closes that in phase 7, last on purpose, because it burns one-time fuses.',
+    'dm-verity detects modification of the system partition and does not prevent it. An attacker who rewrites the boot partition supplies their own root hash. A signed boot chain closes that in phase 7, last because it burns one-time fuses.',
   ],
   [
     'The browser is the weakest part',
-    'The screens run in a Chromium kiosk, so trust is kept out of them: the daemon holds the keys, and the screens see only public data and transactions.',
+    'The screens run in a Chromium kiosk. The daemon holds the keys and hands the screens public data and transactions, with three exceptions you ask for: the mnemonic once at setup, a child mnemonic, and a backup sealed under your passphrase. Keeping keys in the daemon stops key theft through the browser. It does not stop a compromised browser from drawing a review that is not the transaction being signed.',
   ],
   [
     'Side channels and physical attack',
@@ -147,9 +147,10 @@ export default function StatusPage() {
       <section className="sheet" id="next" aria-labelledby="next-title">
         <SectionHead id="next-title" title="What comes next">
           <p>
-            This device fully meets {profile.conformance.length - open} of the profile&rsquo;s{' '}
-            {profile.conformance.length} requirements. Most of the other {open} wait on the board or
-            a manual check.{' '}
+            By its own tests the software meets {profile.conformance.length - open} of the
+            profile&rsquo;s {profile.conformance.length} requirements; met means a bound test
+            passes, not that a Pi has shown it, and Pi bring-up is next. Most of the other {open}{' '}
+            wait on the board or a manual check.{' '}
             <Link href="/profile#conformance" className="link">
               Which ones, and why
             </Link>
@@ -246,8 +247,8 @@ export default function StatusPage() {
             <Link href="/docs/threat-model" className="link">
               threat model
             </Link>
-            , and it is long on purpose. If a limit there is understated, that is worth reporting:
-            overclaiming in the threat model is itself a security bug here.
+            , and it is long. If a limit there is understated, that is worth reporting: overclaiming
+            in the threat model is itself a security bug here.
           </p>
         </SectionHead>
         <div className="sheet-body">

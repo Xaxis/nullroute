@@ -131,7 +131,7 @@ export default async function ProfilePage() {
             rel="noopener noreferrer"
             className="sheet-link"
           >
-            Argue with it <span aria-hidden="true">&#8599;</span>
+            Open an issue <span aria-hidden="true">&#8599;</span>
           </a>
         </div>
       </PageHead>
@@ -194,8 +194,8 @@ export default async function ProfilePage() {
       <section className="sheet" id="positions" aria-labelledby="positions-title">
         <SectionHead id="positions-title" title="Positions others may reject">
           <p>
-            A profile nobody has argued with is not yet worth adopting. These are the positions
-            people who build signers and coordinators may reasonably dispute.
+            These are the positions people who build signers and coordinators may reasonably
+            dispute.
           </p>
         </SectionHead>
         <div className="sheet-body">

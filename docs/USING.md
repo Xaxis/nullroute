@@ -46,8 +46,9 @@ descriptor, character for character, and the coordinator imports the bundle.
 
 ## The lock screen
 
-It shows the **manifest root hash**, a SHA-256 over every source file in
-`sha256sum` format, which should match what you computed with
+It shows the **manifest root hash**, the SHA-256 of a `sha256sum` listing of
+the device's own code (`packages/`, `spec/`, `provisioning/`, `package.json`
+and `package-lock.json`), which should match what you computed with
 `sha256sum MANIFEST.lock`. A published release hash will be a third to compare;
 nothing has been released yet. See [VERIFICATION.md](VERIFICATION.md).
 
@@ -69,8 +70,9 @@ when asked to prove it is the device you built.
 
 ## Making a wallet
 
-Three ways to get a seed, and they are not equivalent. The setup screen says
-which is which.
+Three ways to make a new seed, and they are not equivalent; the setup screen
+says which is which. Bringing in a mnemonic you already have is the fourth,
+under Import.
 
 ### Dice
 
@@ -101,7 +103,10 @@ Shown once. You cannot continue until you tick that you wrote them down.
 
 ### The passphrase
 
-Protects the copy of the seed stored on this device. It is asked for twice,
+Protects the copy of the seed stored on this device. It is not a BIP-39
+passphrase: it changes no key, and opens nothing but this device's stored
+copy. (A BIP-39 passphrase, which does change the keys, is in
+[Entropy and seeds](ENTROPY.md#passphrases).) It is asked for twice,
 because a wallet sealed under a typo cannot be opened. You may skip it; the screen says that a wallet held
 only in memory is gone at the next reboot.
 

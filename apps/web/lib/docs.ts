@@ -52,6 +52,12 @@ export const DOCS: readonly DocMeta[] = [
     sectionSummaries: {
       'running-it-on-your-computer':
         'The device’s own interface in a browser window, from a clone of the source and four commands. Needs Node 24 and git.',
+      'what-you-need':
+        'A Pi 5, 4, 3B, 3B+ or Zero 2 W, the official 7 inch panel, Touch Display 2 or a HyperPixel 4.0, and a USB webcam. The image has no radio drivers.',
+      'what-the-device-does-at-boot':
+        'Six steps from firmware to lock screen, with nothing to type: dm-verity mounts the system read only, the daemon checks its verification report, and Chromium draws the lock screen.',
+      'verifying-before-you-flash-and-the-tiers':
+        'Tier 0 is three checks of your own: build the image twice and compare, check it against SHA256SUMS, and read the card back. Tier 1 detects a modified system partition and does not prevent it.',
     },
   },
   {
@@ -69,6 +75,12 @@ export const DOCS: readonly DocMeta[] = [
     group: 'Use it',
     summary:
       'How dice become a seed, byte for byte, with a worked example you can reproduce with sha256sum.',
+    sectionSummaries: {
+      'why-this-document-exists':
+        'Every step from dice to words is published, so you can recompute a seed on another machine with sha256sum and any BIP-39 tool.',
+      references:
+        'The standards this chapter relies on: HKDF (RFC 5869), BIP-39, BIP-32 and SHA-256 (FIPS 180-4).',
+    },
   },
   {
     slug: 'threat-model',
@@ -78,6 +90,8 @@ export const DOCS: readonly DocMeta[] = [
     summary:
       'What the device defends against, what it only mitigates, and what it cannot do, the air gap included.',
     sectionSummaries: {
+      'out-of-scope':
+        'No secure element: a copied card is held back by your passphrase and Argon2id alone. Also out: secure erasure, physical and side channel attacks, an image tampered with before first boot, evil maid without secure boot, malicious hardware, and your own operational security.',
       'partially-in-scope-mitigated-but-do-not-rely-on-it':
         'Device substitution, a device left unlocked, and hostile QR codes are mitigated in part. The features for someone under coercion are planned for phase 7 and not built.',
       'what-the-air-gap-does-and-does-not-do':
@@ -96,6 +110,10 @@ export const DOCS: readonly DocMeta[] = [
     sectionSummaries: {
       'building-a-device':
         'Building a card whose image a stranger can check: the hardware, what the hardening does, the three provisioning tiers, and verifying an image.',
+      '5-recovering-without-nullroute':
+        'Restore the wallet in Bitcoin Core from its two descriptors, compare the addresses and the balance, and build a spend, with no nullroute code in the path. If this fails, your funds depend on this project.',
+      'what-verification-does-not-give-you':
+        'It does not verify the operating system, the hardware or the dependencies, or that the specs are the right ones, and it does not prove the absence of bugs.',
     },
   },
   {
@@ -115,6 +133,12 @@ export const DOCS: readonly DocMeta[] = [
       'A draft standard for what any air-gapped signer should show you and refuse to do, written to be met by more than one device.',
     requirements: true,
     sectionSummaries: {
+      '1-conventions':
+        'How to read a requirement: the RFC 2119 words, the terms used, and the Check line that names how each one is tested.',
+      '8-out-of-scope':
+        'What no requirement here defends against, among them physical extraction, side channels, an unverified boot chain, malicious hardware, coercion, unfair dice, a user who does not read the screen, and a quantum computer.',
+      '9-change-log':
+        'Every change to the profile since the first draft of 24 September 2026, and the reason for it.',
       '2-entropy':
         'How a signer turns dice into a seed that anyone can recompute, and what it must say before it chooses a seed itself.',
       '3-pre-signing-review':
@@ -130,6 +154,14 @@ export const DOCS: readonly DocMeta[] = [
     group: 'Standards',
     summary:
       'Portable test vectors and a runner that holds any signer to the profile through an adapter of its own.',
+    sectionSummaries: {
+      layout:
+        'Where everything is: the vector files and their SHA256SUMS, the runner, an adapter and a known failures list per signer, and the scripts that produced the vectors.',
+      'writing-an-adapter':
+        'An adapter is an ES module the runner imports, with one function per operation your signer supports. A case whose function is missing is reported as not run.',
+      'which-requirements-the-vectors-check':
+        'Which requirements a vector file checks, which it checks only in part, which only an implementation’s own tests check, and which need a manual procedure.',
+    },
   },
   {
     slug: 'interop',
@@ -146,6 +178,12 @@ export const DOCS: readonly DocMeta[] = [
     group: 'Project',
     summary:
       'The rules a change is held to: a spec with the code, every invariant bound to a test, and no new dependency without asking.',
+    sectionSummaries: {
+      'the-rules-everything-else-follows-from':
+        'No invented cryptography, no dependency without asking, no network capability, no feature whose spec is incomplete, and the requirement wins over convenience.',
+      'the-website-is-not-the-device':
+        'nullroute.diy is built from this repository and never ships to the device. It sits outside the manifest, so a change to a page cannot move the root.',
+    },
   },
 ]
 

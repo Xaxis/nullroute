@@ -53,6 +53,20 @@ import {
 } from './lib/site-headers.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
+
+// THE PUBLISHED ROOT NAMES ITS COMMIT. "Check it yourself" prints `git checkout
+// <commit>` only when this tree's MANIFEST.lock is the one that commit holds
+// (apps/web/lib/commit.ts). A build of uncommitted device code prints the root
+// without one, which a reader cannot reproduce from a clone, so it is not
+// published.
+{
+  const home = readFileSync(join(ROOT, 'apps/web/out/index.html'), 'utf8')
+  if (!/\$ <\/span>git checkout [0-9a-f]{12}\b/u.test(home)) {
+    console.error('build-vercel-output: the home page names no commit for its manifest root.')
+    console.error('  MANIFEST.lock has changes that are not committed. Commit them, then deploy.')
+    process.exit(1)
+  }
+}
 const SITE = join(ROOT, 'apps/web/out')
 const OUTPUT = join(ROOT, '.vercel/output')
 const STATIC = join(OUTPUT, 'static')

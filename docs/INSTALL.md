@@ -34,9 +34,6 @@ network, a swap file and a browser, so treat anything you create here as a toy.
 
 ## What you need
 
-The parts list is in the README, under
-[What you need to build one](../README.md#what-you-need-to-build-one).
-
 - **Board.** One card serves a Pi 5, a Pi 4, a Pi 3B or 3B+ and a Zero 2 W,
   all in bring-up: a board is supported once a card boots on one with its
   panel lit. The Pi 4 boots Debian's kernel and the others Raspberry Pi's.
@@ -49,6 +46,9 @@ The parts list is in the README, under
   Pi yet.
 - **No network.** The device never uses one. Every radio driver is removed from
   the image, not switched off.
+
+Prices and the rest of the parts are in the README's
+[parts list](../README.md#what-you-need-to-build-one).
 
 ## A card from CI, for bring-up
 
@@ -195,9 +195,18 @@ Open an issue with what you found, working or not.
 
 ## Verifying before you flash, and the tiers
 
-**Tier 0** is building the card yourself, checking its hash, and reading it
-back after writing. It costs nothing irreversible and is the only tier that
-works on any board.
+**Tier 0** is three checks you run yourself, before the card goes into a Pi:
+
+1. Build the image twice and compare, with `make image-repro`
+   ([Building a card](#building-a-card)). This is what ties the image to the
+   source you checked out; a card from CI skips it, which is why it only
+   answers whether a board boots.
+2. Check the image against its `SHA256SUMS` before you write it (step 1 of
+   [Flashing it](#flashing-it)).
+3. Read the card back and compare its hash with the image's line in
+   `SHA256SUMS` (step 2 of [Flashing it](#flashing-it)).
+
+It costs nothing irreversible and is the only tier that works on any board.
 
 **Tier 1** is the dm-verity tree on this card. It DETECTS modification of the
 system partition and does not prevent it. The root hash sits on the boot
@@ -207,8 +216,8 @@ supplies their own hash and the device displays it.
 Only **tier 2**, a signed boot chain, closes that. It burns one-time fuses and
 stays in phase 7.
 
-[docs/VERIFICATION.md](VERIFICATION.md#building-a-device) says what each tier
-actually proves. Read it before relying on one. To check without a Pi, see
+[Building a device](VERIFICATION.md#building-a-device), in Verification, says
+what each tier proves. Read it before relying on one. To check without a Pi, see
 [Check it yourself](../README.md#check-it-yourself).
 
 ## Where this stands today

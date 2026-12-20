@@ -115,6 +115,23 @@ function summarise(nodes: readonly RootContent[]): string {
   return first === undefined ? '' : joinWithin(sentencesOf(first).map((s) => s.replace(/:$/, '.')))
 }
 
+/**
+ * A summary from a section's opening sentences, refused when it cannot stand
+ * on its own card: empty, as under a heading over a bare list, or pointing at
+ * content the card does not show. "nullroute does not defend against any of
+ * the following." summarised the threat model's out-of-scope list, the one
+ * section its chapter tells a reader to read before putting money on the
+ * device. Such a section gets a summary written by hand in lib/docs.ts.
+ */
+function standalone(file: string, id: string, summary: string): string {
+  if (summary === '' || /\b(the following|below)\b/u.test(summary)) {
+    throw new Error(
+      `${file}: section #${id} needs a summary written by hand in lib/docs.ts; its opening reads ${JSON.stringify(summary)}`
+    )
+  }
+  return summary
+}
+
 function joinWithin(sentences: readonly string[]): string {
   let summary = sentences[0] ?? ''
   for (const next of sentences.slice(1)) {
@@ -285,7 +302,7 @@ async function build(): Promise<Book> {
         href: sectionHref,
         html: stringify(part.nodes),
         headings: headingsOf(part.nodes),
-        summary: meta.sectionSummaries?.[id] ?? summarise(part.nodes),
+        summary: meta.sectionSummaries?.[id] ?? standalone(meta.file, id, summarise(part.nodes)),
       }
     })
     const slugs = new Set(sections.map((s) => s.slug))

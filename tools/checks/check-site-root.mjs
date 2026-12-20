@@ -25,6 +25,7 @@
  * and this is a statement about the bytes that are about to be published.
  */
 
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -58,6 +59,28 @@ if (!html.includes(root)) {
   process.exit(1)
 }
 
+// The commit the page tells a reader to check out must hold this root: its
+// MANIFEST.lock, hashed, is the number beside it. A build of uncommitted device
+// code names none (apps/web/lib/commit.ts), which is fine here and refused by
+// the deploy.
+const named = /\$ <\/span>git checkout ([0-9a-f]{12})\b/u.exec(html)?.[1]
+if (named !== undefined) {
+  const shown = spawnSync('git', ['show', `${named}:MANIFEST.lock`], { cwd: ROOT })
+  const at = shown.status === 0 ? createHash('sha256').update(shown.stdout).digest('hex') : ''
+  if (at !== root) {
+    console.error(
+      `check-site-root: the home page says to check out ${named}, whose root is not ${root}.`
+    )
+    console.error(
+      shown.status === 0
+        ? `  that commit's root: ${at}`
+        : `  git could not read it: ${shown.stderr}`
+    )
+    process.exit(1)
+  }
+}
+
 console.log(
-  `check-site-root: the built site quotes ${root.slice(0, 12)}..., this tree's manifest root`
+  `check-site-root: the built site quotes ${root.slice(0, 12)}..., this tree's manifest root` +
+    (named === undefined ? ', and names no commit (not publishable)' : `, at commit ${named}`)
 )

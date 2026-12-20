@@ -2,8 +2,7 @@
 
 This document states what nullroute defends against, what it partially defends
 against, and what it does not defend against at all. The third list is the
-important one. A security document that only describes its successes is
-marketing.
+important one.
 
 Read the [Out of scope](#out-of-scope) section before you put money on this
 device.
@@ -644,22 +643,27 @@ keep your wallet software on a separate machine.
 ## Assumptions the design makes
 
 The design assumes, among other things, that its hashes and curve are unbroken,
-that Argon2id makes a PIN attack expensive, that the libraries it uses are
+that Argon2id makes a passphrase attack expensive, that the libraries it uses are
 correct, and that you read the screen. Each is stated here so it can be
 challenged:
 
 - SHA-256, HMAC-SHA-512, and secp256k1 are not broken. secp256k1 would fall to
   a large enough quantum computer, and none is known to exist: see
   [Quantum computers](#quantum-computers).
-- Argon2id with the configured parameters makes an offline PIN attack expensive
+- Argon2id with the configured parameters makes an offline passphrase attack expensive
   enough to matter. This assumption weakens over time as hardware improves, and
-  it is worthless if your PIN is short.
+  it is worthless if your passphrase is short.
 - The audited implementations it depends on (`@noble/*`, `@scure/*`) are correct.
   We cross-check derivation, address generation, and signing against
   `bitcoinjs-lib` as an independent implementation, which catches disagreement
   but would not catch both being wrong in the same way.
 - The user reads the screen. Every display-based defence in this document
   assumes this, and it is the assumption most likely to be false.
+- The kiosk browser draws what the frontend sends it. The daemon builds the
+  review and the browser draws it, so keeping keys in the daemon stops key
+  theft through the browser but not a compromised browser drawing a review that
+  is not the transaction being signed. Chromium is Debian's package, under the
+  dm-verity tree with the rest of the system partition.
 - The Raspberry Pi's radios stay off once their drivers, firmware and packages
   are removed from the image (INV-PROV-13). The radio hardware is still on the
   board, and nothing disables it at the device tree level.

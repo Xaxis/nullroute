@@ -5,10 +5,6 @@ BIP-39 seed phrase, in enough detail that you can reproduce the result on a
 different machine: the entropy with nothing but `sha256sum`, and the words with
 any offline BIP-39 tool.
 
-That property is the point. A hardware wallet that generates a seed inside a
-black box asks you to trust the box. nullroute asks you to trust arithmetic you
-can check yourself.
-
 **Spec:** `packages/core/src/entropy/dice.spec.yaml`, `packages/core/src/entropy/combine.spec.yaml`, `packages/daemon/src/entropy/health.spec.yaml`, `packages/daemon/src/entropy/modes.spec.yaml`
 
 ---
@@ -353,7 +349,9 @@ wallet, so check the fingerprint there against the one you recorded.
 ## Passphrases
 
 BIP-39 supports an optional passphrase, sometimes called the 25th word. It is
-mixed into the seed derivation, not stored, and not recoverable.
+mixed into the seed derivation, not stored, and not recoverable. It is not the
+passphrase that seals a wallet on this device's card, which changes no key
+([Using the device](USING.md#the-passphrase)).
 
 Two things the UI says plainly and this document repeats:
 

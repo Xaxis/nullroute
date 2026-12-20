@@ -92,6 +92,9 @@ export function ResultsTable({
             ))}
             <th scope="col" className="hidden px-3.5 py-2.5 text-right sm:table-cell">
               nullroute
+              <span className="block whitespace-nowrap text-[0.72rem] font-normal text-muted">
+                built against these
+              </span>
             </th>
           </tr>
         </thead>
@@ -138,7 +141,7 @@ export function ResultsTable({
                     </td>
                   )
                 })}
-                <td className="hidden px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap sm:table-cell">
+                <td className="hidden px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-muted sm:table-cell">
                   {cell(r)}
                 </td>
               </tr>

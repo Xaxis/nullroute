@@ -1,6 +1,7 @@
 import { SectionHead } from '../components/SectionHead'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { manifestCommit } from '../lib/commit'
 import { readFacts } from '../lib/facts'
 import { readParts, readPhases } from '../lib/status'
 import { changedTheProfile, countWord, readProfile } from '../lib/profile'
@@ -122,6 +123,7 @@ function kitChanges(profile: ReturnType<typeof readProfile>): string {
 
 export default async function Home() {
   const facts = readFacts()
+  const commit = manifestCommit()
   const checkedBy = await docCite('docs/VERIFICATION.md', '3-the-verification-report')
   const phases = readPhases()
   const profile = readProfile()
@@ -198,7 +200,7 @@ export default async function Home() {
     {
       term: 'Storage',
       value: 'AES-256-GCM under Argon2id, 64 MiB and three passes',
-      body: 'No secure element. The seed is encrypted on the card under a key stretched from your passphrase, so a copied card is held back by your passphrase and nothing else.',
+      body: 'No secure element. The seed is encrypted on the card under a key stretched from the passphrase you seal it with, so a copied card is held back by that passphrase and nothing else.',
       ...(await docCite('docs/THREAT-MODEL.md', 'out-of-scope')),
     },
     {
@@ -209,7 +211,7 @@ export default async function Home() {
     },
     {
       term: 'Integrity',
-      value: 'Two roots on the lock screen, before the PIN',
+      value: 'Two roots on the lock screen, before the passphrase',
       body: 'The manifest root, and the dm-verity root of the system partition read from the running kernel (so far under QEMU). dm-verity detects modification of that partition; without a signed boot chain it does not prevent it.',
       ...(await docCite('docs/USING.md', 'the-lock-screen')),
     },
@@ -240,13 +242,14 @@ export default async function Home() {
                 could not hold; the counts are in the specification's Checked
                 by row, beside their unit. */}
             <p className="hero-lead">
-              It will not unlock unless its code matches a passing verification report, and before
-              it asks for a PIN it shows one hash over all of that code, which you can recompute
-              with <code className="code">sha256sum</code>.
+              It will not start unless the build it runs passed verification, and before it asks for
+              a passphrase it shows a hash over its source that you can recompute with{' '}
+              <code className="code">sha256sum</code>. The device reports that hash itself, so it
+              catches an accident or a crude substitution, not a replaced build.
             </p>
             <p className="hero-lead hero-lead--next">
-              Off-the-shelf parts, roughly {cost}, nothing to solder. It has no network:
-              transactions cross to it and back as QR codes.
+              Off-the-shelf parts, roughly {cost}, nothing to solder. Its image has no network
+              drivers or firmware, so transactions cross to it and back as QR codes.
             </p>
             {/* Before the buttons, in ink: what a stranger needs to know
                 before following any of them. */}
@@ -461,15 +464,17 @@ export default async function Home() {
             The manifest root at the top of this page is the SHA-256 of a plain{' '}
             <code className="code">sha256sum</code> listing of the device&rsquo;s own code (its
             packages, specifications and provisioning, and the lockfile that pins every dependency),
-            and the lock screen shows the same number. Clone the source, run two commands, compare.
-            If the two differ, do not type your PIN.
+            and the lock screen shows the same number. Clone the source at the commit this page was
+            built from, run two commands, compare. If the two differ, do not type your passphrase.
           </p>
         </SectionHead>
         <div className="sheet-body sheet-body--split">
           <div className="sheet-aside">
             <p>
-              Nothing has been released yet, so this is the root of the code as it stands, read from
-              the repository when this page was built. Signed releases are planned, not built.
+              {commit === undefined
+                ? 'This build was made from code not yet committed, so it names no commit to check out. '
+                : `Nothing has been released yet, so this is the root of commit ${commit.slice(0, 12)}, read from the repository when this page was built. A later commit that changes the device’s code has a root of its own. `}
+              Signed releases are planned, not built.
             </p>
             <p>
               The five checks the lock screen counts are the device checking itself. The ones below
@@ -494,6 +499,13 @@ export default async function Home() {
             {'\n'}
             <span className="terminal-p">$ </span>cd nullroute
             {'\n'}
+            {commit === undefined ? null : (
+              <>
+                <span className="terminal-p">$ </span>
+                {`git checkout ${commit.slice(0, 12)}`}
+                {'\n'}
+              </>
+            )}
             <span className="terminal-p">$ </span>sha256sum -c MANIFEST.lock
             {'\n'}
             <span className="terminal-ok">package-lock.json: OK</span>
@@ -550,7 +562,7 @@ export default async function Home() {
               </tr>
             ))}
             <tr>
-              <th scope="row">Checked by</th>
+              <th scope="row">Tested by</th>
               <td>
                 <span className="spec-value">
                   {facts.specs} specifications, {facts.invariants} invariants, {facts.tests} tests
@@ -571,7 +583,7 @@ export default async function Home() {
       {/* --- Signer profile ---------------------------------------------- */}
       {/* Its own sheet, not a note under the specification: the profile is
           the project's second deliverable, and under the table it read as a
-          footnote to "Checked by". */}
+          footnote to "Tested by". */}
       <section className="sheet">
         <SectionHead id="profile" title="The signer profile">
           <p>
