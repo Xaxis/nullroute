@@ -21,11 +21,11 @@
     "build": "tsc --build"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0",
-    "@scure/base": "2.4.0",
-    "@scure/bip32": "2.4.0",
-    "@scure/bip39": "2.4.0",
-    "@scure/btc-signer": "2.4.1"
+    "@noble/hashes": "2.5.1",
+    "@scure/base": "2.5.1",
+    "@scure/bip32": "2.5.0",
+    "@scure/bip39": "2.5.0",
+    "@scure/btc-signer": "2.5.0"
   },
   "devDependencies": {
     "bip32": "5.0.1",
