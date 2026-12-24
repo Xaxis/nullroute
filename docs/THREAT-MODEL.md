@@ -517,9 +517,12 @@ Two proposals are in the BIPs repository, both in Draft status:
 (Pay-to-Merkle-Root, a Taproot-like output with the key path removed, which
 protects coins whose key has not appeared but adds no post-quantum signature
 yet) and [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki)
-(a plan to migrate and eventually sunset legacy signatures). nullroute will not
-offer an output type before the network enforces it, because coins sent to a
-script nobody enforces are protected by nothing. Review says the same when a
+(a plan to migrate and eventually sunset legacy signatures). A third, SHRINCS,
+a hash-based signature scheme, was opened as
+[BIP-363](https://github.com/bitcoin/bips/pull/2407) on 10 December 2026 and is
+still a pull request; it defines the signatures and no way to use them on
+chain. nullroute will not offer an output type before the network enforces it,
+because coins sent to a script nobody enforces are protected by nothing. Review says the same when a
 transaction pays one: an output to a witness version no soft fork this
 software knows of defines is a warning, and for version 2, the one BIP-360
 proposes, the warning names it (INV-PSBT-33). It is not a refusal, because
