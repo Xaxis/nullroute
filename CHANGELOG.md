@@ -16,6 +16,16 @@ is about the harness rather than the device.
 
 ## December 2026
 
+- **2026-12-23** The device signs with `@noble/curves` 2.5.0, `@noble/hashes`
+  2.5.0 and the `@scure` 2.5 libraries, one copy of each, and every package
+  its source imports is now declared at an exact version (`make
+  declared-deps`). Core had signed messages with `@noble/curves` without
+  declaring it, so the curve library moved only when `@scure` moved it.
+  Read before taking: the 2.5 releases change types and speed, harden HMAC
+  and point decoding, and keep ECDSA's default of no extra entropy and the
+  zero `aux_rand` this device passes. The BIP vectors, the differential
+  suite against bitcoinjs-lib, the conformance kit and two clean builds
+  agree.
 - **2026-12-20** Every section of nullroute.diy's front page ends with its
   links in the same place, bottom left, where they had sat in either column
   or under a table, and on a phone the drawing's width figure no longer

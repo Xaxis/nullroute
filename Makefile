@@ -30,7 +30,7 @@ ADMIN_ORIGIN ?= https://nullroute.diy/admin
 
 .PHONY: help install dev build check check-fast verify manifest manifest-check conformance-seedsigner conformance-krux \
 	contrast ui-roles \
-	qr-readback badges invariant-ids \
+	qr-readback badges invariant-ids declared-deps \
 	manifest-recipe print-manifest-roots \
         lint ui-classes type-check test test-report test-vectors test-differential test-repro \
         test-recovery-drill conformance \
@@ -254,6 +254,11 @@ sbom: ## Emit a CycloneDX SBOM as a build artifact
 
 sbom-check: ## The SBOM on disk still matches the installed tree
 	@node tools/gen-sbom.mjs --check
+
+declared-deps: ## Every package the device source imports is declared, at an exact version
+	# core signed with @noble/curves without declaring it, so its version was
+	# whatever @scure pinned and a dependency bump moved it unseen.
+	@node tools/checks/check-declared-deps.mjs
 
 repro-check: ## Build twice and assert the output is byte-identical
 	@node tools/checks/check-reproducible.mjs
@@ -1051,6 +1056,6 @@ admin-live-check: ## Ask the DEPLOYED admin console what a stranger would
 
 # --- aggregates --------------------------------------------------------------
 
-check-fast: lint shell format-check ci-parity ui-race ui-classes ui-constants no-dead-ends header-rule type-check prose links docs-reachable profiles invariant-claims invariant-ids make-targets ipc-reachable slow-feedback ui-refusals typeable device-csp qr-readback test admin-check manifest-check manifest-recipe ## Everything except the slow suites
+check-fast: lint shell format-check ci-parity declared-deps ui-race ui-classes ui-constants no-dead-ends header-rule type-check prose links docs-reachable profiles invariant-claims invariant-ids make-targets ipc-reachable slow-feedback ui-refusals typeable device-csp qr-readback test admin-check manifest-check manifest-recipe ## Everything except the slow suites
 
 check: check-fast build verify badges test-vectors test-differential conformance repro-check sbom device-ui screen-fit contrast ui-roles journeys dev-check device-shots-check brand-check web-check ## Everything CI runs

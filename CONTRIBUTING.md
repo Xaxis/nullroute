@@ -121,6 +121,12 @@ a minimal transitive tree:
 `@noble/curves`, `@noble/hashes`, `@scure/bip32`, `@scure/bip39`, `@scure/base`,
 `@scure/btc-signer`.
 
+A package under `packages/` declares, at an exact version, every package its
+source imports, rather than reaching one through another's dependencies.
+`make declared-deps` checks it. `@noble/curves` was reached that way, so a
+bump of the `@scure` packages moved the library that computes signatures with
+no line in any `package.json` saying so.
+
 `bitcoinjs-lib` is a development dependency only. It is the independent second
 implementation that the differential test suite checks us against. It never
 ships.

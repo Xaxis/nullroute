@@ -111,6 +111,7 @@ jobs:
           make ui-constants
           make no-dead-ends
           make header-rule
+          make declared-deps
           make docs-reachable
           make invariant-claims
           make invariant-ids

@@ -21,7 +21,9 @@
     "dev": "node dist/main.js"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.0",
     "@nullroute/core": "*",
-    "@noble/hashes": "2.4.0"
+    "@scure/base": "2.5.1",
+    "@scure/btc-signer": "2.5.0"
   }
 }
