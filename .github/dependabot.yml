@@ -67,6 +67,15 @@ updates:
       # takes them. Lift this when the policy is per page.
       - dependency-name: 'next'
         versions: ['>=16.5.0']
+      # One copy of each ships. @scure/bip32 and @scure/btc-signer pin
+      # @noble/curves and @noble/hashes 2.5.0 exactly, so declaring 2.5.1 in
+      # core would put two of each in the device's tree. 2.5.1 changes
+      # blake2, blake3, md5, OPRF and FROST, none of which the device calls.
+      # Drop these when @scure moves.
+      - dependency-name: '@noble/curves'
+        versions: ['2.5.1']
+      - dependency-name: '@noble/hashes'
+        versions: ['2.5.1']
     commit-message:
       prefix: deps
     # Every workspace resolves through the one lockfile at the root, so a single
