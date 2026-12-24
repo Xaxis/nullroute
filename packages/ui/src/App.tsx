@@ -493,7 +493,7 @@ export function App() {
    */
   const walletKey =
     status?.hasWallet === true ? (activeWallet?.id ?? `unsaved:${status.fingerprint ?? ''}`) : null
-  const readQuorums = quorumList !== null && quorumList.wallet === walletKey ? quorumList : null
+  const readQuorums = quorumList?.wallet === walletKey ? quorumList : null
   const quorums = readQuorums?.quorums ?? []
   const quorumsUnread = readQuorums?.unread ?? false
   // With nothing loaded there is nothing to read, and so nothing to wait for.

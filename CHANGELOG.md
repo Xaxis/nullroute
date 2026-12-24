@@ -16,6 +16,11 @@ is about the harness rather than the device.
 
 ## December 2026
 
+- **2026-12-23** The device's QR decoder is zxing-wasm 3.1.9, on ZXing-C++
+  3.2.2, which carries the upstream security fixes of 3.2.0; every code it
+  reads still passes through the same parsers and their refusals. Vite, the
+  frontend's build, is 8.4.4, and two clean builds of the frontend are
+  still identical.
 - **2026-12-23** The device signs with `@noble/curves` 2.5.0, `@noble/hashes`
   2.5.0 and the `@scure` 2.5 libraries, one copy of each, and every package
   its source imports is now declared at an exact version (`make

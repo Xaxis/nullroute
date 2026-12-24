@@ -40,7 +40,7 @@ export const MIN_ELAPSED_MS = 2500
 const schema = z.object({
   name: z.string().trim().min(1, 'Add your name.').max(120, 'Keep the name under 120 characters.'),
   email: z.string().trim().max(320),
-  topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]], { message: 'Pick a topic.' }),
+  topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]], { error: 'Pick a topic.' }),
   message: z
     .string()
     .trim()

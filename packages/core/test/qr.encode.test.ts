@@ -48,7 +48,10 @@ beforeAll(async () => {
   // reaches the network is a test suite that fails on the aeroplane, and because
   // this repository does not do that.
   const require = createRequire(import.meta.url)
-  const wasmBinary = readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))
+  const file = readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))
+  // zxing-wasm 3.1.8 types wasmBinary as an ArrayBuffer, and a Buffer is a
+  // view onto one rather than one itself: copy out exactly the file's bytes.
+  const wasmBinary = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)
   await prepareZXingModule({ overrides: { wasmBinary }, fireImmediately: true })
 }, 30_000)
 

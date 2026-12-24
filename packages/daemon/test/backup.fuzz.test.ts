@@ -209,7 +209,7 @@ describe(
       const sealed = fc
         .oneof(
           {
-            arbitrary: EDITS.map((edits) => edited(structuredClone(payload) as Json, edits)),
+            arbitrary: EDITS.map((edits) => edited(structuredClone(payload), edits)),
             weight: 4,
           },
           { arbitrary: fc.jsonValue() as fc.Arbitrary<Json>, weight: 1 }
