@@ -1,9 +1,9 @@
 # Entropy and seed generation
 
-This document specifies exactly how nullroute turns physical dice rolls into a
-BIP-39 seed phrase, in enough detail that you can reproduce the result on a
-different machine: the entropy with nothing but `sha256sum`, and the words with
-any offline BIP-39 tool.
+Every step can be repeated on a different machine: the entropy with nothing
+but `sha256sum`, and the words with any offline BIP-39 tool. Start with the
+[worked example](#worked-example), then
+[check your own rolls](#checking-your-own-rolls) the same way.
 
 **Spec:** [`packages/core/src/entropy/dice.spec.yaml`](../packages/core/src/entropy/dice.spec.yaml), [`packages/core/src/entropy/combine.spec.yaml`](../packages/core/src/entropy/combine.spec.yaml), [`packages/daemon/src/entropy/health.spec.yaml`](../packages/daemon/src/entropy/health.spec.yaml), [`packages/daemon/src/entropy/modes.spec.yaml`](../packages/daemon/src/entropy/modes.spec.yaml)
 

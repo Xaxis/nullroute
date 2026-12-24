@@ -1,9 +1,9 @@
 # Interop fixtures
 
-Real files from other wallets, kept so that nullroute's coordinator import
-(`packages/core/src/descriptor/coordinator.ts`, spec
-`core.descriptor.coordinator`) is tested against what those programs actually
-write rather than against files its own tests made up.
+nullroute's coordinator import (`packages/core/src/descriptor/coordinator.ts`,
+spec `core.descriptor.coordinator`) is tested against these files, which are
+what those programs actually write, rather than against files its own tests
+made up.
 
 Nothing here is edited. Every file is either a verbatim copy of a file another
 project keeps as a test fixture, or the output of a real Bitcoin Core run that

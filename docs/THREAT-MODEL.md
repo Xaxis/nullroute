@@ -1,11 +1,8 @@
 # Threat model
 
-This document states what nullroute defends against, what it partially defends
-against, and what it does not defend against at all. The third list is the
-important one.
-
-Read the [Out of scope](#out-of-scope) section before you put money on this
-device.
+Of its three lists, the one that matters most is the last:
+[Out of scope](#out-of-scope), what nullroute does not defend against at all.
+It is long on purpose. Read it before you put money on this device.
 
 ---
 

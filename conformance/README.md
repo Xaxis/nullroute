@@ -1,9 +1,9 @@
 # Signer profile conformance
 
-Test vectors and a reference runner for [`spec/signer-profile.md`](../spec/signer-profile.md),
-a draft specification for air-gapped Bitcoin signers. The profile is at version
-0.1. Nobody has adopted it, including the project that wrote it. It is here to
-be reviewed and argued with.
+The profile these vectors test, [`spec/signer-profile.md`](../spec/signer-profile.md),
+is a draft specification for air-gapped Bitcoin signers, at version 0.1.
+Nobody has adopted it, including the project that wrote it. It is here to be
+reviewed and argued with.
 
 The vectors are language-neutral JSON. The runner is one Node file with no
 dependencies. You check a signer by writing a small adapter module that calls
