@@ -59,6 +59,14 @@ updates:
       # install of vitest 5 succeeds.
       - dependency-name: 'vitest'
         update-types: ['version-update:semver-major']
+      # Next 16.5 splits each page's RSC payload into about 26 inline scripts,
+      # and the site's one hashed policy grows from 105 hashes to 1071, past
+      # the 32768 characters Vercel allows a header (gen-csp refuses it). The
+      # site is a static export, so the server fixes in 16.5.2 do not reach
+      # it; the admin console, which is a server, has its own entry below and
+      # takes them. Lift this when the policy is per page.
+      - dependency-name: 'next'
+        versions: ['>=16.5.0']
     commit-message:
       prefix: deps
     # Every workspace resolves through the one lockfile at the root, so a single

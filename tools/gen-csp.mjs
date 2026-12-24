@@ -118,6 +118,22 @@ const config = {
 
 const serialized = `${JSON.stringify(config, null, 2)}\n`
 
+// Vercel refuses a vercel.json with any header value over 32768 characters,
+// and says so only at upload, after the whole gate has passed. Next 16.5
+// split each page's RSC payload into about 26 inline blocks, the policy grew
+// from 105 hashes to 1071 (58 KB), and the deploy failed there. One policy
+// for every page holds only while the pages share most of their inline
+// blocks; past this limit the policy has to be per page instead.
+const VERCEL_HEADER_LIMIT = 32768
+for (const header of securityHeaders(csp)) {
+  if (header.value.length > VERCEL_HEADER_LIMIT) {
+    console.error(
+      `gen-csp: the ${header.key} header is ${header.value.length} characters, over Vercel's limit of ${VERCEL_HEADER_LIMIT}, so the deploy would be refused (${hashes.length} inline script hashes).`
+    )
+    process.exit(1)
+  }
+}
+
 if (check) {
   if (!existsSync(VERCEL_JSON)) {
     console.error('gen-csp: vercel.json is missing. Run "node tools/gen-csp.mjs".')
