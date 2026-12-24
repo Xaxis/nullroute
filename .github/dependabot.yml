@@ -65,6 +65,31 @@ updates:
     # entry covers packages/ and apps/web both.
     versioning-strategy: increase-if-necessary
 
+  # The admin console is not a workspace: it keeps its own lockfile so nothing
+  # it pulls in can reach MANIFEST.lock, and so the entry above never sees it.
+  # It ran Next 16.4.5 for a week after Next's advisories of 15 December
+  # 2026, on the one server here that holds a database password and a mail
+  # key. Its majors are held back for the same reasons as the root's.
+  - package-ecosystem: npm
+    directory: /apps/admin
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      admin-minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: deps(admin)
+    versioning-strategy: increase-if-necessary
+
   # CI actions are supply chain too, and a workflow that runs against every
   # commit has more reach than most of the tree. These are pinned to tags rather
   # than digests, so `@v5` is whatever the publisher last moved it to.
