@@ -16,6 +16,12 @@ is about the harness rather than the device.
 
 ## December 2026
 
+- **2026-12-25** embit's `hardened` branch, the one Krux pins, carries this
+  project's fix for a signer that signs with any key a derivation record
+  names, even in a script that does not use it: jdlcdl merged embit #190 on
+  23 December. The embit commit Krux ships does not include it yet, so the
+  conformance kit's Krux result is unchanged. scure-btc-signer #145, the
+  low-R counter, is confirmed and still open.
 - **2026-12-25** nullroute.diy's front page is what the device is and three
   steps to one: try it on your computer, with the install chapter's own
   commands, build one, and check its manifest root. Every other page is a

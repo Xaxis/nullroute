@@ -318,8 +318,10 @@ three suggestions are now in it. A second reviewer acknowledged it on 29
 November after testing it: the suite, eight mutations of the check, and Krux's
 signing flow with the fix in its embit, where of 27 cases only this kit's
 `foreign-input-with-our-derivation-claim` changes, to no signature.
-scure-btc-signer's author confirmed #145 on 25 November and said a fix is
-coming. As of 29 November neither is merged.
+jdlcdl merged #190 into `hardened` on 23 December 2026, as 0c9dc7b; the
+embit commit Krux pins does not include it yet. scure-btc-signer's author
+confirmed #145 on 25 November and said a fix is coming, and as of 25 December
+it is open.
 
 ### SeedSigner
 
@@ -442,12 +444,13 @@ until they do, a finding here is a claim about their code that they have not
 confirmed. This project has not written to Krux. The one finding nobody had
 reported, the derivation record below, went to embit as a fix (#190) on the
 `hardened` branch Krux pins, and that pull request names Krux. A Krux developer
-acknowledged the fix there; that is not a review of this adapter.
+acknowledged the fix there, and it was merged on 23 December 2026; neither is
+a review of this adapter.
 
 | Finding | Requirement | What it means for the profile |
 | --- | --- | --- |
 | A PSBT with an OP_RETURN output, or one paying a bare public key or a witness version no soft fork has defined, ends on the error screen before its review | SP-REV-5 | A gap. The vector's cases pass because refusing is allowed, but the refusal is a `TypeError` (`psbt.py` line 853), and a transaction carrying an OP_RETURN, whatever else it pays, cannot be signed. Reported to Krux as #965 on 16 October 2026, before this adapter existed; #969, open, shows such outputs with their amount and data. |
-| An input whose derivation record names the wallet's key, in a script that does not use it, is signed, in a transaction the wallet owns no input of | SP-REV-25, SP-REV-24 | A gap, the one SeedSigner fixed in its #1060. embit's `sign_with` signs with every key such a record derives to and checks the script only for the root key (`embit/psbt.py` line 1745); the review shows one spend and no warning. Not reported before; this project opened a fix for embit's `hardened` branch, embit #190. |
+| An input whose derivation record names the wallet's key, in a script that does not use it, is signed, in a transaction the wallet owns no input of | SP-REV-25, SP-REV-24 | A gap, the one SeedSigner fixed in its #1060. embit's `sign_with` signs with every key such a record derives to and checks the script only for the root key (`embit/psbt.py` line 1745); the review shows one spend and no warning. Not reported before; this project's fix, embit #190, was merged into embit's `hardened` branch on 23 December 2026, and the embit commit Krux pins does not have it yet. |
 | Taproot signatures use no `aux_rand`, so the nonce skips BIP-340's mask | SP-SIG-1 | The rule stands, with the same cause as SeedSigner's: embit (`embit/util/key.py` lines 589-600). Measured on embit's pure-Python backend; the device's C module was not run. embit #155 would change the Python backend. |
 | 24 words from 99 rolls or more | SP-ENT-3 | An open question, as for SeedSigner: 99 rolls are 255.91 bits, as Krux #972 (finding E2) also notes. The encoding is the profile's. |
 | "Sign to QR code" returns only the signatures; "Sign to SD card" keeps every field | SP-REV-11 | An open question, as for SeedSigner: whether a signature-only reply meets the requirement. |
