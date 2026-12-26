@@ -65,46 +65,8 @@ const MANIFEST_ROOT = createHash('sha256')
 /** The reference build's panel, which every shot is drawn on unless it says otherwise. */
 const PANEL = { w: 800, h: 480 }
 
-/** The lock screen's hashes and labels, by their text (see LOCK's entry). */
-const LOCK_MARKS = [
-  ['root-label', '[data-testid="attestation"] > .nr-attest__label', 'text'],
-  ['root-hash', '[data-testid="manifest-root-hash"]', 'text'],
-  ['verity-label', '[data-testid="verity-attestation"] .nr-attest__label', 'text'],
-  ['verity-hash', '[data-testid="verity-root-hash"]', 'text'],
-]
-
-/**
- * Measured on the review screen for the front page's callouts: see `marks`
- * below. A mark is a test id, or a name and a selector for a part that has no
- * test id of its own, and then optionally 'text' to measure the characters
- * rather than the box that holds them. Selectors live here rather than as new ids in
- * packages/ui, because an id added for a website picture would move the
- * manifest root a user compares before entering their PIN.
- */
-// Not the override note: on the 5 inch portrait panel its last line sits
-// under the action bar, and the tick's own callout already says what signing
-// anyway means.
-const REVIEW_MARKS = [
-  'psbt-blocking',
-  'psbt-warnings',
-  'psbt-refusal',
-  'psbt-override',
-  'psbt-sign',
-]
-
-/** Measured on the ordinary review, for the figure beside the blocked one. */
-const CLEAN_MARKS = [
-  'psbt-quorum',
-  ['psbt-first-output', '[data-testid="psbt-outputs"] tbody tr'],
-  'psbt-refusal',
-]
 const SCREENS = [
-  // The two hashes and their labels, measured as text for the front page's
-  // detail view (scenes.ts heroDetail): the crop and the mark on the drawn
-  // screen both come from these, so they follow the screen when it changes.
-  // As text because each sits in a box the panel's full width, which would
-  // crop to a strip of empty screen with the characters at one end.
-  { name: 'lock-passing', as: 'lock', mark: LOCK_MARKS },
+  { name: 'lock-passing', as: 'lock' },
   { name: 'dice', as: 'dice' },
   { name: 'seed', as: 'seed' },
   // Reached by tapping Review. The state on its own is the paste box the
@@ -114,10 +76,9 @@ const SCREENS = [
     name: 'psbt-review',
     as: 'review',
     reach: ['psbt-review'],
-    mark: REVIEW_MARKS,
   },
   /*
-   * THE SAME SCREEN ON A 360 BY 640 PANEL, for the front page on a phone. The
+   * THE SAME SCREEN ON A 360 BY 640 PANEL, for the docs on a phone. The
    * 800 by 480 picture scaled to a phone's width put the screen's text at
    * about four pixels, so the one figure that shows what the device makes you
    * read could not be read. The device lays itself out for portrait panels
@@ -130,25 +91,23 @@ const SCREENS = [
     as: 'review-portrait',
     reach: ['psbt-review'],
     panel: { w: 360, h: 640 },
-    mark: REVIEW_MARKS,
   },
   /*
-   * AN ORDINARY DAY, beside the blocked one. A front page whose only review
-   * was a refusal showed what the device stops and never what it shows you
-   * when nothing is wrong, which is what a person reads every other time.
+   * AN ORDINARY DAY, beside the blocked one. A signing page whose only
+   * review was a refusal showed what the device stops and never what it
+   * shows you when nothing is wrong, which is what a person reads every
+   * other time.
    */
   {
     name: 'psbt-clean',
     as: 'review-clean',
     reach: ['psbt-review'],
-    mark: CLEAN_MARKS,
   },
   {
     name: 'psbt-clean',
     as: 'review-clean-portrait',
     reach: ['psbt-review'],
     panel: { w: 360, h: 640 },
-    mark: CLEAN_MARKS,
   },
   { name: 'receive', as: 'receive' },
   { name: 'verify-message', as: 'verify' },
@@ -302,15 +261,6 @@ async function main() {
   const madeWith = (s) => `${s.platform} with ${s.browser ?? 'an unrecorded browser'}`
 
   const stale = []
-  /*
-   * WHERE THE PARTS OF A SCREEN ARE, for the callouts the front page draws on
-   * it. Measured from the same render as the picture, in the panel's own CSS
-   * pixels, so a balloon cannot go on pointing at where an element used
-   * to be after the screen changes: every run that rewrites the image
-   * rewrites these.
-   */
-  const marks = {}
-  const marksFile = join(OUT, 'marks.json')
   for (const screen of SCREENS) {
     const panel = screen.panel ?? PANEL
     // The panel's real size, at 2x so the images hold up on a retina display.
@@ -366,48 +316,6 @@ async function main() {
       server.close()
       finish(1)
     }
-    if (screen.mark !== undefined) {
-      const measured = await cdp(page, 'Runtime.evaluate', {
-        expression: `JSON.stringify(${JSON.stringify(screen.mark)}.map((mark) => {
-          const [id, selector, how] = typeof mark === 'string' ? [mark, '[data-testid="' + mark + '"]'] : mark
-          const el = document.querySelector(selector)
-          if (el === null) return [id, null]
-          const range = document.createRange()
-          range.selectNodeContents(el)
-          const b = how === 'text' ? range.getBoundingClientRect() : el.getBoundingClientRect()
-          // Under the fixed action bar counts as off the panel: on it and
-          // drawn over is not something a callout can point at.
-          const seen = [b.y + 2, b.y + b.height / 2, b.y + b.height - 2].every((y) => {
-            const hit = document.elementFromPoint(b.x + b.width / 2, y)
-            return hit !== null && el.contains(hit)
-          })
-          if (!seen) return [id, null]
-          return [id, [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10)]
-        }))`,
-        returnByValue: true,
-      })
-      const boxes = JSON.parse(measured.result.value)
-      // Wholly on the panel and not drawn over, or refused: a leader drawn to
-      // something off the screen, under another element, or absent from it,
-      // points at nothing.
-      const off = boxes.filter(
-        ([, b]) =>
-          b === null || b[0] < 0 || b[1] < 0 || b[0] + b[2] > panel.w || b[1] + b[3] > panel.h
-      )
-      if (off.length > 0) {
-        console.error(`\ngen-device-shots: on ${screen.name}, not wholly on the panel:`)
-        for (const [id, b] of off) {
-          console.error(`    ${id} ${b === null ? 'absent or drawn over' : b.join(' ')}`)
-        }
-        console.error('\n  The front page draws a callout to each of these.\n')
-        reap(chrome)
-        server.close()
-        finish(1)
-      }
-      // The panel with the boxes, so the site draws on the size they were
-      // measured on rather than assuming one.
-      marks[screen.as] = { panel: [panel.w, panel.h], boxes: Object.fromEntries(boxes) }
-    }
     const shot = await cdp(page, 'Page.captureScreenshot', { format: 'png' })
     const bytes = Buffer.from(shot.data, 'base64')
     const file = join(OUT, `${screen.as}.png`)
@@ -444,13 +352,6 @@ async function main() {
 
   if (!check) {
     writeFileSync(stampFile, `${JSON.stringify(stamp, null, 2)}\n`)
-    writeFileSync(marksFile, `${JSON.stringify(marks, null, 2)}\n`)
-  } else if (comparable) {
-    // Layout, like pixels, follows the rasteriser's font metrics, so the boxes
-    // are compared where the pixels are and the bundle hash is the gate
-    // everywhere else.
-    const committed = existsSync(marksFile) ? readFileSync(marksFile, 'utf8') : ''
-    if (committed !== `${JSON.stringify(marks, null, 2)}\n`) stale.push('marks.json')
   }
 
   if (check) {
