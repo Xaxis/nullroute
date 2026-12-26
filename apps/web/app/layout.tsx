@@ -49,13 +49,15 @@ const FOOTER: readonly { title: string; links: readonly { href: string; label: s
     links: [
       { href: '/', label: 'Overview' },
       { href: START_HREF, label: 'Install' },
-      { href: '/#hardware', label: 'Hardware' },
+      { href: '/docs/install/what-you-need', label: 'Parts' },
+      { href: '/docs/specifications', label: 'Specifications' },
       { href: '/status', label: 'Status and roadmap' },
     ],
   },
   {
     title: 'Docs',
     links: [
+      { href: '/docs/before-you-use-it', label: 'Before you use it' },
       { href: '/docs/using', label: 'Using the device' },
       { href: '/docs/threat-model', label: 'Threat model' },
       { href: '/docs/verification', label: 'Verification' },

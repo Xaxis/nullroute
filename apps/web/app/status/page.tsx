@@ -1,12 +1,11 @@
-import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { readLog, readPhases, type LogEntry } from '../../lib/status'
 import { readProfile, statusKind } from '../../lib/profile'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { PhaseTable } from '../../components/PhaseTable'
-import { A, InlineMd, Prose, Ruled, Source } from '../../components/report'
-import { SectionHead } from '../../components/SectionHead'
+import { A, InlineMd, Source } from '../../components/report'
+import { DocPage, DocSection } from '../../components/DocPage'
 
 /** The log entries shown here. The file has all of them, a link away. */
 const RECENT = 8
@@ -34,7 +33,7 @@ function byDate(entries: readonly LogEntry[]) {
 export const metadata: Metadata = {
   title: 'Status and roadmap',
   description:
-    'Where nullroute stands: phases 1 to 4 of 7 built, hardware bring-up on a Pi 5 and a Pi 4 next, then a review by someone other than the author and a first signed release. What each milestone proves, and what the device does not protect against.',
+    'Where nullroute stands: phases 1 to 4 of 7 built, hardware bring-up on a Pi 5 and a Pi 4 next, then a review by someone other than the author and a first signed release. What each milestone proves, and the latest changes to the device.',
   openGraph: { title: 'Status and roadmap | nullroute', images: [OG_IMAGE] },
 }
 
@@ -76,29 +75,6 @@ const NEXT: readonly { title: string; proves: string; changes: string }[] = [
   },
 ]
 
-const NOT_COVERED: readonly (readonly [string, string])[] = [
-  [
-    'No secure element',
-    'Someone holding the SD card is limited by your passphrase and Argon2id at 64 MiB and three passes, and nothing else. Use it as one key in a multisig quorum with devices from other makers, never as sole custody.',
-  ],
-  [
-    'The boot partition is not covered',
-    'dm-verity detects modification of the system partition and does not prevent it. An attacker who rewrites the boot partition supplies their own root hash. A signed boot chain closes that in phase 7, last because it burns one-time fuses.',
-  ],
-  [
-    'The browser is the weakest part',
-    'The screens run in a Chromium kiosk. The daemon holds the keys and hands the screens public data and transactions, with three exceptions you ask for: the mnemonic once at setup, a child mnemonic, and a backup sealed under your passphrase. So keeping keys in the daemon limits a compromised browser to what the daemon hands it, the mnemonic at setup among it. It does not stop that browser from drawing a review that is not the transaction being signed.',
-  ],
-  [
-    'Side channels and physical attack',
-    'Power, electromagnetic and timing attacks against the Pi, and sophisticated attacks on the card or the chip, are out of scope and stated so.',
-  ],
-  [
-    'Coercion',
-    'Hidden profiles and a wipe PIN are planned for phase 7. When they exist they buy time against somebody unsophisticated and nothing more, because this codebase is public.',
-  ],
-]
-
 export default function StatusPage() {
   const phases = readPhases()
   // The device, the profile and the kit. Entries about this website are in
@@ -109,155 +85,117 @@ export default function StatusPage() {
   const open = profile.conformance.filter((r) => statusKind(r.status) !== 'met').length
 
   return (
-    <>
-      <PageHead title="Status and roadmap">
-        <Prose className="mt-6 text-[1.125rem]">
-          <p>
-            The signer is phases 1 to 4. The wallet layer, phase 5, is a lower assurance tier, and
-            the companion, phase 6, runs on a networked machine and never on the device. Neither
-            starts until the signer has run on the board and been reviewed. Keep real money off it
-            until then.
-          </p>
-        </Prose>
-      </PageHead>
-      {/* Sheets like the front page's and the profile's: the head in the
-          left column with its lead beside it, the body full width under both. */}
-      <section className="sheet" id="phases" aria-labelledby="phases-title">
-        <SectionHead id="phases-title" title="What is built">
-          <p>
-            The phases run in this order so that a large feature set cannot erode the assurance of
-            the small part that holds keys. The wallet layer is specified so that it can propose a
-            transaction and never sign one, and so that removing it leaves a working signer with no
-            other change. The direction of that dependency is already a lint rule with its own
-            tests, before a line of the wallet exists.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <PhaseTable phases={phases} />
-          <Source>
-            the status table in{' '}
-            <A href={`${REPO_URL}#status`} external>
-              README.md
-            </A>
-            , read when this site was built. The state column is quoted, not summarised.
-          </Source>
-        </div>
-      </section>
+    <DocPage
+      href="/status"
+      sections={[
+        ['phases', 'What is built'],
+        ['next', 'What comes next'],
+        ['log', 'What has landed'],
+      ]}
+    >
+      <p className="mt-4 text-[1.0625rem] leading-relaxed text-body">
+        The signer is phases 1 to 4. The wallet layer, phase 5, is a lower assurance tier, and the
+        companion, phase 6, runs on a networked machine and never on the device. Neither starts
+        until the signer has run on the board and been reviewed. Until then, read{' '}
+        <Link href="/docs/before-you-use-it" className="link">
+          Before you use it
+        </Link>{' '}
+        and keep real money off it.
+      </p>
 
-      <section className="sheet" id="next" aria-labelledby="next-title">
-        <SectionHead id="next-title" title="What comes next">
-          <p>
-            By its own tests the software meets {profile.conformance.length - open} of the
-            profile&rsquo;s {profile.conformance.length} requirements; met means a bound test
-            passes, not that a Pi has shown it, and Pi bring-up is next. Most of the other {open}{' '}
-            wait on the board or a manual check.{' '}
-            <Link href="/profile#conformance" className="link">
-              Which ones, and why
-            </Link>
-            .
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <ol className="border-t-[1.5px] border-ink">
-            {/* One header for the column, rather than the same label in every
-                row; each row keeps it for a screen reader. */}
+      <DocSection id="phases" title="What is built">
+        <p>
+          The phases run in this order so that a large feature set cannot erode the assurance of the
+          small part that holds keys. The wallet layer is specified so that it can propose a
+          transaction and never sign one, and so that removing it leaves a working signer with no
+          other change. The direction of that dependency is already a lint rule with its own tests,
+          before a line of the wallet exists.
+        </p>
+        <PhaseTable phases={phases} />
+        <Source>
+          the status table in{' '}
+          <A href={`${REPO_URL}#status`} external>
+            README.md
+          </A>
+          , read when this site was built. The state column is quoted, not summarised.
+        </Source>
+      </DocSection>
+
+      <DocSection id="next" title="What comes next">
+        <p>
+          By its own tests the software meets {profile.conformance.length - open} of the
+          profile&rsquo;s {profile.conformance.length} requirements; met means a bound test passes,
+          not that a Pi has shown it, and Pi bring-up is next. Most of the other {open} wait on the
+          board or a manual check.{' '}
+          <Link href="/profile#conformance" className="link">
+            Which ones, and why
+          </Link>
+          .
+        </p>
+        <ol className="border-t-[1.5px] border-ink">
+          {NEXT.map((step, i) => (
             <li
-              aria-hidden="true"
-              className="hidden border-b border-ink py-2.5 md:grid md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
+              key={step.title}
+              className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-b border-line py-5"
             >
-              <span />
-              <span className="label">Milestone</span>
-              <span className="label">What changes</span>
+              {/* Beside its heading, on the heading's first line. Alone above
+                  the heading, an orange number reads as an eyebrow. */}
+              <span className="font-mono text-sm leading-[1.71875rem] text-signal-text tabular-nums">
+                {String(i + 1)}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-semibold text-[1.125rem] leading-snug text-ink">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-[1rem] leading-relaxed text-body">{step.proves}</p>
+                <p className="mt-2 font-sans text-[0.9375rem] leading-relaxed text-muted">
+                  <span className="font-semibold text-body">What changes: </span>
+                  {step.changes}
+                </p>
+              </div>
             </li>
-            {NEXT.map((step, i) => (
-              <li
-                key={step.title}
-                className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-4 border-b border-line py-5 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
-              >
-                {/* Beside its heading at every width, on the heading's first
-                    line. On a phone it sat alone above the heading, an orange
-                    number on a line of its own, which reads as an eyebrow. */}
-                <span className="font-mono text-sm leading-[1.71875rem] text-signal-text tabular-nums">
-                  {String(i + 1)}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-[1.25rem] leading-snug text-ink">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-[1rem] leading-relaxed text-body">{step.proves}</p>
-                </div>
-                <div className="col-start-2 min-w-0 md:col-start-auto">
-                  <div className="label md:sr-only">What changes</div>
-                  <p className="mt-1.5 font-sans text-[0.9375rem] leading-relaxed text-body">
-                    {step.changes}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+          ))}
+        </ol>
+      </DocSection>
 
-      <section className="sheet" id="log" aria-labelledby="log-title">
-        <SectionHead id="log-title" title="What has landed">
-          <p>
-            The latest {String(RECENT)} changes to the device, the profile and the kit, newest
-            first.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          {/* Each date once, beside everything that landed on it: printed on
-              every entry, a busy day was a column of the same date. */}
-          <ol className="border-t-[1.5px] border-ink">
-            {byDate(log.slice(0, RECENT)).map(({ date, entries }) => (
-              <li
-                key={date}
-                className="grid gap-1 border-b border-line py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-6"
+      <DocSection id="log" title="What has landed">
+        <p>
+          The latest {String(RECENT)} changes to the device, the profile and the kit, newest first.
+        </p>
+        {/* Each date once, beside everything that landed on it: printed on
+            every entry, a busy day was a column of the same date. */}
+        <ol className="border-t-[1.5px] border-ink">
+          {byDate(log.slice(0, RECENT)).map(({ date, entries }) => (
+            <li
+              key={date}
+              className="grid gap-1 border-b border-line py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-6"
+            >
+              <time
+                dateTime={date}
+                className="font-mono text-[0.8125rem] text-muted tabular-nums pt-0.5"
               >
-                <time
-                  dateTime={date}
-                  className="font-mono text-[0.8125rem] text-muted tabular-nums pt-0.5"
-                >
-                  {date}
-                </time>
-                {/* Headlines only. The rest of an entry is written for whoever
-                    maintains the code (invariant ids, the fault it fixed), and
-                    eight of them in full buried what landed under how. */}
-                <ol className="min-w-0 max-w-[72ch] space-y-3">
-                  {entries.map((entry) => (
-                    <li key={entry.headline} className="text-[1rem] leading-snug text-ink">
-                      <InlineMd text={plain(entry.headline)} />
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-          <Source>
-            <A href={`${REPO_URL}/blob/main/CHANGELOG.md`} external>
-              CHANGELOG.md
-            </A>
-            , read when this site was built, has every entry in full, with the reasoning and the
-            invariants behind it, and the changes to this website, which are left out here.
-          </Source>
-        </div>
-      </section>
-
-      <section className="sheet" id="limits" aria-labelledby="limits-title">
-        <SectionHead id="limits-title" title="What it does not protect against">
-          <p>
-            The full list is in the{' '}
-            <Link href="/docs/threat-model" className="link">
-              threat model
-            </Link>
-            , and it is long. If a limit there is understated, that is worth reporting: overclaiming
-            in the threat model is itself a security bug here.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <Ruled items={NOT_COVERED} />
-        </div>
-      </section>
-    </>
+                {date}
+              </time>
+              {/* Headlines only. The rest of an entry is written for whoever
+                  maintains the code (invariant ids, the fault it fixed). */}
+              <ol className="min-w-0 space-y-3">
+                {entries.map((entry) => (
+                  <li key={entry.headline} className="text-[1rem] leading-snug text-ink">
+                    <InlineMd text={plain(entry.headline)} />
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+        <Source>
+          <A href={`${REPO_URL}/blob/main/CHANGELOG.md`} external>
+            CHANGELOG.md
+          </A>
+          , read when this site was built, has every entry in full, with the reasoning and the
+          invariants behind it, and the changes to this website, which are left out here.
+        </Source>
+      </DocSection>
+    </DocPage>
   )
 }

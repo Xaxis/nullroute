@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import type { Book, Chapter, Heading } from '../lib/docbook'
+import { PAGES } from '../lib/docs'
 import { CopyCode } from './CopyCode'
 import { Hash } from './report'
 import { repoBlobUrl } from '../lib/site'
@@ -28,6 +29,7 @@ export function DocsShell({
 }) {
   const shown = toc.filter((h) => h.depth === 3)
   const chapter = book.chapters.find((c) => here === c.href || here.startsWith(`${c.href}/`))
+  const where = chapter?.meta.title ?? PAGES.find((p) => p.href === here)?.title
   return (
     <div className="frame">
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[15rem_minmax(0,1fr)_12.5rem]">
@@ -41,8 +43,8 @@ export function DocsShell({
           <details id="browse" className="group lg:hidden mb-8 card scroll-mt-20">
             <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 font-sans text-sm [&::-webkit-details-marker]:hidden">
               <span className="font-semibold text-ink">Browse the docs</span>
-              {chapter === undefined ? null : (
-                <span className="min-w-0 truncate text-muted">{chapter.meta.title}</span>
+              {where === undefined ? null : (
+                <span className="min-w-0 truncate text-muted">{where}</span>
               )}
               <svg
                 aria-hidden="true"
@@ -111,44 +113,65 @@ function DocsNav({ book, here }: { book: Book; here: string }) {
         <div key={group.name} className="mt-6">
           <div className="label mb-2">{group.name}</div>
           <ul className="space-y-0.5">
-            {group.chapters.map((chapter) => (
-              <li key={chapter.href}>
-                {/* Only the page you are on is bold. The chapter around a
+            {group.items.map((item) => {
+              if (item.kind === 'page') {
+                const page = item.page
+                return (
+                  <li key={page.href}>
+                    <Link
+                      href={page.href}
+                      aria-current={here === page.href ? 'page' : undefined}
+                      className={`block rounded-[3px] px-2.5 py-1.5 -mx-2.5 leading-snug ${
+                        here === page.href
+                          ? 'bg-sunk text-ink font-semibold'
+                          : 'text-body hover:text-ink'
+                      }`}
+                    >
+                      {page.title}
+                    </Link>
+                  </li>
+                )
+              }
+              const chapter = item.chapter
+              return (
+                <li key={chapter.href}>
+                  {/* Only the page you are on is bold. The chapter around a
                     section was bold too, and the sidebar said "here" twice. */}
-                <Link
-                  href={chapter.href}
-                  aria-current={here === chapter.href ? 'page' : undefined}
-                  className={`block rounded-[3px] px-2.5 py-1.5 -mx-2.5 leading-snug ${
-                    here === chapter.href
-                      ? 'bg-sunk text-ink font-semibold'
-                      : chapter === current
-                        ? 'text-ink'
-                        : 'text-body hover:text-ink'
-                  }`}
-                >
-                  {chapter.meta.title}
-                </Link>
-                {chapter === current ? (
-                  <ul className="mt-1 mb-2 ml-1 space-y-0.5 border-l border-line">
-                    {chapter.sections.map((section) => (
-                      <li key={section.href}>
-                        <Link
-                          href={section.href}
-                          aria-current={here === section.href ? 'page' : undefined}
-                          className={`block -ml-px border-l py-1 pl-3 text-[0.8125rem] leading-snug ${
-                            here === section.href
-                              ? 'border-signal text-ink font-semibold'
-                              : 'border-transparent text-muted hover:text-ink hover:border-border'
-                          }`}
-                        >
-                          {section.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
+                  <Link
+                    href={chapter.href}
+                    aria-current={here === chapter.href ? 'page' : undefined}
+                    className={`block rounded-[3px] px-2.5 py-1.5 -mx-2.5 leading-snug ${
+                      here === chapter.href
+                        ? 'bg-sunk text-ink font-semibold'
+                        : chapter === current
+                          ? 'text-ink'
+                          : 'text-body hover:text-ink'
+                    }`}
+                  >
+                    {chapter.meta.title}
+                  </Link>
+                  {chapter === current ? (
+                    <ul className="mt-1 mb-2 ml-1 space-y-0.5 border-l border-line">
+                      {chapter.sections.map((section) => (
+                        <li key={section.href}>
+                          <Link
+                            href={section.href}
+                            aria-current={here === section.href ? 'page' : undefined}
+                            className={`block -ml-px border-l py-1 pl-3 text-[0.8125rem] leading-snug ${
+                              here === section.href
+                                ? 'border-signal text-ink font-semibold'
+                                : 'border-transparent text-muted hover:text-ink hover:border-border'
+                            }`}
+                          >
+                            {section.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         </div>
       ))}
@@ -196,8 +219,8 @@ export function PrevNext({ book, here }: { book: Book; here: string }) {
   // A link into another chapter names it: "Previous: References" on the
   // threat model's first page read as the threat model's own references.
   const chapter = book.pages[index]?.chapter
-  const titled = (page: { href: string; title: string; chapter: Chapter }) =>
-    page.chapter === chapter || page.href === page.chapter.href
+  const titled = (page: { href: string; title: string; chapter?: Chapter }) =>
+    page.chapter === undefined || page.chapter === chapter || page.href === page.chapter.href
       ? page.title
       : `${page.chapter.meta.title}: ${page.title}`
   return (

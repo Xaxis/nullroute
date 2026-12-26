@@ -16,11 +16,15 @@ import { readRepoFile } from './repo'
  * gives the whole file, so a link written in the repository still lands on
  * the right paragraph here.
  */
-// No "Start here" group: it held Install alone, straight under the docs
-// home's "Start with a task", which is where a newcomer starts.
-export type DocGroup = 'Use it' | 'Trust it' | 'Standards' | 'Project'
+export type DocGroup = 'Get started' | 'Use it' | 'Trust it' | 'Standards' | 'Project'
 
-export const GROUPS: readonly DocGroup[] = ['Use it', 'Trust it', 'Standards', 'Project']
+export const GROUPS: readonly DocGroup[] = [
+  'Get started',
+  'Use it',
+  'Trust it',
+  'Standards',
+  'Project',
+]
 
 export interface DocMeta {
   readonly slug: string
@@ -56,7 +60,7 @@ export const DOCS: readonly DocMeta[] = [
     slug: 'install',
     file: 'docs/INSTALL.md',
     title: 'Install',
-    group: 'Use it',
+    group: 'Get started',
     lead: { section: 'running-it-on-your-computer', block: 'pre' },
     summary:
       'Run the whole device on your computer, build or download a card, flash it, and what the device does at first boot.',
@@ -200,6 +204,77 @@ export const DOCS: readonly DocMeta[] = [
     },
   },
 ]
+
+/**
+ * The pages of the docs that are not cut from a file, in the same frame as
+ * the chapters: built at build time from what the repository records (the
+ * README's status table, the conformance results, the changelog), or written
+ * for the site (about, contact, the limits and the datasheet the front page
+ * used to carry). Every page of the site but the front one sits in the
+ * sidebar, so a reader is never on a page with no map of the rest.
+ */
+export interface PageMeta {
+  readonly href: string
+  readonly title: string
+  readonly group: DocGroup
+  /** One sentence: the page's lead, and its line on the docs home. */
+  readonly summary: string
+  /** The chapter it is listed before in its group; after them all when absent. */
+  readonly before?: string
+}
+
+export const PAGES: readonly PageMeta[] = [
+  {
+    href: '/docs/before-you-use-it',
+    title: 'Before you use it',
+    group: 'Get started',
+    summary:
+      'Five limits that change what you should do with the device: custody, the card, the screens, boot and recovery.',
+  },
+  {
+    href: '/docs/specifications',
+    title: 'Specifications',
+    group: 'Get started',
+    summary:
+      'What the device does and refuses, line by line, each with the section that says it in full.',
+  },
+  {
+    href: '/profile',
+    title: 'Profile overview',
+    group: 'Standards',
+    before: 'signer-profile',
+    summary:
+      'What the signer profile asks of any air-gapped signer, the positions others may reject, where nullroute falls short of it, and what running other signers against it found.',
+  },
+  {
+    href: '/status',
+    title: 'Status and roadmap',
+    group: 'Project',
+    before: 'contributing',
+    summary:
+      'What is built, what comes next and what each step proves, and the latest changes to the device.',
+  },
+  {
+    href: '/about',
+    title: 'About',
+    group: 'Project',
+    summary:
+      'Who writes nullroute, what happens to your funds if the project stops, where help is worth most, and its licence.',
+  },
+  {
+    href: '/contact',
+    title: 'Contact',
+    group: 'Project',
+    summary:
+      'A question, feedback or an offer to review, sent to the maintainer. Security flaws go through the security policy instead.',
+  },
+]
+
+export function pageByHref(href: string): PageMeta {
+  const page = PAGES.find((p) => p.href === href)
+  if (page === undefined) throw new Error(`docs: no page at ${href} in PAGES`)
+  return page
+}
 
 export function docBySlug(slug: string): DocMeta | undefined {
   return DOCS.find((d) => d.slug === slug)

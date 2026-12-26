@@ -1,10 +1,10 @@
-import { PageHead } from '../../components/PageHead'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { OG_IMAGE, REPO_URL } from '../../lib/site'
 import { A, C, Ruled } from '../../components/report'
-import { SectionHead } from '../../components/SectionHead'
+import { DocPage, DocSection } from '../../components/DocPage'
+import { Facts } from '../../components/Facts'
 
 export const metadata: Metadata = {
   title: 'About',
@@ -71,96 +71,76 @@ const FACTS: readonly (readonly [string, ReactNode])[] = [
 
 export default function AboutPage() {
   return (
-    <>
-      <PageHead title="About nullroute">
-        <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed text-body">
-          What happens to your funds if the project stops, who writes it, and where help would make
-          the most difference.
+    <DocPage
+      href="/about"
+      sections={[
+        ['who', 'Who maintains it'],
+        ['stops', 'Your funds if the project stops'],
+        ['help', 'Where help is worth most'],
+        ['licence', 'Licence'],
+      ]}
+    >
+      <Facts label="The project at a glance" items={FACTS} />
+
+      <DocSection id="who" title="Who maintains it">
+        <p>
+          One person has written nullroute, in public, and so far only that person has reviewed it.
+          That is the main reason to keep real money off it, and the reason a review by someone
+          other than the author is the milestone after hardware bring-up.
         </p>
-      </PageHead>
+        <p>
+          Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>: the
+          spec is written with the code, every invariant names a test that exists, and no dependency
+          is added without a written reason, because every package is attack surface on a device
+          that holds keys.
+        </p>
+      </DocSection>
 
-      <div className="sheet">
-        <dl className="titleblock titleblock--facts" aria-label="The project at a glance">
-          {FACTS.map(([term, value]) => (
-            <div key={term} className="min-w-0">
-              <dt>{term}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <DocSection id="stops" title="Your funds if the project stops">
+        <p>
+          Nothing happens to them, as long as you keep what any wallet needs: the mnemonic, and for
+          a quorum its descriptor as well, since the seeds alone do not say who the other cosigners
+          were. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor, and that is a
+          rule rather than a habit: a feature that would make funds recoverable only by nullroute is
+          forbidden (INV-INTEROP-1). On every push to <C>main</C>, the recovery drill restores test
+          wallets in all four script types from their words, and 2-of-3 quorums in <C>wsh</C> and
+          taproot from two cosigners&rsquo; words and the descriptor, and spends from each with
+          Bitcoin Core alone.
+        </p>
+        <p>
+          The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}
+          <C>SHA256SUMS</C> that coreutils checks, and the runner uses nothing but Node built-ins.
+          Any signer can be held to them whether or not this device exists.
+        </p>
+      </DocSection>
 
-      <section className="sheet" id="who" aria-labelledby="who-title">
-        <SectionHead id="who-title" title="Who maintains it">
-          {/* The strip above names the maintainer, the licence and the
-              source; this says what one maintainer means for the reader. */}
-          <p>
-            One person has written nullroute, in public, and so far only that person has reviewed
-            it. That is the main reason to keep real money off it, and the reason a review by
-            someone other than the author is the milestone after hardware bring-up.
-          </p>
-          <p>
-            Contributions follow the rules in <A href="/docs/contributing">CONTRIBUTING.md</A>: the
-            spec is written with the code, every invariant names a test that exists, and no
-            dependency is added without a written reason, because every package is attack surface on
-            a device that holds keys.
-          </p>
-        </SectionHead>
-      </section>
+      <DocSection id="help" title="Where help is worth most">
+        <p>
+          Report a flaw privately through the <A href="/docs/security">security policy</A>. Code is
+          an issue or a pull request on{' '}
+          <A href={REPO_URL} external>
+            GitHub
+          </A>
+          , and anything else, from a question to a review offer, goes through the{' '}
+          <A href="/contact">contact page</A>.
+        </p>
+        <Ruled items={HELP} />
+      </DocSection>
 
-      <section className="sheet" id="stops" aria-labelledby="stops-title">
-        <SectionHead id="stops-title" title="Your funds if the project stops">
-          <p>
-            Nothing happens to them, as long as you keep what any wallet needs: the mnemonic, and
-            for a quorum its descriptor as well, since the seeds alone do not say who the other
-            cosigners were. A wallet here is a BIP-39 mnemonic and a canonical BIP-380 descriptor,
-            and that is a rule rather than a habit: a feature that would make funds recoverable only
-            by nullroute is forbidden (INV-INTEROP-1). On every push to <C>main</C>, the recovery
-            drill restores test wallets in all four script types from their words, and 2-of-3
-            quorums in <C>wsh</C> and taproot from two cosigners&rsquo; words and the descriptor,
-            and spends from each with Bitcoin Core alone.
-          </p>
-          <p>
-            The signer profile and its vectors stand on their own too. They are JSON, pinned by a{' '}
-            <C>SHA256SUMS</C> that coreutils checks, and the runner uses nothing but Node built-ins.
-            Any signer can be held to them whether or not this device exists.
-          </p>
-        </SectionHead>
-      </section>
-
-      <section className="sheet" id="help" aria-labelledby="help-title">
-        <SectionHead id="help-title" title="Where help is worth most">
-          <p>
-            Report a flaw privately through the <A href="/docs/security">security policy</A>. Code
-            is an issue or a pull request on{' '}
-            <A href={REPO_URL} external>
-              GitHub
-            </A>
-            , and anything else, from a question to a review offer, goes through the{' '}
-            <A href="/contact">contact page</A>.
-          </p>
-        </SectionHead>
-        <div className="sheet-body">
-          <Ruled items={HELP} />
-        </div>
-      </section>
-
-      <section className="sheet" id="licence" aria-labelledby="licence-title">
-        <SectionHead id="licence-title" title="Licence">
-          <p>
-            The repository is MIT licensed. The official BIP test vectors in it are copies, and keep
-            the terms of the BIPs they come from, and the wallet exports in{' '}
-            <A href="/docs/interop">spec/interop</A> stay under Sparrow&rsquo;s Apache 2.0, its
-            licence beside them. The typefaces on this site are IBM Plex under the SIL Open Font
-            Licence and DejaVu Sans Mono under its own free licence, self-hosted, with the licence
-            texts beside the files.{' '}
-            <Link href="/docs/contributing" className="link">
-              How to contribute
-            </Link>
-            .
-          </p>
-        </SectionHead>
-      </section>
-    </>
+      <DocSection id="licence" title="Licence">
+        <p>
+          The repository is MIT licensed. The official BIP test vectors in it are copies, and keep
+          the terms of the BIPs they come from, and the wallet exports in{' '}
+          <A href="/docs/interop">spec/interop</A> stay under Sparrow&rsquo;s Apache 2.0, its
+          licence beside them. The typefaces on this site are IBM Plex under the SIL Open Font
+          Licence and DejaVu Sans Mono under its own free licence, self-hosted, with the licence
+          texts beside the files.{' '}
+          <Link href="/docs/contributing" className="link">
+            How to contribute
+          </Link>
+          .
+        </p>
+      </DocSection>
+    </DocPage>
   )
 }

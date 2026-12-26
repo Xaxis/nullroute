@@ -16,6 +16,15 @@ is about the harness rather than the device.
 
 ## December 2026
 
+- **2026-12-25** nullroute.diy's front page is what the device is and three
+  steps to one: try it on your computer, with the install chapter's own
+  commands, build one, and check its manifest root. Every other page is a
+  page of the docs, with the sidebar, crumbs, On this page and Previous and
+  Next: the status page, the profile overview, about and contact, and two
+  new pages that hold what the front page used to, Before you use it (the
+  five limits) and Specifications. The parts list with prices and the
+  exploded drawing moved to the install chapter's What you need, which had
+  sent readers to the README for them. The header names four places.
 - **2026-12-23** The device's QR decoder is zxing-wasm 3.1.9, on ZXing-C++
   3.2.2, which carries the upstream security fixes of 3.2.0; every code it
   reads still passes through the same parsers and their refusals. Vite, the

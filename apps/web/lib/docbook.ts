@@ -8,7 +8,7 @@ import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
 import { visit } from 'unist-util-visit'
 import type { Element, ElementContent, Root, RootContent } from 'hast'
-import { DOCS, GROUPS, type DocGroup, type DocMeta } from './docs'
+import { DOCS, GROUPS, PAGES, type DocGroup, type DocMeta, type PageMeta } from './docs'
 import { invariantHomes } from './invariants'
 import {
   rehypeInvariantLinks,
@@ -70,15 +70,46 @@ export interface Chapter {
   readonly digest: string
 }
 
+/** One line of the sidebar: a chapter, with its sections, or a page of its own. */
+export type BookItem =
+  | { readonly kind: 'chapter'; readonly chapter: Chapter }
+  | { readonly kind: 'page'; readonly page: PageMeta }
+
 export interface Book {
   readonly chapters: readonly Chapter[]
-  readonly groups: readonly { readonly name: DocGroup; readonly chapters: readonly Chapter[] }[]
-  /** Every page in reading order: each chapter's overview, then its sections. */
+  readonly groups: readonly {
+    readonly name: DocGroup
+    readonly chapters: readonly Chapter[]
+    /** The group's chapters and pages, in the sidebar's order. */
+    readonly items: readonly BookItem[]
+  }[]
+  /**
+   * Every page in reading order, the sidebar's: each chapter's overview, then
+   * its sections, with the pages of their own where they are listed. A page
+   * of its own has no chapter.
+   */
   readonly pages: readonly {
     readonly href: string
     readonly title: string
-    readonly chapter: Chapter
+    readonly chapter?: Chapter
   }[]
+}
+
+/** A group's chapters with its pages placed among them (PageMeta.before). */
+function itemsOf(name: DocGroup, chapters: readonly Chapter[]): readonly BookItem[] {
+  const items: BookItem[] = chapters.map((chapter) => ({ kind: 'chapter', chapter }))
+  for (const page of PAGES.filter((p) => p.group === name)) {
+    const at =
+      page.before === undefined
+        ? items.length
+        : items.findIndex((i) => i.kind === 'chapter' && i.chapter.meta.slug === page.before)
+    if (at < 0)
+      throw new Error(
+        `docs: ${page.href} is listed before ${String(page.before)}, which is not a chapter in ${name}`
+      )
+    items.splice(at, 0, { kind: 'page', page })
+  }
+  return items
 }
 
 function textOf(node: ElementContent | RootContent): string {
@@ -405,19 +436,26 @@ async function build(): Promise<Book> {
     return { meta, href, introHtml: stringify(intro), sections, digest, lead }
   })
 
-  const pages = chapters.flatMap((chapter) => [
-    { href: chapter.href, title: chapter.meta.title, chapter },
-    ...chapter.sections.map((s) => ({ href: s.href, title: s.title, chapter })),
-  ])
+  const groups = GROUPS.map((name) => {
+    const inGroup = chapters.filter((c) => c.meta.group === name)
+    return { name, chapters: inGroup, items: itemsOf(name, inGroup) }
+  })
+  const pages = groups.flatMap((group) =>
+    group.items.flatMap((item) =>
+      item.kind === 'page'
+        ? [{ href: item.page.href, title: item.page.title }]
+        : [
+            { href: item.chapter.href, title: item.chapter.meta.title, chapter: item.chapter },
+            ...item.chapter.sections.map((s) => ({
+              href: s.href,
+              title: s.title,
+              chapter: item.chapter,
+            })),
+          ]
+    )
+  )
 
-  return {
-    chapters,
-    groups: GROUPS.map((name) => ({
-      name,
-      chapters: chapters.filter((c) => c.meta.group === name),
-    })),
-    pages,
-  }
+  return { chapters, groups, pages }
 }
 
 /** The whole book, built once per build. */

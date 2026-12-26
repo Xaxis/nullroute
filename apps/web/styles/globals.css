@@ -696,6 +696,113 @@ body {
   }
 }
 
+/* --- Docs pages built from data (components/DocPage.tsx) ------------------
+ *
+ * Status, the profile results, about, contact and the pages the front page
+ * used to carry are set in the chapters' type, so a page of its own reads as
+ * one more page of the docs rather than a page of some other site.
+ */
+.doc-section > h2 {
+  margin-top: 3rem;
+  margin-bottom: 0.875rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-sans);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  scroll-margin-top: 5.5rem;
+}
+.doc-section > h3 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.doc-section > p {
+  margin-bottom: 1.125rem;
+  line-height: 1.7;
+  color: var(--body);
+}
+/* Where a line is argued in full, under it: quieter than the line itself. */
+.doc-section > .doc-cite {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.doc-cite a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+/* The one paragraph a reader must not skim past, ruled off as the front
+   page's state line is. */
+.doc-state {
+  margin-top: 1.75rem;
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--signal);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--ink);
+}
+/* Term and value, two columns from a small tablet up, one row each. */
+.doc-facts {
+  margin-top: 2rem;
+  border-top: 1.5px solid var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.doc-facts > div {
+  display: grid;
+  gap: 0.125rem 1.5rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 640px) {
+  .doc-facts > div {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+}
+.doc-facts dt {
+  color: var(--muted);
+}
+.doc-facts dd {
+  min-width: 0;
+  color: var(--ink);
+}
+/* In the docs column the exploded view and the parts list stack: side by
+   side at the measure, each was too narrow to read. */
+.doc-section .bom {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* A table wider than the measure takes the docs column, as a chapter's wide
+   tables do (.table-wide), and stops at the table of contents. */
+.doc-wide .spec {
+  margin-top: 2rem;
+}
+/* At the docs column's width the front page's fixed value column left the
+   citations a word wide; here the value takes what the citation leaves. */
+.doc-wide .spec tbody th {
+  width: 7.5rem;
+}
+.doc-wide .spec td:not(.spec-ref) {
+  width: auto;
+}
+.doc-wide .spec .spec-ref {
+  width: 11rem;
+}
+@media (min-width: 64rem) {
+  .doc-wide {
+    width: min(100cqw, 64rem);
+  }
+}
+
 /* Requirement ids in the signer profile, made addressable. */
 .prose-doc .req {
   scroll-margin-top: 6rem;

@@ -107,7 +107,7 @@ export function ResultsTable({
             return (
               <tr key={v.file} className="border-t border-line align-top">
                 <td className="px-3 py-2.5 sm:px-3.5">
-                  <div className="font-mono text-[0.78rem] text-ink break-all">
+                  <div className="font-mono text-[0.78rem] text-ink break-words">
                     {v.file.replace(/\.json$/, '')}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">

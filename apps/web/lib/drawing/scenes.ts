@@ -18,7 +18,6 @@ import {
   type Prim,
 } from './model'
 import { BOARD_EDGES, CALLOUTS, GLASS_EDGES, LABELLED, die, referenceBuild } from './device'
-import type { Box, Panel } from '../marks'
 
 export const LOCK_SCREEN = { href: '/device/lock.png', w: 1600, h: 960 } as const
 
@@ -57,58 +56,6 @@ export function heroFrame(): Frame {
       ...dimension(GLASS_EDGES.bottomLeft, GLASS_EDGES.topLeft, [-1, 0, 0], 13, String(g.h), cam),
     ],
   }
-}
-
-/**
- * DETAIL A: where on the drawn screen the hero's enlarged copy comes from.
- *
- * At the hero's scale the lock screen is about three fifths of its size and
- * its two hashes were about six pixels tall, on the figure that is supposed
- * to show them. A drawing set shows a part too small to read at the sheet's
- * scale as a detail: the part marked on the drawing with a letter, and drawn
- * again larger beside it. The box is measured on the same render as the
- * picture (marks.json), and mapped through the image's own transform, so the
- * mark sits on the hashes whatever the screen's layout does.
- */
-export function heroDetail(box: Box, panel: Panel): Prim[] {
-  const image = heroFrame().prims.find((p): p is Extract<Prim, { k: 'image' }> => p.k === 'image')
-  const [a, b, c, d, e, f] = image?.m ?? []
-  if (
-    a === undefined ||
-    b === undefined ||
-    c === undefined ||
-    d === undefined ||
-    e === undefined ||
-    f === undefined
-  ) {
-    throw new Error('nullroute.diy: the hero drawing has no screen to mark')
-  }
-  const sx = LOCK_SCREEN.w / panel.w
-  const sy = LOCK_SCREEN.h / panel.h
-  const at = (u: number, v: number): readonly [number, number] => [
-    a * u * sx + c * v * sy + e,
-    b * u * sx + d * v * sy + f,
-  ]
-  const topRight = at(box.x + box.w, box.y)
-  const bottomRight = at(box.x + box.w, box.y + box.h)
-  const corners = [at(box.x, box.y), topRight, bottomRight, at(box.x, box.y + box.h)]
-  const outline = `M${corners.map(([x, y]) => `${String(n1(x))} ${String(n1(y))}`).join('L')}Z`
-  const right = Math.max(...corners.map(([x]) => x))
-  const middle = (topRight[1] + bottomRight[1]) / 2
-  // Clear of the glass, inside the view box's margin.
-  const x = HERO_VIEWBOX[0] + HERO_VIEWBOX[2] - 48 + 24
-  const leader = `M${String(n1(right))} ${String(n1(middle))}L${String(n1(x - 11))} ${String(n1(middle))}`
-  return [
-    { k: 'path', cls: 'detail-edge', d: outline },
-    { k: 'path', cls: 'leader-halo', d: leader },
-    { k: 'path', cls: 'leader', d: leader },
-    { k: 'circle', cls: 'balloon', x, y: middle, r: 11 },
-    { k: 'text', cls: 'balloon-text', x, y: middle, angle: 0, text: 'A' },
-  ]
-}
-
-function n1(n: number): number {
-  return Math.round(n * 10) / 10
 }
 
 /** A view box that holds every frame of a motion, so nothing jumps. */
@@ -210,3 +157,17 @@ export const PARTS_VIEWBOX: ViewBox = union(
   ],
   20
 )
+
+/** What partsFrame draws to key the parts list: dropped where there is no list. */
+const KEYING = new Set(['leader', 'leader-dot', 'balloon', 'balloon-text'])
+
+/**
+ * The build apart and dimensioned, without its balloons: the front page's
+ * picture of what you buy, where no parts list sits beside it for the
+ * numbers to key into.
+ */
+export function partsApart(): Prim[] {
+  return partsFrame(1).prims.filter((p) => p.k === 'image' || !KEYING.has(p.cls))
+}
+
+export const PARTS_APART_VIEWBOX: ViewBox = union([exploded], 24)

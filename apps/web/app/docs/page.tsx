@@ -90,24 +90,33 @@ export default async function DocsHome() {
             {group.name}
           </h2>
           <ul className="mt-3 border-t-[1.5px] border-ink">
-            {group.chapters.map((chapter) => (
-              <li key={chapter.href} className="border-b border-line">
-                <Link
-                  href={chapter.href}
-                  className="group grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-baseline"
-                >
-                  <span className="font-semibold text-ink group-hover:text-link">
-                    {chapter.meta.title}
-                  </span>
-                  <span className="text-[0.9375rem] leading-snug text-body">
-                    {chapter.meta.summary}
-                  </span>
-                  <span className="text-[0.75rem] text-muted tabular-nums">
-                    {chapter.sections.length} pages
-                  </span>
-                </Link>
-              </li>
-            ))}
+            {group.items.map((item) => {
+              const entry =
+                item.kind === 'chapter'
+                  ? {
+                      href: item.chapter.href,
+                      title: item.chapter.meta.title,
+                      summary: item.chapter.meta.summary,
+                      pages: item.chapter.sections.length,
+                    }
+                  : { href: item.page.href, title: item.page.title, summary: item.page.summary }
+              return (
+                <li key={entry.href} className="border-b border-line">
+                  <Link
+                    href={entry.href}
+                    className="group grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_4.5rem] sm:items-baseline"
+                  >
+                    <span className="font-semibold text-ink group-hover:text-link">
+                      {entry.title}
+                    </span>
+                    <span className="text-[0.9375rem] leading-snug text-body">{entry.summary}</span>
+                    <span className="text-[0.75rem] text-muted tabular-nums sm:text-right">
+                      {entry.pages === undefined ? '' : `${String(entry.pages)} pages`}
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         </section>
       ))}

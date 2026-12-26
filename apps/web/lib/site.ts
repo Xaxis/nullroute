@@ -77,17 +77,15 @@ export const CONTACT_TOPICS: readonly (readonly [string, string])[] = [
 ]
 
 /**
- * The header: four places, not six. The detail lives in the docs, so the
- * header names the docs, the one task a skeptic arrives to do (verify), the
- * standard this project offers every other signer, and where it stands.
+ * The header: four places. Everything else is a page of the docs, with the
+ * sidebar as its map, so the header names the docs, the one task a newcomer
+ * arrives to do (install), the standard this project offers every other
+ * signer, and where it stands. Threat model and Verification were header
+ * items too; they are the first lines of the docs' Trust it group.
  */
 export const NAV: readonly { href: string; label: string }[] = [
   { href: '/docs', label: 'Docs' },
-  // The two chapters a newcomer and a reviewer each come for. Without them
-  // the only way to the install steps on a phone was a small link in the hero.
   { href: '/docs/install', label: 'Install' },
-  { href: '/docs/threat-model', label: 'Threat model' },
-  { href: '/docs/verification', label: 'Verification' },
   { href: '/profile', label: 'Signer profile' },
   { href: '/status', label: 'Status' },
 ]

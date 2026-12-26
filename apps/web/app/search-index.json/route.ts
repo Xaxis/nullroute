@@ -1,4 +1,5 @@
 import { loadBook } from '../../lib/docbook'
+import { PAGES } from '../../lib/docs'
 
 export const dynamic = 'force-static'
 
@@ -61,37 +62,14 @@ function plain(html: string): string {
   )
 }
 
-/** The pages outside the docs, by what a reader would type to find them. */
-const SITE: readonly IndexedPage[] = [
-  {
-    t: 'Overview',
-    c: 'nullroute',
-    h: '/',
-    k: [['What you need', 'hardware']],
-    x: 'An air-gapped Bitcoin signer for the Raspberry Pi: dice entropy, QR transport, review before signing, multisig, a manifest root to compare, hardware parts and cost.',
-  },
-  {
-    t: 'Signer profile',
-    c: 'nullroute',
-    h: '/profile',
-    k: [],
-    x: 'A draft standard for air-gapped signers and a conformance kit any signer can run: requirements, test vectors, results, coverage and positions others may reject.',
-  },
-  {
-    t: 'Roadmap',
-    c: 'nullroute',
-    h: '/status',
-    k: [],
-    x: 'Phases built and planned, what comes next and what each step proves, the change log, and what the device does not protect against.',
-  },
-  {
-    t: 'About',
-    c: 'nullroute',
-    h: '/about',
-    k: [],
-    x: 'Who maintains nullroute, what happens to your funds if the project stops, where help is worth most, and its licence.',
-  },
-]
+/** The front page, the one page outside the docs. */
+const HOME: IndexedPage = {
+  t: 'Overview',
+  c: 'nullroute',
+  h: '/',
+  k: [],
+  x: 'An air-gapped Bitcoin signer you build from a Raspberry Pi: try it on your computer, build one, and check its manifest root.',
+}
 
 export async function GET() {
   const book = await loadBook()
@@ -112,7 +90,15 @@ export async function GET() {
         x: plain(section.html),
       })),
     ]),
-    ...SITE,
+    // The docs pages built from data, by their sidebar title and lead.
+    ...PAGES.map((page) => ({
+      t: page.title,
+      c: page.group,
+      h: page.href,
+      k: [],
+      x: page.summary,
+    })),
+    HOME,
   ]
   return Response.json({ pages })
 }

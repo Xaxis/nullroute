@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { PartsList } from '../../../../components/PartsList'
 import { Crumbs, DocsShell, PrevNext, SourceNote } from '../../../../components/DocsShell'
 import { loadBook } from '../../../../lib/docbook'
 import { OG_IMAGE } from '../../../../lib/site'
@@ -110,9 +111,13 @@ export default async function SectionPage({ params }: Props) {
   if (chapter === undefined || page === undefined) notFound()
   const screens = screensFor(chapter.meta.slug, page.slug)
   const [steps, rest] = screens.length === 0 ? ['', page.html] : leadingSteps(page.html)
+  const parts = `${chapter.meta.slug}/${page.slug}` === 'install/what-you-need'
+  const toc = parts
+    ? [...page.headings, { depth: 3, id: 'parts-and-prices', text: 'Parts and prices' }]
+    : page.headings
 
   return (
-    <DocsShell book={book} here={page.href} toc={page.headings}>
+    <DocsShell book={book} here={page.href} toc={toc}>
       <article className="max-w-[46rem]">
         <Crumbs
           trail={[
@@ -167,6 +172,9 @@ export default async function SectionPage({ params }: Props) {
         {/* Repository content rendered at build time. There is no visitor
             input anywhere in this pipeline and no runtime rendering. */}
         <div className="prose-doc mt-6" dangerouslySetInnerHTML={{ __html: rest }} />
+        {/* The parts list with prices, under the section that says what to
+            buy, rather than a link away in the README. */}
+        {parts ? <PartsList /> : null}
         <ShotOverlays screens={screens} closeTo="screens" />
         <PrevNext book={book} here={page.href} />
         <SourceNote chapter={chapter} />
