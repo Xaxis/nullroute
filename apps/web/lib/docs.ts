@@ -206,6 +206,19 @@ export const DOCS: readonly DocMeta[] = [
 ]
 
 /**
+ * Where the site shows the README's parts table (components/PartsList): a
+ * section added to the install chapter's What you need page. A docs link to
+ * the README's table lands here instead of on GitHub, because the same rows
+ * sit just below the sentence that links to them.
+ */
+export const PARTS = {
+  page: '/docs/install/what-you-need',
+  id: 'parts-and-prices',
+  title: 'Parts and prices',
+  readme: 'README.md#what-you-need-to-build-one',
+} as const
+
+/**
  * The pages of the docs that are not cut from a file, in the same frame as
  * the chapters: built at build time from what the repository records (the
  * README's status table, the conformance results, the changelog), or written

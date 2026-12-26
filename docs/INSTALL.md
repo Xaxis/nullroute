@@ -67,7 +67,7 @@ starts again. Wallets stay in `.nullroute-store/` until you delete it, or run
 - **No network.** The device never uses one. Every radio driver is removed from
   the image, not switched off.
 
-Prices and the rest of the parts are in the README's
+Prices, the microSD card and the dice are in the
 [parts list](../README.md#what-you-need-to-build-one).
 
 ## A card from CI, for bring-up

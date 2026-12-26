@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { PartsList } from '../../../../components/PartsList'
 import { Crumbs, DocsShell, PrevNext, SourceNote } from '../../../../components/DocsShell'
 import { loadBook } from '../../../../lib/docbook'
+import { PARTS } from '../../../../lib/docs'
 import { OG_IMAGE } from '../../../../lib/site'
 import { Shot, ShotOverlays, checkedScreens, type Screen } from '../../../../components/Device'
 import { readFacts } from '../../../../lib/facts'
@@ -111,9 +112,9 @@ export default async function SectionPage({ params }: Props) {
   if (chapter === undefined || page === undefined) notFound()
   const screens = screensFor(chapter.meta.slug, page.slug)
   const [steps, rest] = screens.length === 0 ? ['', page.html] : leadingSteps(page.html)
-  const parts = `${chapter.meta.slug}/${page.slug}` === 'install/what-you-need'
+  const parts = page.href === PARTS.page
   const toc = parts
-    ? [...page.headings, { depth: 3, id: 'parts-and-prices', text: 'Parts and prices' }]
+    ? [...page.headings, { depth: 3, id: PARTS.id, text: PARTS.title }]
     : page.headings
 
   return (

@@ -8,7 +8,7 @@ import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
 import { visit } from 'unist-util-visit'
 import type { Element, ElementContent, Root, RootContent } from 'hast'
-import { DOCS, GROUPS, PAGES, type DocGroup, type DocMeta, type PageMeta } from './docs'
+import { DOCS, GROUPS, PAGES, PARTS, type DocGroup, type DocMeta, type PageMeta } from './docs'
 import { invariantHomes } from './invariants'
 import {
   rehypeInvariantLinks,
@@ -310,6 +310,10 @@ function rewriteLinks(
       const target = path === '' ? file : posix.normalize(posix.join(dir, path)).replace(/\/$/, '')
       const ids = where.get(target)
 
+      if (`${target}#${fragment ?? ''}` === PARTS.readme) {
+        el.properties.href = pageHref === PARTS.page ? `#${PARTS.id}` : `${PARTS.page}#${PARTS.id}`
+        return
+      }
       if (ids === undefined) {
         // Not a chapter: the file on GitHub, which is where it is readable.
         if (target.startsWith('..')) return

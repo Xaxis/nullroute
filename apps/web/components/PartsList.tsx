@@ -1,6 +1,7 @@
 import { DocSection } from './DocPage'
 import { AssemblingBuild } from './drawing/Moving'
 import { partsFrame } from '../lib/drawing/scenes'
+import { PARTS } from '../lib/docs'
 import { readParts } from '../lib/status'
 
 /** Which balloon on the parts drawing each README row is. */
@@ -19,7 +20,7 @@ export function PartsList() {
     .map((part) => ({ ...part, item: ITEM[part.part] }))
     .sort((a, b) => (a.item ?? 99) - (b.item ?? 99))
   return (
-    <DocSection id="parts-and-prices" title="Parts and prices">
+    <DocSection id={PARTS.id} title={PARTS.title}>
       <p>
         The parts below come to roughly {cost} at the prices listed, checked on 19 December 2026.
         Nothing needs soldering.

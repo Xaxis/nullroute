@@ -4,6 +4,7 @@ import { Mark } from '@/components/Mark'
 import { NavLinks } from '@/components/NavLinks'
 import { Search } from '@/components/Search'
 import { ShortHash } from '@/components/report'
+import { PARTS } from '@/lib/docs'
 import { readFacts } from '@/lib/facts'
 import { ADMIN_SIGNIN_URL, OG_IMAGE, REPO_URL, START_HREF, VISIT_COUNTER } from '@/lib/site'
 import '../styles/globals.css'
@@ -49,7 +50,7 @@ const FOOTER: readonly { title: string; links: readonly { href: string; label: s
     links: [
       { href: '/', label: 'Overview' },
       { href: START_HREF, label: 'Install' },
-      { href: '/docs/install/what-you-need', label: 'Parts' },
+      { href: PARTS.page, label: 'Parts' },
       { href: '/docs/specifications', label: 'Specifications' },
       { href: '/status', label: 'Status and roadmap' },
     ],
