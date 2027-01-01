@@ -31,7 +31,7 @@ export default async function Home() {
   const checkHref = await docHref('docs/VERIFICATION.md', 'the-five-things-you-can-check')
 
   return (
-    <>
+    <main id="main" className="flex-1" data-page="home">
       <section className="home-hero" aria-labelledby="title">
         <div className="frame home-hero-grid">
           <div>
@@ -153,6 +153,6 @@ export default async function Home() {
           </ol>
         </div>
       </section>
-    </>
+    </main>
   )
 }

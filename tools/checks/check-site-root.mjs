@@ -26,8 +26,8 @@
  */
 
 import { createHash } from 'node:crypto'
-import { readFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -58,6 +58,43 @@ if (!html.includes(root)) {
   process.exit(1)
 }
 
+/*
+ * THE HOME PAGE'S NAME FOR A MACHINE. Overlook's uptime probe decides the site
+ * is up by finding something on this page, and three copy edits (20 November,
+ * 11 and 25 December) removed the phrase it looked for, so it reported a site
+ * that answered 200 as down. It now reads `data-page="home"` on the front
+ * page's <main>, which no copy or layout change has reason to touch. Each page
+ * renders its own <main id="main"> (the layout no longer does, so this one can
+ * carry the attribute), and a page without one leaves the skip link pointing
+ * at nothing.
+ */
+if (!/<main\b[^>]*\bdata-page="home"/u.test(html)) {
+  console.error('check-site-root: the built home page has no <main data-page="home">.')
+  console.error("  Overlook's uptime probe reads that attribute; without it nullroute.diy")
+  console.error('  reads as down. Keep it on the <main> in apps/web/app/page.tsx.')
+  process.exit(1)
+}
+const OUT = join(ROOT, 'apps/web/out')
+const pages = []
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) walk(full)
+    else if (name.endsWith('.html')) pages.push(full)
+  }
+}
+walk(OUT)
+const wrong = pages.filter(
+  (file) => (readFileSync(file, 'utf8').match(/<main\b[^>]*\bid="main"/gu) ?? []).length !== 1
+)
+if (wrong.length > 0) {
+  console.error('check-site-root: these built pages do not have exactly one <main id="main">:')
+  for (const file of wrong) console.error(`    ${relative(OUT, file)}`)
+  console.error('  Render the page through DocsShell, or give it its own <main id="main">.')
+  process.exit(1)
+}
+
 console.log(
-  `check-site-root: the built site quotes ${root.slice(0, 12)}..., this tree's manifest root`
+  `check-site-root: the built site quotes ${root.slice(0, 12)}..., this tree's manifest root; ` +
+    `the home page's <main> is data-page="home", and ${String(pages.length)} pages have one <main> each`
 )

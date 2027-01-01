@@ -132,9 +132,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main id="main" className="flex-1">
-          {children}
-        </main>
+        {/* Each page renders its own <main id="main" className="flex-1">, so
+            the front page can carry data-page="home": Overlook's uptime probe
+            reads that instead of copy, which three edits have removed. */}
+        {children}
 
         <footer className="site-footer">
           <div className="frame">

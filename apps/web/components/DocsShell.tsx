@@ -31,68 +31,70 @@ export function DocsShell({
   const chapter = book.chapters.find((c) => here === c.href || here.startsWith(`${c.href}/`))
   const where = chapter?.meta.title ?? PAGES.find((p) => p.href === here)?.title
   return (
-    <div className="frame">
-      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[15rem_minmax(0,1fr)_12.5rem]">
-        <aside className="hidden lg:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto overflow-x-hidden py-10 pl-3 pr-3 -ml-3">
-          <DocsNav book={book} here={here} />
-        </aside>
-
-        <div className="docs-main min-w-0 py-8 lg:py-10">
-          {/* The summary says where you are, so the closed menu is wayfinding
-              too; a link at the foot of the page comes back to it. */}
-          <details id="browse" className="group lg:hidden mb-8 card scroll-mt-20">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 font-sans text-sm [&::-webkit-details-marker]:hidden">
-              <span className="font-semibold text-ink">Browse the docs</span>
-              {where === undefined ? null : (
-                <span className="min-w-0 truncate text-muted">{where}</span>
-              )}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="ml-auto size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
-                fill="none"
-              >
-                <path
-                  d="m4 6 4 4 4-4"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </summary>
-            <div className="border-t border-line px-4 pt-4 pb-2">
-              <DocsNav book={book} here={here} />
-            </div>
-          </details>
-          {children}
-          <p className="lg:hidden mt-8 font-sans text-sm">
-            <a href="#browse" className="link">
-              Browse the docs
-            </a>
-          </p>
-          <CopyCode />
-        </div>
-
-        {shown.length > 1 ? (
-          <aside className="hidden xl:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
-            <div className="label mb-3">On this page</div>
-            <ul className="space-y-2 border-l border-line font-sans text-[0.8125rem]">
-              {shown.map((heading) => (
-                <li key={heading.id}>
-                  <a
-                    href={`#${heading.id}`}
-                    className="block -ml-px border-l border-transparent pl-3 leading-snug text-muted hover:border-signal hover:text-ink transition-colors"
-                  >
-                    {heading.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
+    <main id="main" className="flex-1">
+      <div className="frame">
+        <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[15rem_minmax(0,1fr)_12.5rem]">
+          <aside className="hidden lg:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto overflow-x-hidden py-10 pl-3 pr-3 -ml-3">
+            <DocsNav book={book} here={here} />
           </aside>
-        ) : null}
+
+          <div className="docs-main min-w-0 py-8 lg:py-10">
+            {/* The summary says where you are, so the closed menu is wayfinding
+              too; a link at the foot of the page comes back to it. */}
+            <details id="browse" className="group lg:hidden mb-8 card scroll-mt-20">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 font-sans text-sm [&::-webkit-details-marker]:hidden">
+                <span className="font-semibold text-ink">Browse the docs</span>
+                {where === undefined ? null : (
+                  <span className="min-w-0 truncate text-muted">{where}</span>
+                )}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  className="ml-auto size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+                  fill="none"
+                >
+                  <path
+                    d="m4 6 4 4 4-4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </summary>
+              <div className="border-t border-line px-4 pt-4 pb-2">
+                <DocsNav book={book} here={here} />
+              </div>
+            </details>
+            {children}
+            <p className="lg:hidden mt-8 font-sans text-sm">
+              <a href="#browse" className="link">
+                Browse the docs
+              </a>
+            </p>
+            <CopyCode />
+          </div>
+
+          {shown.length > 1 ? (
+            <aside className="hidden xl:block sticky top-14 self-start max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
+              <div className="label mb-3">On this page</div>
+              <ul className="space-y-2 border-l border-line font-sans text-[0.8125rem]">
+                {shown.map((heading) => (
+                  <li key={heading.id}>
+                    <a
+                      href={`#${heading.id}`}
+                      className="block -ml-px border-l border-transparent pl-3 leading-snug text-muted hover:border-signal hover:text-ink transition-colors"
+                    >
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </main>
   )
 }
 
